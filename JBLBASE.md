@@ -560,7 +560,7 @@ Nach 1.2.20 (nur Cloud-Funktion, nach `firebase deploy --only functions` aktiv):
 
 Seit 1.2.22 ist JBL 260 px groß (`FIGURE_OVERHANG` 120), das Zeichen steht groß daneben und die Sprechblase mit Spitze darunter über die ganze Breite (`CoachGamePanel.module.css`, kleine Einblend-Animationen). Seit 1.2.21 ist JBL im `CoachGamePanel` 200 px groß und ragt oben aus dem Rahmen (`FIGURE_OVERHANG`: das Panel hat oben Abstand, die Figur einen negativen Rand, `overflow: visible`, Schlagschatten).
 
-Ebenfalls seit 1.2.12 formuliert **Claude alle Sätze von JBL** in der Partie: den Kommentar zu jedem eigenen Zug (`mode: "say"`, ein Satz, höchstens 3,5 s Wartezeit), die Begrüßung und den Satz zum Ende (`event`, höchstens 2,5 s). Kommt keine Antwort oder ist man nicht angemeldet, gelten die festen Sprüche. Kurze Sätze haben ein eigenes Tageslimit (`coachSayUsage`, 400 am Tag), getrennt von den Erklärungen. Damit Bewertung und Kommentar zum Zug passen, hält die Partie **JBLs Antwortzug** zurück, bis der Kommentar zum letzten eigenen Zug da ist, höchstens 6 s. Theorie (indigo) und solide Züge (grün) sind in der Zugliste eingefärbt.
+Ebenfalls seit 1.2.12 formuliert **Claude alle Sätze von JBL** in der Partie: den Kommentar zu jedem eigenen Zug (`mode: "say"`, ein Satz, höchstens 3,5 s Wartezeit), die Begrüßung und den Satz zum Ende (`event`, höchstens 2,5 s). Kommt keine Antwort oder ist man nicht angemeldet, gelten die festen Sprüche. Kurze Sätze haben ein eigenes Tageslimit (`coachSayUsage`, 400 am Tag), getrennt von den Erklärungen. Admins und Konten mit dem Recht `noLimits` haben ab 1.2.39 keine Tageslimits (gezählt wird weiter, die Kostenbremse `budgetGuard` greift trotzdem). Damit Bewertung und Kommentar zum Zug passen, hält die Partie **JBLs Antwortzug** zurück, bis der Kommentar zum letzten eigenen Zug da ist, höchstens 6 s. Theorie (indigo) und solide Züge (grün) sind in der Zugliste eingefärbt.
 
 In der Partie gegen JBL ist **„Analyze“ bis zum Ende gesperrt** (Schloss). Nach einem ?, ?? oder übersehenem Matt öffnet „Erklär mir …“ ein eigenes **Erklärfenster** (`CoachDeepDive`): links JBL, rechts das Brett mit „Die Antwort“ (Antwort des Gegners und was sie trifft) und seit 1.2.34 „Besser war“ (rot gespielt, grün besser, dann die Folge des besseren Zugs). Das Taktikmotiv erkennt die App selbst (`coachMotifs.ts`: Gabel, Fesselung, Spieß, ungedeckte Figur, Matt droht), Claude erklärt es ausführlich (`mode: "deep"`). Ohne Claude erklärt JBL das Motiv mit festen Sätzen.
 
@@ -767,13 +767,13 @@ die Rechte in der App unter Einstellungen → Admin → **Konten und Rechte**: D
 Liste zeigt alle Konten der Cloud (Name, E-Mail oder Lichess, Freigabe,
 zuletzt aktiv) mit einem Schalter je Recht und einem für die Admin-Rolle.
 
-| Recht          | Was es erlaubt                                                                          |
-| -------------- | --------------------------------------------------------------------------------------- |
-| `deepEvals`    | Bewertungen ohne Tiefengrenze 28 speichern (lokal und in der Cloud)                     |
-| `sharedEvals`  | In den gemeinsamen Positionsspeicher `evals` schreiben (bis 28, mit `deepEvals` tiefer) |
-| `noLimits`     | Cloud-Sync pausiert nicht an den Tageslimits                                            |
-| `coachTest`    | Coach-Level mit − und + setzen, Partien lösen keinen Boss aus                           |
-| `motifTrainer` | Motiv-Trainer (Reversing Mate)                                                          |
+| Recht          | Was es erlaubt                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `deepEvals`    | Bewertungen ohne Tiefengrenze 28 speichern (lokal und in der Cloud)                                             |
+| `sharedEvals`  | In den gemeinsamen Positionsspeicher `evals` schreiben (bis 28, mit `deepEvals` tiefer)                         |
+| `noLimits`     | Cloud-Sync pausiert nicht an den Tageslimits; ab 1.2.39 auch kein Tageslimit für Coach-Erklärungen und -Sprüche |
+| `coachTest`    | Coach-Level mit − und + setzen, Partien lösen keinen Boss aus                                                   |
+| `motifTrainer` | Motiv-Trainer (Reversing Mate)                                                                                  |
 
 Ab 1.2.39 überschreibt ein Konto mit `sharedEvals` (kein Admin) im gemeinsamen Speicher keine tiefere Bewertung mehr: Vor dem Hochladen liest die App, was dort schon liegt, lässt flachere Ergebnisse weg und übernimmt stattdessen die tiefere Bewertung in den eigenen Speicher. Die Sicherheitsregeln prüfen dasselbe (`notShallower`): ersetzen darf nur ein bewiesenes Matt oder ein mindestens gleich tiefes Ergebnis, ein gespeichertes Matt nur ein anderes Matt. Das kostet je 30 hochgeladene Bewertungen einen Lesezugriff.
 

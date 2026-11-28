@@ -327,6 +327,18 @@ export function nextUsage(
     return { allowed: true, usage: { day, count: count + 1 } };
 }
 
+/**
+ * Admins und das Recht noLimits (1.2.39) haben kein Tageslimit. Gezählt wird
+ * trotzdem; die Kostenbremse (budgetGuard) greift weiter.
+ */
+export function dailyLimit(token: { admin?: unknown; perms?: unknown }, limit: number): number {
+    if (token.admin === true) return Number.POSITIVE_INFINITY;
+    const perms = token.perms as { noLimits?: unknown } | undefined;
+    return perms && typeof perms === "object" && perms.noLimits === true
+        ? Number.POSITIVE_INFINITY
+        : limit;
+}
+
 // Gleiche Regel wie member() in firestore.rules
 export function isMember(
     token: {

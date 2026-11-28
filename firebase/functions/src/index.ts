@@ -14,6 +14,7 @@ import { type MailKind, maySend, parseEmail, parseLang, renderMail } from "./mai
 import { lichessListed, lichessUid, parseLichessAccount, parseToken } from "./lichess.js";
 import Anthropic from "@anthropic-ai/sdk";
 import {
+    dailyLimit,
     EXPLAIN_DAILY_LIMIT,
     EXPLAIN_DEEP_MAX_TOKENS,
     EXPLAIN_MAX_TOKENS,
@@ -315,7 +316,10 @@ export const coachExplain = onCall(
             const next = nextUsage(
                 (await tx.get(usageRef)).data(),
                 day,
-                short ? SAY_DAILY_LIMIT : EXPLAIN_DAILY_LIMIT,
+                dailyLimit(
+                    auth.token as { admin?: unknown; perms?: unknown },
+                    short ? SAY_DAILY_LIMIT : EXPLAIN_DAILY_LIMIT,
+                ),
             );
             if (next.allowed) tx.set(usageRef, next.usage);
             return next.allowed;
