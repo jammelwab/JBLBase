@@ -15,3 +15,4 @@ export {
     parseCounts,
     parseLimits,
 } from "../../src/utils/cloud/usage";
+export { pushEvals } from "../../src/utils/cloud/evalPush";

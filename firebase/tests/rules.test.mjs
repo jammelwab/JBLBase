@@ -336,6 +336,34 @@ describe("roles and permissions (1.2.35)", () => {
     await assertFails(setDoc(doc(deep, "evals/e3"), { position: FEN }));
   });
 
+  test("sharedEvals never replaces a deeper result, mates always (1.2.39)", async () => {
+    await assertSucceeds(setDoc(doc(admin(), "evals/deep"), evalDoc({ depth: 40 })));
+    const db = withPerms({ sharedEvals: true });
+    await assertFails(setDoc(doc(db, "evals/deep"), evalDoc({ depth: 28 })));
+    await assertSucceeds(setDoc(doc(db, "evals/deep"), evalDoc({ depth: 28, mate: 3 })));
+    // Over a mate only another mate
+    await assertFails(setDoc(doc(db, "evals/deep"), evalDoc({ depth: 28 })));
+    await assertSucceeds(setDoc(doc(db, "evals/flat"), evalDoc({ depth: 20 })));
+    await assertSucceeds(setDoc(doc(db, "evals/flat"), evalDoc({ depth: 20 })));
+    await assertSucceeds(setDoc(doc(db, "evals/flat"), evalDoc({ depth: 24 })));
+    // Admins keep writing as before
+    await assertSucceeds(setDoc(doc(admin(), "evals/flat"), evalDoc({ depth: 12 })));
+  });
+
+  test("motif progress: own document, only with motifTrainer (1.2.39)", async () => {
+    const progress = {
+      lines: { "00ff00ff00ff00ff": [2, 1, 1, 1795000000000] },
+      updatedAt: serverTimestamp(),
+    };
+    await assertFails(setDoc(doc(user("alice"), "users/alice/motif/progress"), progress));
+    const db = withPerms({ motifTrainer: true });
+    await assertSucceeds(setDoc(doc(db, "users/alice/motif/progress"), progress));
+    await assertSucceeds(getDoc(doc(db, "users/alice/motif/progress")));
+    await assertFails(setDoc(doc(db, "users/alice/motif/other"), progress));
+    await assertFails(setDoc(doc(db, "users/alice/motif/progress"), { ...progress, pgn: "1. e4" }));
+    await assertFails(getDoc(doc(user("bob"), "users/alice/motif/progress")));
+  });
+
   test("permissions need a place on the allowlist", async () => {
     const db = withPerms({ sharedEvals: true }, "mallory");
     await assertFails(setDoc(doc(db, "evals/e1"), evalDoc({ depth: 20 })));

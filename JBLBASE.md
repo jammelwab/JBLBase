@@ -749,7 +749,7 @@ Eigener Tab „Motiv-Trainer“, die Karte auf dem Startbildschirm erscheint nur
 
 Andere Partien mit FEN (z. B. „Example 01: Non-Forcing Sacrifice“) sind je eine eigene Aufgabe. Dateien „Test A/B“ (wiederholen nur die Stellungen, die App hat eigene Testmodi), „Games“ und „References“ werden ausgelassen, die Meldung nach dem Import nennt ihre Zahl. Nebenvarianten an Zügen des Gegners, die wieder im Matt enden, werden Weiterführungen. Kommentare bleiben, Zeichenbefehle wie `[%cal]` fallen weg. Die Schwierigkeit kommt aus dem Kapitelnamen (elementary/easy/intermediate/challenging, auch deutsch und spanisch), sonst aus der Mattlänge, und lässt sich je Kapitel umstellen. Mit dem kompletten Reversing-Mate-Kurs (29 Dateien) ergibt das 13 Kapitel, 517 Mattbilder (500 nummerierte mit A und B, 15 Lernbeispiele, 2 aus der Einführung) und 75 Weiterführungen. Mit „Kapitel hinzufügen“ kommen nur Kapitel dazu, die die Sammlung noch nicht hat (gleicher Kapitelname); wählst du dieselbe Datei noch einmal, bleibt das vorhandene Kapitel samt Fortschritt, die Meldung sagt, wie viele schon da waren (ab 1.2.39).
 
-**Speicher.** Die importierten Sammlungen liegen nur lokal in `motif_trainer.json` im App-Datenordner (gekaufte Kursinhalte gehören nicht in die Cloud), der Fortschritt je Aufgabe in `jbl-motif-progress`.
+**Speicher.** Die importierten Sammlungen liegen nur lokal in `motif_trainer.json` im App-Datenordner (gekaufte Kursinhalte gehören nicht in die Cloud), der Fortschritt je Aufgabe in `jbl-motif-progress`. Ab 1.2.39 geht der Fortschritt (nur er) über die Cloud: `users/{uid}/motif/progress` hält je Aufgabe einen Fingerabdruck aus Stellung und Zügen mit richtig/falsch und dem Zeitpunkt des letzten Versuchs, keine Stellungen oder Texte. Importierst du dieselben Dateien auf einem anderen Gerät, findet die App dort den Fortschritt wieder; je Aufgabe gewinnt der neuere Stand. Das läuft mit dem übrigen Cloud-Sync und nur mit dem Recht `motifTrainer`.
 
 **Modi.** Reversing (Lernen): je Mattbild A, dann B … mit der Matt-in-1-Stellung als zuschaltbarer Hilfe, danach die Weiterführungen. Test Matt in 1 und Test Matt in 2+: gemischt, ohne Titel und Hilfe. „Nur Fehler wiederholen“ nimmt die Aufgaben, deren letzter Versuch falsch war (Fehler, Tipp oder Lösung gezeigt). Beim letzten Zug zählt jedes Matt, sonst der Zug der Hauptlinie; der Gegner zieht von selbst.
 
@@ -774,6 +774,8 @@ zuletzt aktiv) mit einem Schalter je Recht und einem für die Admin-Rolle.
 | `noLimits`     | Cloud-Sync pausiert nicht an den Tageslimits                                            |
 | `coachTest`    | Coach-Level mit − und + setzen, Partien lösen keinen Boss aus                           |
 | `motifTrainer` | Motiv-Trainer (Reversing Mate)                                                          |
+
+Ab 1.2.39 überschreibt ein Konto mit `sharedEvals` (kein Admin) im gemeinsamen Speicher keine tiefere Bewertung mehr: Vor dem Hochladen liest die App, was dort schon liegt, lässt flachere Ergebnisse weg und übernimmt stattdessen die tiefere Bewertung in den eigenen Speicher. Die Sicherheitsregeln prüfen dasselbe (`notShallower`): ersetzen darf nur ein bewiesenes Matt oder ein mindestens gleich tiefes Ergebnis, ein gespeichertes Matt nur ein anderes Matt. Das kostet je 30 hochgeladene Bewertungen einen Lesezugriff.
 
 Admins haben jedes Recht. Die eigene Admin-Rolle kann man sich nicht nehmen.
 

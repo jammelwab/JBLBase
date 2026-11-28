@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SyncEval, SyncEvalKey } from "@/bindings";
 import {
+    cloudIsDeeper,
     DAILY_UPLOADS,
     EVAL_BATCH,
     type EvalPage,
@@ -162,6 +163,43 @@ describe("evaluation sync", () => {
         await syncEvals(b, "admin", opts({ maxDepth: null, target: "shared" }));
         expect(pushed.shared.map((e) => e.depth)).toEqual([40]);
         expect(pushed.own).toEqual([]);
+    });
+
+    it("sharedEvals: a deeper cloud result stays and is taken over (1.2.39)", async () => {
+        const { b, store, pushed } = setup([ev(1, 28), ev(2, 26)]);
+        const deep = ev(1, 40);
+        const seen: boolean[] = [];
+        b.push = async (target, evals, keepDeeper) => {
+            seen.push(keepDeeper);
+            const out = evals.filter(
+                (e) => !cloudIsDeeper(e.position === deep.position ? deep : null, e),
+            );
+            pushed[target].push(...out);
+            return evals.length === out.length ? [] : [deep];
+        };
+        const r = await syncEvals(
+            b,
+            "u1",
+            opts({ target: "shared", keepDeeper: true, pullShared: false }),
+        );
+        expect(seen).toEqual([true]);
+        expect(pushed.shared.map((e) => e.position)).toEqual([hex(2)]);
+        expect(r.uploaded).toBe(1);
+        expect(r.applied).toBe(1);
+        expect(store.get(key(deep))?.e.depth).toBe(40);
+        expect(r.pending).toBe(0);
+    });
+
+    it("a mate always wins, a stored mate stays", () => {
+        const mate = (n: number, depth: number): SyncEval => ({
+            ...ev(n, depth),
+            lines: [{ ...ev(n, depth).lines[0], cp: null, mate: 3 }],
+        });
+        expect(cloudIsDeeper(null, ev(1, 20))).toBe(false);
+        expect(cloudIsDeeper(ev(1, 40), ev(1, 28))).toBe(true);
+        expect(cloudIsDeeper(ev(1, 28), ev(1, 28))).toBe(false);
+        expect(cloudIsDeeper(ev(1, 40), mate(1, 20))).toBe(false);
+        expect(cloudIsDeeper(mate(1, 20), ev(1, 28))).toBe(true);
     });
 
     it("normal accounts keep results above the limit at home", async () => {
