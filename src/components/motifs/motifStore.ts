@@ -7,6 +7,7 @@ import { warn } from "@tauri-apps/plugin-log";
 import { atom, getDefaultStore } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import type { CloudAccount } from "@/utils/cloud/auth";
+import { can } from "@/utils/cloud/permissions";
 import type { MotifCollection, MotifLevel } from "./motifImport";
 
 export const MOTIF_FILE = "motif_trainer.json";
@@ -18,10 +19,7 @@ const store = getDefaultStore();
  * Einzelrecht "motifTrainer" aus der Rechteverwaltung (Custom Claim perms).
  */
 export function canUseMotifTrainer(account: CloudAccount | null | undefined): boolean {
-    if (!account) return false;
-    if (account.role === "admin") return true;
-    const perms = (account as { perms?: Record<string, boolean | undefined> }).perms;
-    return perms?.motifTrainer === true;
+    return can(account, "motifTrainer");
 }
 
 export const motifCollectionsAtom = atom<MotifCollection[]>([]);
