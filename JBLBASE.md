@@ -662,6 +662,10 @@ Der Code: `coachExplain.ts`, `CoachWhy.tsx`, `coachSound.ts` und `firebase/funct
 
 Der Code liegt in `src/components/coach/`: `CoachFigure.tsx` (SVG und Animationen), `CoachCard.tsx` (Karte), `CoachPage.tsx` (Coach-Seite), `useCoach.ts` (Aufgaben und Aktionen) und `coachState.ts` (Stärkestufen, XP-Kurve, Titel, Tagesaufgaben).
 
+## Pfeile und Kreise löschen (ab 1.2.38)
+
+Ein einfacher Rechtsklick aufs Brett, ohne zu ziehen, entfernt alle gezeichneten Pfeile und Kreise. Das gilt für jedes Brett der App, weil es zentral in `src/chessground/Chessground.tsx` sitzt: ein `mouseup`-Listener im Capture am `window` läuft vor dem von Chessground, bricht das Zeichnen ab, leert die Formen (`api.setShapes([])`) und ruft `drawable.onChange([])`, damit Bretter mit eigener Speicherung (Analyse, Puzzles) die Formen am Zug ebenfalls leeren. Ein Rechtsklick mit Ziehen malt weiter einen Pfeil. Kreise gibt es mit Umschalt + Klick (grün) oder Rechtsklick mit Umschalt, Alt oder Strg (andere Farben). Abschalten lässt es sich unter Einstellungen > Brett > Pfeile („Rechtsklick löscht Zeichnungen“, `rightClickClearsDrawingsAtom`), dann malt ein Rechtsklick wieder einen Kreis.
+
 ## Engines einrichten
 
 Seit 1.1.12 bringt der Installer **Stockfish 19** und **Patricia 5.1** mit
@@ -733,6 +737,21 @@ Der Fortschritt beim Training (FSRS-Karten und alle Wiederholungen) liegt in
 - Beim ersten Öffnen nach dem Update wird der alte Fortschritt aus dem
   Browser-Speicher übernommen. Eine Kopie bleibt dort unter
   `deck-backup-…` liegen.
+
+## Motiv-Trainer: Reversing Mate (ab 1.2.36)
+
+Eigener Tab „Motiv-Trainer“, die Karte auf dem Startbildschirm erscheint nur für Konten mit dem Recht `motifTrainer` (Rechteverwaltung im Admin-Fenster) und für Admins. Geprüft wird mit `canUseMotifTrainer` in `src/components/motifs/motifStore.ts`; die Seite selbst zeigt ohne Recht nur einen Hinweis.
+
+**Format (PGN, eine Datei je Kapitel, mehrere Dateien auf einmal).** Jede Aufgabe ist eine Partie mit `[FEN]`; eine Partie ohne FEN ist der Kapiteltext (nur die Kommentare, Varianten darin fallen weg). Der Kapitelname kommt aus dem Dateinamen (`08_9._RMate__Easy_1.pgn` → „RMate: Easy 1“). Zwei Schemata:
+
+- Kurs-Export mit nummerierten Mattbildern: `[Event "017A Name vs. Name (2018)"]` ist das Matt in 1, `017B` dieselbe Stellung von weiter vorn. Eine Partie direkt nach `nnnA`, deren Einleitung mit „F“ endet (oder dieselben Spielernamen trägt), ist die längere Fassung mit Weiterführungen und wird Schritt B dieses Mattbilds.
+- `[Event "4. Example 1 - Variation A"]` (auch „Ejemplo/Variante“, „Beispiel“): A, B, C … sind die Schritte zurück.
+
+Andere Partien mit FEN (z. B. „Example 01: Non-Forcing Sacrifice“) sind je eine eigene Aufgabe. Dateien „Test A/B“ (wiederholen nur die Stellungen, die App hat eigene Testmodi), „Games“ und „References“ werden ausgelassen, die Meldung nach dem Import nennt ihre Zahl. Nebenvarianten an Zügen des Gegners, die wieder im Matt enden, werden Weiterführungen. Kommentare bleiben, Zeichenbefehle wie `[%cal]` fallen weg. Die Schwierigkeit kommt aus dem Kapitelnamen (elementary/easy/intermediate/challenging, auch deutsch und spanisch), sonst aus der Mattlänge, und lässt sich je Kapitel umstellen. Mit dem kompletten Reversing-Mate-Kurs (29 Dateien) ergibt das 13 Kapitel, 517 Mattbilder (500 nummerierte mit A und B, 15 Lernbeispiele, 2 aus der Einführung) und 75 Weiterführungen.
+
+**Speicher.** Die importierten Sammlungen liegen nur lokal in `motif_trainer.json` im App-Datenordner (gekaufte Kursinhalte gehören nicht in die Cloud), der Fortschritt je Aufgabe in `jbl-motif-progress`.
+
+**Modi.** Reversing (Lernen): je Mattbild A, dann B … mit der Matt-in-1-Stellung als zuschaltbarer Hilfe, danach die Weiterführungen. Test Matt in 1 und Test Matt in 2+: gemischt, ohne Titel und Hilfe. „Nur Fehler wiederholen“ nimmt die Aufgaben, deren letzter Versuch falsch war (Fehler, Tipp oder Lösung gezeigt). Beim letzten Zug zählt jedes Matt, sonst der Zug der Hauptlinie; der Gegner zieht von selbst.
 
 ## Cloud (im Aufbau)
 
@@ -1131,3 +1150,5 @@ Test mit echter Engine:
 cd src-tauri
 JBLBASE_TEST_ENGINE=/pfad/zu/stockfish cargo test -- --ignored insight
 ```
+
+1.2.37: Die selbst erzeugten „JBL Starter-Puzzles“ sind weg (`install_starter_puzzles` und `starter_puzzles.csv` gelöscht, eine vorhandene Datei löscht `ensurePuzzleDatabase`). Stattdessen gibt es die „Puzzle-Auswahl“: `puzzles/puzzle-auswahl.csv.zst` im Repository, rund 32 000 Lichess-Puzzles (CC0) mit Beliebtheit ≥ 90, ≥ 300 Mal gespielt, Wertungsabweichung ≤ 85, pro 100er-Wertungsstufe bis zu 1200 Mehrzüger und 400 Ein-Züger. Der Befehl `import_puzzle_selection` lädt sie von raw.githubusercontent.com und baut `Puzzle-Auswahl.duckdb`; ohne Puzzle-Datenbank und bei der ersten Einführung passiert das von selbst, in „Puzzle-Datenbank hinzufügen“ gibt es sie als eigene Karte. Die ganze Lichess-Datenbank bleibt dort wählbar. `get_puzzles` holt pro Stapel 15 von 20 Puzzles mit mindestens zwei eigenen Zügen. Blind-Puzzles: Nach jeder Gegnerantwort, nach der noch ein eigener Zug kommt, geht es zurück in die Vorschau, die Stellung ist wieder für die eingestellten Sekunden zu sehen. Das Puzzle-Brett bleibt von Puzzle zu Puzzle gemountet (kein `key` mehr), sonst blinkte es beim Wechsel dunkel.
