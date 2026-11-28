@@ -387,6 +387,30 @@ export function parseMotifCollection(
     };
 }
 
+/**
+ * Kapitel, die eine Sammlung noch nicht hat (gleicher Titel zählt als
+ * vorhanden). So legt dieselbe Datei beim zweiten Hinzufügen kein zweites
+ * Kapitel an; der Fortschritt hängt am vorhandenen.
+ */
+export function newChapters(
+    existing: MotifChapter[],
+    more: MotifChapter[],
+): { chapters: MotifChapter[]; duplicates: string[] } {
+    const key = (title: string) => title.trim().toLowerCase();
+    const seen = new Set(existing.map((c) => key(c.title)));
+    const chapters: MotifChapter[] = [];
+    const duplicates: string[] = [];
+    for (const chapter of more) {
+        if (seen.has(key(chapter.title))) {
+            duplicates.push(chapter.title);
+            continue;
+        }
+        seen.add(key(chapter.title));
+        chapters.push(chapter);
+    }
+    return { chapters, duplicates };
+}
+
 // ---------- Aufgaben ----------
 
 /** Seite am Zug in der Stellung */

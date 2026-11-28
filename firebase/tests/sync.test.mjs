@@ -21,6 +21,7 @@ import {
   putDeviceUsage,
   listenAfter,
   parseSyncCursor,
+  pushEvals,
   syncRepertoires,
 } from "./.build/sync.mjs";
 
@@ -347,4 +348,56 @@ test("usage of all devices adds up per account and day (#114)", async () => {
 
   // Another day starts from nothing.
   assert.deepEqual(await fetchAccountUsage(cf, "alice", "2026-11-18"), {});
+});
+
+/** A result as the local position store hands it out. */
+function syncEval(n, depth, mate) {
+  const line = { multipv: 1, depth, nodes: 1000, nps: 1000, uci: ["e2e4", "e7e5"], wdl: null };
+  if (mate !== undefined) line.mate = mate;
+  else line.cp = 20;
+  return {
+    position: n.toString(16).padStart(32, "0"),
+    engine: "Stockfish 17",
+    depth,
+    multipv: 1,
+    lines: [line],
+  };
+}
+
+test("sharedEvals: a flatter result leaves a deeper one in the shared store (1.2.39)", async () => {
+  const boss = env.authenticatedContext("boss", { admin: true }).firestore();
+  await pushEvals(
+    { db: boss, firestore },
+    firestore.collection(boss, "evals"),
+    [syncEval(1, 40), syncEval(2, 22)],
+    false,
+  );
+
+  const db = env
+    .authenticatedContext("alice", {
+      email: "alice@example.org",
+      email_verified: true,
+      perms: { sharedEvals: true },
+    })
+    .firestore();
+  const col = firestore.collection(db, "evals");
+  // 35 results: more than one "in" query of 30
+  const mine = [syncEval(1, 28), syncEval(2, 26), syncEval(3, 28, 2)];
+  for (let i = 10; i < 42; i++) mine.push(syncEval(i, 24));
+  const r = await pushEvals({ db, firestore }, col, mine, true);
+  assert.equal(r.writes, 34);
+  assert.deepEqual(
+    r.deeper.map((e) => e.depth),
+    [40],
+  );
+  // Two queries: the first finds 2 documents, the second none (still 1 read)
+  assert.equal(r.reads, 3);
+  const stored = await firestore.getDoc(
+    firestore.doc(col, encodeURIComponent(`Stockfish 17|1|${syncEval(1, 0).position}`)),
+  );
+  assert.equal(stored.data().depth, 40);
+  const second = await firestore.getDoc(
+    firestore.doc(col, encodeURIComponent(`Stockfish 17|1|${syncEval(2, 0).position}`)),
+  );
+  assert.equal(second.data().depth, 26);
 });

@@ -32,6 +32,11 @@ export type EvalSyncOptions = {
     target: EvalSource;
     /** Also download the shared store. */
     pullShared: boolean;
+    /**
+     * Non-admins with the permission sharedEvals: never replace a deeper
+     * result in the cloud (the rules refuse it too, see firestore.rules).
+     */
+    keepDeeper?: boolean;
     /** Today, as YYYY-MM-DD (for the daily caps). */
     today: string;
 };
@@ -52,7 +57,11 @@ export interface EvalSyncBackend {
     pending(limit: number, minDepth: number, maxDepth: number | null): Promise<EvalSyncPending>;
     markSynced(keys: SyncEvalKey[]): Promise<void>;
     applyRemote(evals: SyncEval[]): Promise<number>;
-    push(target: EvalSource, evals: SyncEval[]): Promise<void>;
+    /**
+     * Writes the results. With `keepDeeper`, results the cloud already has
+     * deeper are left out; the deeper cloud versions come back.
+     */
+    push(target: EvalSource, evals: SyncEval[], keepDeeper: boolean): Promise<SyncEval[] | void>;
     /** Documents after `after` (null: from the start), oldest first. */
     fetchPage(source: EvalSource, after: string | null): Promise<EvalPage>;
     metaGet(key: string): Promise<string | null>;
@@ -146,6 +155,18 @@ export function parseRemoteEval(d: Record<string, unknown>): SyncEval | null {
     return { position, engine, depth, multipv, lines: parsed as StoredLine[] };
 }
 
+const isMateEval = (e: SyncEval) => e.lines[0]?.mate != null;
+
+/**
+ * Must the cloud version stay? A proven mate may always replace a result;
+ * anything else only a result at least as deep that is no mate. Same check
+ * as notShallower() in firestore.rules.
+ */
+export function cloudIsDeeper(cloud: SyncEval | null, incoming: SyncEval): boolean {
+    if (!cloud || isMateEval(incoming)) return false;
+    return isMateEval(cloud) || cloud.depth > incoming.depth;
+}
+
 /** The document as written to Firestore (without `updatedAt`). */
 export function evalDocument(e: SyncEval) {
     return {
@@ -228,7 +249,7 @@ export async function syncEvals(
             break;
         }
         if (evals.length === 0) break;
-        await b.push(o.target, evals);
+        const deeper = (await b.push(o.target, evals, o.keepDeeper === true)) ?? [];
         await b.markSynced(
             evals.map(({ position, engine, multipv, depth }) => ({
                 position,
@@ -237,8 +258,10 @@ export async function syncEvals(
                 depth,
             })),
         );
-        result.uploaded += evals.length;
-        upToday += evals.length;
+        // The cloud had these deeper: take them over instead
+        if (deeper.length > 0) result.applied += await b.applyRemote(deeper);
+        result.uploaded += evals.length - deeper.length;
+        upToday += evals.length - deeper.length;
         result.pending = total - evals.length;
         await b.metaSet(upKey, `${o.today} ${upToday}`);
     }

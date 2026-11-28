@@ -1543,6 +1543,8 @@
     "Motifs.ForwardingHelp": "Der Gegner wehrt sich hier anders: {{move}}. Finde trotzdem das Matt.",
     "Motifs.Hint": "Tipp",
     "Motifs.Import.AddChapters": "Kapitel hinzufügen",
+    "Motifs.Import.AlreadyThere_one": "{{count}} Kapitel ist schon in der Sammlung",
+    "Motifs.Import.AlreadyThere_other": "{{count}} Kapitel sind schon in der Sammlung",
     "Motifs.Import.Button": "PGN importieren",
     "Motifs.Import.Counts": "{{mate1}} × Matt in 1, {{longer}} längere, {{forwarding}} Weiterführungen",
     "Motifs.Import.Done": "{{patterns}} Mattbilder importiert",

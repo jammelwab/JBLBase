@@ -32,13 +32,13 @@ import {
     type EvalSource,
     type EvalSyncBackend,
     type EvalSyncResult,
-    evalDocId,
-    evalDocument,
     formatEvalCursor,
     parseEvalCursor,
     parseRemoteEval,
     syncEvals,
 } from "./evalSync";
+import { pushEvals } from "./evalPush";
+import { syncMotifProgress } from "./motifCloud";
 import {
     cloudRepertoires,
     fetchAccountUsage,
@@ -199,16 +199,12 @@ function evalBackend(uid: string): EvalSyncBackend {
             unwrapResult(await commands.evalSyncMarkSynced(keys));
         },
         applyRemote: async (evals) => unwrapResult(await commands.evalSyncApplyRemote(evals)),
-        async push(target, evals) {
-            const { db, firestore: fs } = await cloudFirestore();
-            const col = await collection(target);
-            const batch = fs.writeBatch(db);
-            const updatedAt = fs.serverTimestamp();
-            for (const e of evals) {
-                batch.set(fs.doc(col, evalDocId(e)), { ...evalDocument(e), updatedAt });
-            }
-            await batch.commit();
-            usageMeter.write("evals", evals.length);
+        async push(target, evals, keepDeeper) {
+            const cf = await cloudFirestore();
+            const r = await pushEvals(cf, await collection(target), evals, keepDeeper);
+            if (r.reads) usageMeter.read("evals", r.reads);
+            usageMeter.write("evals", r.writes);
+            return r.deeper;
         },
         async fetchPage(source, after) {
             const { firestore: fs } = await cloudFirestore();
@@ -650,6 +646,16 @@ async function runSync(uid: string) {
         } catch (e) {
             console.warn("Coach not synced", e);
         }
+        // Motiv-Trainer (1.2.39): nur der Fortschritt, nur mit dem Recht motifTrainer
+        if (can(account0, "motifTrainer")) {
+            try {
+                const motif = await syncMotifProgress(await cloudFirestore(), uid, store);
+                if (motif.reads) usageMeter.read("training", motif.reads);
+                if (motif.writes) usageMeter.write("training", motif.writes);
+            } catch (e) {
+                console.warn("Motif progress not synced", e);
+            }
+        }
         area = "evals";
         const evalSettings = store.get(evalCloudSyncAtom);
         if (evalSettings.enabled && !allowed.evals) {
@@ -662,6 +668,7 @@ async function runSync(uid: string) {
                       minDepth: evalSettings.minDepth,
                       maxDepth: can(account0, "deepEvals") ? null : USER_MAX_EVAL_DEPTH,
                       target: can(account0, "sharedEvals") ? "shared" : "own",
+                      keepDeeper: can(account0, "sharedEvals") && account0?.role !== "admin",
                       pullShared: evalSettings.shared,
                       today: today(),
                   })

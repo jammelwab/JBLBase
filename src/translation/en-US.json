@@ -1549,6 +1549,8 @@
     "Motifs.ForwardingHelp": "The opponent defends differently here: {{move}}. Find the mate anyway.",
     "Motifs.Hint": "Hint",
     "Motifs.Import.AddChapters": "Add chapters",
+    "Motifs.Import.AlreadyThere_one": "{{count}} chapter is already in the collection",
+    "Motifs.Import.AlreadyThere_other": "{{count}} chapters are already in the collection",
     "Motifs.Import.Button": "Import PGN",
     "Motifs.Import.Counts": "{{mate1}} × mate in 1, {{longer}} longer, {{forwarding}} forwarding lines",
     "Motifs.Import.Done": "Imported {{patterns}} mating patterns",

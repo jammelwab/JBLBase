@@ -52,6 +52,7 @@ import {
   MOTIF_LEVELS,
   type MotifCollection,
   type MotifLevel,
+  newChapters,
   parseMotifCollection,
   sideToMove,
 } from "./motifImport";
@@ -151,10 +152,22 @@ function MotifSetup({ onStart }: { onStart: (tasks: MotifTask[], mode: MotifMode
       const files = await pickPgnFiles();
       if (files.length === 0) return;
       const name = into?.name ?? files[0].name.split(/[\\/]/).slice(-2, -1)[0] ?? "Motive";
-      const { collection: parsed, skipped, ignoredFiles } = parseMotifCollection(name, files);
+      const report = parseMotifCollection(name, files);
+      const { skipped, ignoredFiles } = report;
+      // Kapitel, die die Sammlung schon hat, kommen nicht ein zweites Mal dazu
+      const { chapters, duplicates } = into
+        ? newChapters(into.chapters, report.collection.chapters)
+        : { chapters: report.collection.chapters, duplicates: [] };
+      const parsed = { ...report.collection, chapters };
       const counts = countLines(parsed);
       if (counts.patterns === 0) {
-        notifications.show({ color: "red", title: t("Motifs.Import.Empty"), message: "" });
+        notifications.show({
+          color: duplicates.length ? "yellow" : "red",
+          title: duplicates.length
+            ? t("Motifs.Import.AlreadyThere", { count: duplicates.length })
+            : t("Motifs.Import.Empty"),
+          message: duplicates.slice(0, 5).join(", "),
+        });
         return;
       }
       if (into) await extendMotifCollection(into.id, parsed);
@@ -173,6 +186,9 @@ function MotifSetup({ onStart }: { onStart: (tasks: MotifTask[], mode: MotifMode
           : [
               t("Motifs.Import.Counts", counts),
               ignoredFiles.length ? t("Motifs.Import.Ignored", { count: ignoredFiles.length }) : "",
+              duplicates.length
+                ? t("Motifs.Import.AlreadyThere", { count: duplicates.length })
+                : "",
             ]
               .filter(Boolean)
               .join(" · "),

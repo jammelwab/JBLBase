@@ -246,6 +246,19 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
       }
 
+      // Motif trainer (1.2.39): only the progress, one entry per task under a
+      // hash of position and moves; the course content stays on the device.
+      match /motif/{docId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasPerm('motifTrainer')
+          && docId == 'progress'
+          && request.resource.data.keys().hasOnly(['lines', 'updatedAt'])
+          && request.resource.data.lines is map
+          && request.resource.data.lines.size() <= 20000
+          && request.resource.data.updatedAt == request.time;
+      }
+
       // Own evaluations, limited to depth 28 for normal users.
       match /evals/{evalId} {
         allow read, delete: if isOwner(uid);
@@ -392,13 +405,25 @@ service cloud.firestore {
         && (resource.data.ownerUid == request.auth.uid || isShareRecipient(resource.data));
     }
 
+    // A result may replace a stored one only if it is a proven mate, or at
+    // least as deep and the stored one is no mate (1.2.39). Same check as
+    // cloudIsDeeper() in src/utils/cloud/evalSync.ts.
+    function notShallower(next, stored) {
+      return isMate(next) || (!isMate(stored) && next.depth >= stored.depth);
+    }
+
     // Shared position store: every member reads, admins write. Members with
-    // the permission sharedEvals write too, within their depth limit.
+    // the permission sharedEvals write too, within their depth limit, and
+    // never over a deeper result.
     match /evals/{evalId} {
       allow read: if member();
-      allow create, update: if validEval(request.resource.data)
+      allow create: if validEval(request.resource.data)
         && (isAdmin()
           || (member() && hasPerm('sharedEvals') && withinUserLimit(request.resource.data)));
+      allow update: if validEval(request.resource.data)
+        && (isAdmin()
+          || (member() && hasPerm('sharedEvals') && withinUserLimit(request.resource.data)
+            && notShallower(request.resource.data, resource.data)));
       allow delete: if isAdmin();
     }
 

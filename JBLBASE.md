@@ -560,7 +560,7 @@ Nach 1.2.20 (nur Cloud-Funktion, nach `firebase deploy --only functions` aktiv):
 
 Seit 1.2.22 ist JBL 260 px groß (`FIGURE_OVERHANG` 120), das Zeichen steht groß daneben und die Sprechblase mit Spitze darunter über die ganze Breite (`CoachGamePanel.module.css`, kleine Einblend-Animationen). Seit 1.2.21 ist JBL im `CoachGamePanel` 200 px groß und ragt oben aus dem Rahmen (`FIGURE_OVERHANG`: das Panel hat oben Abstand, die Figur einen negativen Rand, `overflow: visible`, Schlagschatten).
 
-Ebenfalls seit 1.2.12 formuliert **Claude alle Sätze von JBL** in der Partie: den Kommentar zu jedem eigenen Zug (`mode: "say"`, ein Satz, höchstens 3,5 s Wartezeit), die Begrüßung und den Satz zum Ende (`event`, höchstens 2,5 s). Kommt keine Antwort oder ist man nicht angemeldet, gelten die festen Sprüche. Kurze Sätze haben ein eigenes Tageslimit (`coachSayUsage`, 400 am Tag), getrennt von den Erklärungen. Damit Bewertung und Kommentar zum Zug passen, hält die Partie **JBLs Antwortzug** zurück, bis der Kommentar zum letzten eigenen Zug da ist, höchstens 6 s. Theorie (indigo) und solide Züge (grün) sind in der Zugliste eingefärbt.
+Ebenfalls seit 1.2.12 formuliert **Claude alle Sätze von JBL** in der Partie: den Kommentar zu jedem eigenen Zug (`mode: "say"`, ein Satz, höchstens 3,5 s Wartezeit), die Begrüßung und den Satz zum Ende (`event`, höchstens 2,5 s). Kommt keine Antwort oder ist man nicht angemeldet, gelten die festen Sprüche. Kurze Sätze haben ein eigenes Tageslimit (`coachSayUsage`, 400 am Tag), getrennt von den Erklärungen. Admins und Konten mit dem Recht `noLimits` haben ab 1.2.39 keine Tageslimits (gezählt wird weiter, die Kostenbremse `budgetGuard` greift trotzdem). Damit Bewertung und Kommentar zum Zug passen, hält die Partie **JBLs Antwortzug** zurück, bis der Kommentar zum letzten eigenen Zug da ist, höchstens 6 s. Theorie (indigo) und solide Züge (grün) sind in der Zugliste eingefärbt.
 
 In der Partie gegen JBL ist **„Analyze“ bis zum Ende gesperrt** (Schloss). Nach einem ?, ?? oder übersehenem Matt öffnet „Erklär mir …“ ein eigenes **Erklärfenster** (`CoachDeepDive`): links JBL, rechts das Brett mit „Die Antwort“ (Antwort des Gegners und was sie trifft) und seit 1.2.34 „Besser war“ (rot gespielt, grün besser, dann die Folge des besseren Zugs). Das Taktikmotiv erkennt die App selbst (`coachMotifs.ts`: Gabel, Fesselung, Spieß, ungedeckte Figur, Matt droht), Claude erklärt es ausführlich (`mode: "deep"`). Ohne Claude erklärt JBL das Motiv mit festen Sätzen.
 
@@ -747,9 +747,9 @@ Eigener Tab „Motiv-Trainer“, die Karte auf dem Startbildschirm erscheint nur
 - Kurs-Export mit nummerierten Mattbildern: `[Event "017A Name vs. Name (2018)"]` ist das Matt in 1, `017B` dieselbe Stellung von weiter vorn. Eine Partie direkt nach `nnnA`, deren Einleitung mit „F“ endet (oder dieselben Spielernamen trägt), ist die längere Fassung mit Weiterführungen und wird Schritt B dieses Mattbilds.
 - `[Event "4. Example 1 - Variation A"]` (auch „Ejemplo/Variante“, „Beispiel“): A, B, C … sind die Schritte zurück.
 
-Andere Partien mit FEN (z. B. „Example 01: Non-Forcing Sacrifice“) sind je eine eigene Aufgabe. Dateien „Test A/B“ (wiederholen nur die Stellungen, die App hat eigene Testmodi), „Games“ und „References“ werden ausgelassen, die Meldung nach dem Import nennt ihre Zahl. Nebenvarianten an Zügen des Gegners, die wieder im Matt enden, werden Weiterführungen. Kommentare bleiben, Zeichenbefehle wie `[%cal]` fallen weg. Die Schwierigkeit kommt aus dem Kapitelnamen (elementary/easy/intermediate/challenging, auch deutsch und spanisch), sonst aus der Mattlänge, und lässt sich je Kapitel umstellen. Mit dem kompletten Reversing-Mate-Kurs (29 Dateien) ergibt das 13 Kapitel, 517 Mattbilder (500 nummerierte mit A und B, 15 Lernbeispiele, 2 aus der Einführung) und 75 Weiterführungen.
+Andere Partien mit FEN (z. B. „Example 01: Non-Forcing Sacrifice“) sind je eine eigene Aufgabe. Dateien „Test A/B“ (wiederholen nur die Stellungen, die App hat eigene Testmodi), „Games“ und „References“ werden ausgelassen, die Meldung nach dem Import nennt ihre Zahl. Nebenvarianten an Zügen des Gegners, die wieder im Matt enden, werden Weiterführungen. Kommentare bleiben, Zeichenbefehle wie `[%cal]` fallen weg. Die Schwierigkeit kommt aus dem Kapitelnamen (elementary/easy/intermediate/challenging, auch deutsch und spanisch), sonst aus der Mattlänge, und lässt sich je Kapitel umstellen. Mit dem kompletten Reversing-Mate-Kurs (29 Dateien) ergibt das 13 Kapitel, 517 Mattbilder (500 nummerierte mit A und B, 15 Lernbeispiele, 2 aus der Einführung) und 75 Weiterführungen. Mit „Kapitel hinzufügen“ kommen nur Kapitel dazu, die die Sammlung noch nicht hat (gleicher Kapitelname); wählst du dieselbe Datei noch einmal, bleibt das vorhandene Kapitel samt Fortschritt, die Meldung sagt, wie viele schon da waren (ab 1.2.39).
 
-**Speicher.** Die importierten Sammlungen liegen nur lokal in `motif_trainer.json` im App-Datenordner (gekaufte Kursinhalte gehören nicht in die Cloud), der Fortschritt je Aufgabe in `jbl-motif-progress`.
+**Speicher.** Die importierten Sammlungen liegen nur lokal in `motif_trainer.json` im App-Datenordner (gekaufte Kursinhalte gehören nicht in die Cloud), der Fortschritt je Aufgabe in `jbl-motif-progress`. Ab 1.2.39 geht der Fortschritt (nur er) über die Cloud: `users/{uid}/motif/progress` hält je Aufgabe einen Fingerabdruck aus Stellung und Zügen mit richtig/falsch und dem Zeitpunkt des letzten Versuchs, keine Stellungen oder Texte. Importierst du dieselben Dateien auf einem anderen Gerät, findet die App dort den Fortschritt wieder; je Aufgabe gewinnt der neuere Stand. Das läuft mit dem übrigen Cloud-Sync und nur mit dem Recht `motifTrainer`.
 
 **Modi.** Reversing (Lernen): je Mattbild A, dann B … mit der Matt-in-1-Stellung als zuschaltbarer Hilfe, danach die Weiterführungen. Test Matt in 1 und Test Matt in 2+: gemischt, ohne Titel und Hilfe. „Nur Fehler wiederholen“ nimmt die Aufgaben, deren letzter Versuch falsch war (Fehler, Tipp oder Lösung gezeigt). Beim letzten Zug zählt jedes Matt, sonst der Zug der Hauptlinie; der Gegner zieht von selbst.
 
@@ -767,13 +767,15 @@ die Rechte in der App unter Einstellungen → Admin → **Konten und Rechte**: D
 Liste zeigt alle Konten der Cloud (Name, E-Mail oder Lichess, Freigabe,
 zuletzt aktiv) mit einem Schalter je Recht und einem für die Admin-Rolle.
 
-| Recht          | Was es erlaubt                                                                          |
-| -------------- | --------------------------------------------------------------------------------------- |
-| `deepEvals`    | Bewertungen ohne Tiefengrenze 28 speichern (lokal und in der Cloud)                     |
-| `sharedEvals`  | In den gemeinsamen Positionsspeicher `evals` schreiben (bis 28, mit `deepEvals` tiefer) |
-| `noLimits`     | Cloud-Sync pausiert nicht an den Tageslimits                                            |
-| `coachTest`    | Coach-Level mit − und + setzen, Partien lösen keinen Boss aus                           |
-| `motifTrainer` | Motiv-Trainer (Reversing Mate)                                                          |
+| Recht          | Was es erlaubt                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `deepEvals`    | Bewertungen ohne Tiefengrenze 28 speichern (lokal und in der Cloud)                                             |
+| `sharedEvals`  | In den gemeinsamen Positionsspeicher `evals` schreiben (bis 28, mit `deepEvals` tiefer)                         |
+| `noLimits`     | Cloud-Sync pausiert nicht an den Tageslimits; ab 1.2.39 auch kein Tageslimit für Coach-Erklärungen und -Sprüche |
+| `coachTest`    | Coach-Level mit − und + setzen, Partien lösen keinen Boss aus                                                   |
+| `motifTrainer` | Motiv-Trainer (Reversing Mate)                                                                                  |
+
+Ab 1.2.39 überschreibt ein Konto mit `sharedEvals` (kein Admin) im gemeinsamen Speicher keine tiefere Bewertung mehr: Vor dem Hochladen liest die App, was dort schon liegt, lässt flachere Ergebnisse weg und übernimmt stattdessen die tiefere Bewertung in den eigenen Speicher. Die Sicherheitsregeln prüfen dasselbe (`notShallower`): ersetzen darf nur ein bewiesenes Matt oder ein mindestens gleich tiefes Ergebnis, ein gespeichertes Matt nur ein anderes Matt. Das kostet je 30 hochgeladene Bewertungen einen Lesezugriff.
 
 Admins haben jedes Recht. Die eigene Admin-Rolle kann man sich nicht nehmen.
 

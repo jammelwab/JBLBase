@@ -9,6 +9,7 @@ import {
     explainPrompt,
     isMember,
     nextUsage,
+    dailyLimit,
     parseEventRequest,
     parseExplainRequest,
     parseReportRequest,
@@ -268,4 +269,16 @@ test("answers stay short and cheap (1.2.21)", () => {
     // Neue, kurze Antworten statt der alten, langen aus dem Speicher
     const a = parseExplainRequest(good)!;
     assert.notEqual(cacheKey(a), cacheKey({ ...a, mode: "deep" }));
+});
+
+test("admins and noLimits have no daily limit (1.2.39)", () => {
+    assert.equal(dailyLimit({}, 20), 20);
+    assert.equal(dailyLimit({ perms: { deepEvals: true } }, 20), 20);
+    assert.equal(dailyLimit({ perms: { noLimits: "yes" } }, 20), 20);
+    assert.equal(dailyLimit({ admin: true }, 20), Infinity);
+    assert.equal(dailyLimit({ perms: { noLimits: true } }, 400), Infinity);
+    assert.equal(
+        nextUsage({ day: "2026-11-21", count: 500 }, "2026-11-21", Infinity).allowed,
+        true,
+    );
 });
