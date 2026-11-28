@@ -5,6 +5,7 @@ import {
     fenAfter,
     judgeMotifMove,
     levelFromTitle,
+    newChapters,
     parseExampleTitle,
     parseMotifCollection,
 } from "./motifImport";
@@ -180,5 +181,22 @@ describe("numbered course format", () => {
         expect(first.forwarding).toHaveLength(1);
         expect(first.forwarding[0].moves.map((m) => m.san)).toEqual(["Rb7+", "Kf8", "Ra8#"]);
         expect(second.steps.map((s) => s.step)).toEqual(["A", "B"]);
+    });
+});
+
+describe("adding chapters to a collection", () => {
+    it("does not add the same file twice", () => {
+        const first = parseMotifCollection("Kurs", [{ name: "01_Treppe.pgn", text: PGN }]);
+        const again = parseMotifCollection("Kurs", [
+            { name: "C:\\Kurs\\01_Treppe.pgn", text: PGN },
+            { name: "02_Neu.pgn", text: PGN },
+            { name: "03_Neu.pgn", text: PGN.replace(/Example/g, "Beispiel") },
+        ]);
+        const { chapters, duplicates } = newChapters(
+            first.collection.chapters,
+            again.collection.chapters,
+        );
+        expect(duplicates).toEqual(["Treppe", "Neu"]);
+        expect(chapters.map((c) => c.title)).toEqual(["Neu"]);
     });
 });
