@@ -44,11 +44,19 @@ const LABELS = {
   mateInMismatch: "„Matt in N“ passt nicht zur Zugzahl",
   immediateMateRejected: "Ein sofortiges Matt zählt als falsch",
 };
+const MOTIFS = {
+  pin: "Fesselung",
+  fork: "Gabel",
+  skewer: "Spieß",
+  hanging: "hängende Figur",
+  discovered: "Abzugsangriff",
+  mate: "Matt",
+};
 function label(kind) {
   const m = /^(motif|solution)_(\w+)_noGain$/.exec(kind);
   if (m) {
     const where = m[1] === "motif" ? "Motiv" : "Aufgabe nach der Partie: Motiv";
-    return `${where} „${m[2]}“ genannt, aber die Folge gewinnt nichts`;
+    return `${where} „${MOTIFS[m[2]] ?? m[2]}“ genannt, aber die Folge gewinnt nichts`;
   }
   return LABELS[kind] ?? kind;
 }

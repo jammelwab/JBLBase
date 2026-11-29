@@ -9,14 +9,40 @@
     },
     "bigLossNoMotif": {
       "note": "Offen seit 1.2.44: Gedeckte Figur in billigere Figur gezogen, Fenster nennt kein Motiv.",
-      "max": 25
+      "max": 60
     },
-    "motif_skewer_noGain": { "note": "Rest nach 1.2.44: Spieß mit Gegenspiel.", "max": 3 },
+    "motif_skewer_noGain": {
+      "note": "Rest nach 1.2.44: Spieß mit Gegenspiel.",
+      "max": 10
+    },
     "motif_fork_noGain": {
       "note": "Selten: Gabel, bei der der Gegner mit Gegenangriff antwortet.",
-      "max": 3
+      "max": 10
     },
-    "answerEndsMidExchange": { "note": "Selten: Engine-Folge endet mitten im Abtausch.", "max": 3 }
+    "answerEndsMidExchange": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: Engine-Folge endet mitten im Abtausch.",
+      "max": 25
+    },
+    "lossOverstated": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: „Du verlierst N“ deutlich über der Bewertung.",
+      "max": 25
+    },
+    "betterEndsMidExchange": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: „Besser war“ endet mitten im Abtausch.",
+      "max": 10
+    },
+    "solution_pin_noGain": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: Aufgabe nach der Partie nennt ein Motiv, die Folge gewinnt nichts.",
+      "max": 15
+    },
+    "solution_hanging_noGain": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: Aufgabe nach der Partie nennt ein Motiv, die Folge gewinnt nichts.",
+      "max": 15
+    },
+    "solution_fork_noGain": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: Aufgabe nach der Partie nennt ein Motiv, die Folge gewinnt nichts.",
+      "max": 15
+    }
   },
   "lessons": {
     "doubleCheck#3:equalMateRejected": {

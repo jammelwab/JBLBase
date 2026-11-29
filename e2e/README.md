@@ -13,7 +13,7 @@ nicht für macOS.
 ## Lokal (Linux)
 
 ```sh
-sudo apt-get install webkit2gtk-driver xvfb
+sudo apt-get install webkitgtk-webdriver xvfb  # ältere Ubuntu: webkit2gtk-driver
 cargo install tauri-driver --locked
 ./e2e/prepare-engines.sh                  # Stockfish 19 und Patricia mitliefern
 pnpm build-vite && (cd src-tauri && cargo build)
