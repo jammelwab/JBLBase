@@ -755,6 +755,8 @@ Andere Partien mit FEN (z. B. „Example 01: Non-Forcing Sacrifice“) sind je e
 
 **Modi.** Reversing (Lernen): je Mattbild A, dann B … mit der Matt-in-1-Stellung als zuschaltbarer Hilfe, danach die Weiterführungen. Test Matt in 1 und Test Matt in 2+: gemischt, ohne Titel und Hilfe. „Nur Fehler wiederholen“ nimmt die Aufgaben, deren letzter Versuch falsch war (Fehler, Tipp oder Lösung gezeigt). Beim letzten Zug zählt jedes Matt, sonst der Zug der Hauptlinie; der Gegner zieht von selbst.
 
+**Hinweis erst nach Fehlzug.** Ab 1.2.41 ist der Knopf „Tipp“ im Motiv-Trainer (`mistakes === 0`) und „Hinweis erhalten“ bei Puzzles und Blind-Puzzles (`completion !== "incorrect"` in `Puzzles.tsx`) gesperrt, bis die Aufgabe einmal falsch gezogen wurde (bei Puzzles auch nach gezeigter Lösung). Der gesperrte Knopf hat keinen Tooltip, verrät also nichts.
+
 ## Cloud (im Aufbau)
 
 Der Sync über Firebase liegt im Ordner `firebase/`: Sicherheitsregeln,

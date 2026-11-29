@@ -759,7 +759,8 @@ function MotifSolve({
               <Button
                 variant="light"
                 leftSection={<IconBulb size={16} />}
-                disabled={!solverToMove || hint || state === "shown"}
+                // Tipp erst nach einem Fehlzug
+                disabled={mistakes === 0 || !solverToMove || hint || state === "shown"}
                 onClick={() => {
                   setHint(true);
                   report(false);
