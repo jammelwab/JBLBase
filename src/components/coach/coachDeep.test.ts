@@ -143,3 +143,23 @@ describe("linePoint: so viele Züge, wie der Punkt braucht", () => {
         expect(linePoint(fen, [])).toEqual({ plies: 0, kind: "quiet", gain: 0 });
     });
 });
+
+// Stockfish-Simulation 1.2.44 (120 Partien): zwei Fälle, in denen das
+// Erklärfenster einen Materialverlust nannte, den es nicht gab
+describe("linePoint ohne erfundenen Materialverlust (1.2.44)", () => {
+    it("zählt einen Abtausch, den dein Zug begonnen hat, nicht als Verlust", () => {
+        // 12.Lxh3 Dxh3: Läufer gegen Läufer
+        const fen = "r3k1nr/pppq2pp/2n2p2/4p3/8/P1PPBNPb/2P1QPBP/R3K2R w KQkq - 1 12";
+        const fenAfter = "r3k1nr/pppq2pp/2n2p2/4p3/8/P1PPBNPB/2P1QP1P/R3K2R b KQkq - 0 12";
+        const line = ["Qxh3", "O-O-O", "Nge7", "Kb2", "Qe6", "Rhe1", "O-O", "Nd2"];
+        expect(linePoint(fenAfter, line).kind).toBe("material");
+        expect(linePoint(fenAfter, line, 8, fen)).toEqual({ plies: 2, kind: "quiet", gain: 0 });
+    });
+
+    it("lässt einen Rückschlag am Ende drin, wenn nichts zurückschlagen kann", () => {
+        // 1.a4 e5 2.e4 Sf6 3.Sf3 Sxe4 4.d3 Sf6 5.Sxe5: der Bauer ist zurück
+        const fenAfter = "rnbqkbnr/pppppppp/8/8/P7/8/1PPPPPPP/RNBQKBNR b KQkq - 0 1";
+        const p = linePoint(fenAfter, ["e5", "e4", "Nf6", "Nf3", "Nxe4", "d3", "Nf6", "Nxe5"]);
+        expect(p.kind).toBe("quiet");
+    });
+});

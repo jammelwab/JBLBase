@@ -39,6 +39,22 @@ function attackersOf(pos: Chess, square: Square, by: Color): number {
     return pos.kingAttackers(square, by, pos.board.occupied).size();
 }
 
+// Stichwort zur Gabel, höchstens 40 Zeichen (Prüfung der Function). Früher
+// wurde der Text einfach abgeschnitten, aus „knight and bishop“ wurde dann
+// „knight and bisho“. Jetzt fallen hinten ganze Ziele weg.
+export function forkText(piece: string, square: string, targets: string[]): string {
+    for (let n = targets.length; n > 1; n--) {
+        const text = `fork by ${piece} on ${square} hits ${targets.slice(0, n).join(" and ")}`;
+        if (text.length <= 40) return text;
+    }
+    for (const text of [
+        `${piece} on ${square} forks ${targets.slice(0, 2).join(", ")}`,
+        `${piece} fork on ${square}`,
+    ])
+        if (text.length <= 40) return text;
+    return "fork";
+}
+
 // Motive in der Antwort des Gegners. fen: Stellung nach deinem Zug,
 // line: die Engine-Linie ab dort (der Gegner zieht zuerst), mateIn: falls der
 // Gegner nach deinem Zug Matt setzen kann (Züge bis Matt). trade: Feld und
@@ -99,15 +115,27 @@ export function detectMotifs(
         if (worthIt) hits.push(sq);
     }
     // Kannst du die gabelnde Figur einfach schlagen, ist es keine Gabel (1.2.34)
+    // 1.2.44: Auch wenn du sie gegen eine gleich viel oder weniger wertvolle
+    // Figur abtauschen kannst (…Db4+ Dxb4), gewinnt die Gabel nichts.
+    let cheapest = Infinity;
+    for (const sq of after.kingAttackers(move.to, you, occ)) {
+        const role = after.board.get(sq)?.role;
+        if (role && role !== "king") cheapest = Math.min(cheapest, VALUE[role]);
+    }
     const forkerFree =
-        attackersOf(after, move.to, you) > 0 && attackersOf(after, move.to, them) === 0;
+        (attackersOf(after, move.to, you) > 0 && attackersOf(after, move.to, them) === 0) ||
+        cheapest <= VALUE[piece.role];
     if (hits.length >= 2 && !forkerFree) {
-        const names = hits.map((sq) => NAME[after.board.get(sq)!.role]).join(" and ");
         out.push({
             id: "fork",
-            text: `fork by ${NAME[piece.role]} on ${makeSquare(move.to)} hits ${names}`.slice(
-                0,
-                40,
+            text: forkText(
+                NAME[piece.role],
+                makeSquare(move.to),
+                // wertvollste zuerst, damit beim Kürzen die wichtigen bleiben
+                hits
+                    .map((sq) => after.board.get(sq)!.role)
+                    .sort((x, y) => VALUE[y] - VALUE[x])
+                    .map((role) => NAME[role]),
             ),
             from: makeSquare(move.to),
             targets: hits.map((sq) => makeSquare(sq)),
@@ -161,7 +189,11 @@ export function detectMotifs(
                     VALUE[a.role] > VALUE[b.role] &&
                     a.role !== "pawn" &&
                     b.role !== "pawn" &&
-                    frontMustMove
+                    frontMustMove &&
+                    // 1.2.44: Ist die hintere Figur gedeckt und weniger wert als
+                    // der Angreifer, gewinnt der Spieß nichts (Da8+ Kc7, der
+                    // Turm d8 ist gedeckt)
+                    (VALUE[b.role] > VALUE[piece.role] || attackersOf(after, back, you) === 0)
                 ) {
                     out.push({
                         id: "skewer",
