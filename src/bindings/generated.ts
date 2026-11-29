@@ -77,12 +77,8 @@ async killEngines(tab: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Stops every running engine process (analysis, tactics search, insight,
- * checks, engine games). Called before an update is installed.
- */
-async killAllEngines() : Promise<void> {
-    await TAURI_INVOKE("kill_all_engines");
+async killAllEngines() : Promise<null> {
+    return await TAURI_INVOKE("kill_all_engines");
 },
 async getEngineLogs(engine: string, tab: string) : Promise<Result<EngineLog[], string>> {
     try {
@@ -175,11 +171,6 @@ async mergePlayers(file: string, player1Name: string, player2Name: string) : Pro
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Imports PGN files into a database. `timestamp` is set when games of an
- * account are added to its database (the start of its newest game); then
- * games already in the database are skipped and all others are added.
- */
 async convertPgn(files: string[], dbPath: string, timestamp: number | null, title: string, description: string | null) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("convert_pgn", { files, dbPath, timestamp, title, description }) };
@@ -359,11 +350,6 @@ async authenticate(username: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Lichess login for the JBLBase account. Same flow as `authenticate`, but
- * the token goes to the event "cloud_lichess_token", so no Lichess account
- * is added to the app's account list.
- */
 async authenticateCloud() : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("authenticate_cloud") };
@@ -452,21 +438,6 @@ async getThemesForPuzzle(file: string, puzzleId: number) : Promise<Result<string
     else return { status: "error", error: e  as any };
 }
 },
-async deletePuzzleDatabase(file: string) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_puzzle_database", { file }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Imports the Lichess puzzle database into `dest`.
- * 
- * `source` is a local `lichess_db_puzzle.csv(.zst)`; without it the file is
- * downloaded from database.lichess.org first. Progress goes to the progress
- * bar `id`: the first half is the download, the second half the import.
- */
 async importLichessPuzzles(id: string, source: string | null, dest: string) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("import_lichess_puzzles", { id, source, dest }) };
@@ -475,10 +446,6 @@ async importLichessPuzzles(id: string, source: string | null, dest: string) : Pr
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Downloads the small puzzle selection (about 32 000 Lichess puzzles, 1.3 MB)
- * and builds its database at `dest`. Progress goes to the progress bar `id`.
- */
 async importPuzzleSelection(id: string, dest: string) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("import_puzzle_selection", { id, dest }) };
@@ -487,10 +454,6 @@ async importPuzzleSelection(id: string, dest: string) : Promise<Result<number, s
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Searches a set of lines for tactics and writes them to a puzzle database.
- * Progress goes to the progress bar `id`; `cancel_analysis(id)` stops it.
- */
 async findTacticsInLines(id: string, options: TacticSearchOptions) : Promise<Result<TacticSearchResult, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("find_tactics_in_lines", { id, options }) };
@@ -499,11 +462,6 @@ async findTacticsInLines(id: string, options: TacticSearchOptions) : Promise<Res
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Searches the chosen own games for tactics and writes them to a puzzle
- * database, game by game, so a stopped search keeps what it found.
- * Progress goes to the progress bar `id`; `cancel_analysis(id)` stops it.
- */
 async findTacticsInGames(id: string, options: GameTacticOptions) : Promise<Result<GameTacticResult, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("find_tactics_in_games", { id, options }) };
@@ -512,9 +470,6 @@ async findTacticsInGames(id: string, options: GameTacticOptions) : Promise<Resul
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * How many games a filter chooses.
- */
 async countTacticGames(filter: GameFilter) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("count_tactic_games", { filter }) };
@@ -523,12 +478,6 @@ async countTacticGames(filter: GameFilter) : Promise<Result<number, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Analyses the games of the given accounts that are not analysed yet,
- * newest first. Progress goes to the progress bar `id`;
- * `cancel_analysis(id)` stops after the current position, and everything
- * done so far is kept.
- */
 async insightAnalyze(id: string, options: InsightOptions) : Promise<Result<InsightRunResult, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("insight_analyze", { id, options }) };
@@ -537,9 +486,6 @@ async insightAnalyze(id: string, options: InsightOptions) : Promise<Result<Insig
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * How far the analysis of each account is.
- */
 async insightStatus(accounts: InsightAccount[], depth: number) : Promise<Result<InsightAccountStatus[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("insight_status", { accounts, depth }) };
@@ -548,9 +494,6 @@ async insightStatus(accounts: InsightAccount[], depth: number) : Promise<Result<
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * The statistics over every analysed game, or only those of `player`.
- */
 async insightSummary(player: string | null) : Promise<Result<InsightSummary, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("insight_summary", { player }) };
@@ -559,10 +502,6 @@ async insightSummary(player: string | null) : Promise<Result<InsightSummary, str
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * One analysed game with Insight's marks, to open on a board. `accounts`
- * are the databases the games may come from.
- */
 async insightGame(key: string, accounts: InsightAccount[]) : Promise<Result<InsightGame, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("insight_game", { key, accounts }) };
@@ -571,9 +510,6 @@ async insightGame(key: string, accounts: InsightAccount[]) : Promise<Result<Insi
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Forgets every game analysis (the position store keeps its evaluations).
- */
 async insightClear() : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("insight_clear") };
@@ -582,11 +518,6 @@ async insightClear() : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Fits the rating estimate to `samples` puzzles drawn from the Lichess
- * puzzle database `file`, measured with `engine`, and saves the result.
- * Progress goes to the progress bar `id`; `cancel_analysis(id)` stops it.
- */
 async calibrateRating(id: string, engine: string, file: string, samples: number) : Promise<Result<Calibration, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("calibrate_rating", { id, engine, file, samples }) };
@@ -595,9 +526,6 @@ async calibrateRating(id: string, engine: string, file: string, samples: number)
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * The calibration in use, `None` while the built-in weights apply.
- */
 async getRatingCalibration() : Promise<Result<Calibration | null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_rating_calibration") };
@@ -606,9 +534,6 @@ async getRatingCalibration() : Promise<Result<Calibration | null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Goes back to the built-in weights.
- */
 async resetRatingCalibration() : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("reset_rating_calibration") };
@@ -632,10 +557,7 @@ async rerateTactics(id: string, engine: string, files: string[]) : Promise<Resul
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Reports a puzzle from the trainer. Returns the report's id.
- */
-async reportPuzzle(report: NewPuzzleReport) : Promise<Result<bigint, string>> {
+async reportPuzzle(report: NewPuzzleReport) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("report_puzzle", { report }) };
 } catch (e) {
@@ -651,12 +573,6 @@ async listPuzzleReports(includeResolved: boolean) : Promise<Result<PuzzleReport[
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Checks reported puzzles with the engine and saves what it suggests.
- * Progress goes to the progress bar `id`; `cancel_analysis(id)` stops after
- * the current puzzle, and the puzzles checked so far keep their result.
- * Returns the number of puzzles checked.
- */
 async checkPuzzleReports(id: string, options: ReportCheckOptions) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("check_puzzle_reports", { id, options }) };
@@ -665,12 +581,7 @@ async checkPuzzleReports(id: string, options: ReportCheckOptions) : Promise<Resu
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Decides a report: "confirmed" keeps the puzzle, "corrected" puts in the
- * solution the check found, "deleted" removes the puzzle from its database.
- * The decision is remembered there, so later searches respect it.
- */
-async resolvePuzzleReport(reportId: bigint, verdict: string) : Promise<Result<null, string>> {
+async resolvePuzzleReport(reportId: number, verdict: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("resolve_puzzle_report", { reportId, verdict }) };
 } catch (e) {
@@ -678,9 +589,17 @@ async resolvePuzzleReport(reportId: bigint, verdict: string) : Promise<Result<nu
     else return { status: "error", error: e  as any };
 }
 },
-async deletePuzzleReport(reportId: bigint) : Promise<Result<null, string>> {
+async deletePuzzleReport(reportId: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("delete_puzzle_report", { reportId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async deletePuzzleDatabase(file: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_puzzle_database", { file }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -795,9 +714,6 @@ async setEvalCacheUserLimit(limited: boolean) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * False when this build names positions differently from the cloud.
- */
 async evalSyncSupported() : Promise<Result<boolean, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("eval_sync_supported") };
@@ -1017,11 +933,9 @@ export type BackupRepertoire = {
 path: string; size: number }
 export type BestMoves = { nodes: number; depth: number; score: Score; uciMoves: string[]; sanMoves: string[]; multipv: number; nps: number }
 export type BestMovesPayload = { bestLines: BestMoves[]; engine: string; tab: string; fen: string; moves: string[]; progress: number }
-export type BookMove = { 
 /**
- * Position as the first four FEN fields (pieces, turn, castling, en passant)
+ * Cached evaluation as shown to the frontend (e.g. for repertoire tools).
  */
-epd: string; uci: string; weight: number }
 export type BrillianceFind = { 
 /**
  * Moves (UCI) from the start position up to the brilliant move.
@@ -1107,62 +1021,59 @@ maxPositions: number;
  */
 along?: string[][] }
 export type BrillianceResult = { finds: BrillianceFind[]; positions: number; engineName: string }
-export type BundledEngine = { id: string; name: string; version: string; 
-/**
- * Where the program lies after copying.
- */
-path: string }
-/**
- * Cached evaluation as shown to the frontend (e.g. for repertoire tools).
- */
 export type CachedEvalJs = { engine: string; depth: number; multipv: number; score: Score; uciMoves: string[] }
-/**
- * The result of a calibration, as it is saved and shown.
- */
-export type Calibration = { model: RatingModel; 
-/**
- * Puzzles the weights were fitted on.
- */
-samples: number; 
-/**
- * Average distance to the Lichess rating with the fitted weights ...
- */
-meanError: number; 
-/**
- * ... and with the built-in ones, for comparison.
- */
-defaultError: number; 
-/**
- * Seconds since 1970.
- */
-calibratedAt: number }
 export type ClockUpdateEvent = { gameId: string; whiteTime: bigint | null; blackTime: bigint | null }
 export type DatabaseInfo = { needs_conversion: boolean; title: string; description: string; player_count: number; event_count: number; game_count: number; storage_size: bigint; filename: string }
 export type DatabaseProgress = { id: string; progress: number }
 export type DrawReason = "stalemate" | "insufficientMaterial" | "threefoldRepetition" | "fiftyMoveRule" | "agreement"
 export type EngineCacheStats = { engine: string; entries: number; maxDepth: number }
+export type BundledEngine = { id: string; name: string; version: string; 
+/**
+ * Where the program lies after copying.
+ */
+path: string }
 export type EngineConfig = { name: string; options: UciOptionConfig[] }
 export type EngineLog = { type: "gui"; value: string } | { type: "engine"; value: string }
-export type EngineOption = { name: string; value: string }
-export type EngineOptions = { fen: string; moves: string[]; extraOptions: EngineOption[] }
-export type EvalCacheStats = { path: string; positions: number; entries: number; sizeBytes: number; engines: EngineCacheStats[]; 
-/**
- * Since the app started: positions looked up.
- */
-sessionLookups: number; 
-/**
- * Since the app started: lookups that found a stored result.
- */
-sessionHits: number; 
-/**
- * Since the app started: engine searches the stored results made unnecessary.
- */
-sessionSaved: number }
 export type EvalSyncPending = { evals: SyncEval[]; 
 /**
  * Results waiting for upload, including the ones returned.
  */
 total: number }
+export type GameFilter = { accounts: InsightAccount[]; color?: string | null; since?: string | null; until?: string | null; speeds?: string[]; results?: string[]; maxGames?: number | null }
+export type GameTacticOptions = { engine: string; uciOptions: EngineOption[]; depth: number; filter: GameFilter; kind?: TacticKind; strictness?: Strictness; minSolverMoves?: number | null; maxEngines?: number | null; dest: string }
+export type GameTacticResult = { games: number; positions: number; calculated: number; found: number; played: number; missed: number; added: number; duplicates: number; rejected: number; total: number }
+export type StoredLine = { multipv: number; depth: number; nodes: number; nps: number; cp?: number | null; mate?: number | null; wdl?: [number, number, number] | null; uci: string[] }
+export type Strictness = "loose" | "normal" | "strict"
+export type SyncEval = { 
+/**
+ * 32 hex digits, see [`PosKey`].
+ */
+position: string; engine: string; multipv: number; depth: number; lines: StoredLine[] }
+export type SyncEvalKey = { position: string; engine: string; multipv: number; depth: number }
+export type TacticKind = "missed" | "played" | "both"
+export type TacticSearchOptions = { engine: string; uciOptions: EngineOption[]; depth: number; fen: string; lines: string[][]; solver: string; source: string; dest: string; strictness?: Strictness; minSolverMoves?: number | null; maxEngines?: number | null }
+export type TacticSearchResult = { positions: number; calculated: number; found: number; added: number; duplicates: number; rejected: number; total: number }
+export type NewPuzzleReport = { db: string; fen: string; moves: string; rating: number; reason: string; note: string }
+export type PuzzleReport = { id: number; db: string; fen: string; moves: string; rating: number; reason: string; note: string; createdAt: number; status: string; suggestion: string | null; checkReason: string | null; newMoves: string | null; newRating: number | null; checkDepth: number | null; checkEval: number | null; resolution: string | null }
+export type ReportCheckOptions = { engine: string; uciOptions: EngineOption[]; depth: number; ids: number[] }
+export type InsightAccount = { file: string; player: string }
+export type InsightAccountStatus = { file: string; player: string; total: number; analysed: number }
+export type InsightError = { game: string; white: string; black: string; date: string; ply: number; fen: string; played: string; best: string; loss: number; phase: string; 
+/**
+ * 1 inaccuracy, 2 mistake, 3 blunder, 4 brilliant.
+ */
+class: number }
+export type InsightGroup = { key: string; games: number; accuracy: number; score: number; inaccuracies: number; mistakes: number; blunders: number }
+export type InsightOptions = { engine: string; uciOptions: EngineOption[]; depth: number; accounts: InsightAccount[]; maxGames: number | null; tacticsDest: string }
+export type InsightPhase = { phase: string; moves: number; accuracy: number; inaccuracies: number; mistakes: number; blunders: number }
+export type InsightRunResult = { analysed: number; remaining: number; failed: number; missedTactics: number; calculated: number }
+export type InsightSummary = { games: number; accuracy: number; opponentAccuracy: number; acpl: number; missedTactics: number; brilliants: number; byColor: InsightGroup[]; bySpeed: InsightGroup[]; byResult: InsightGroup[]; byOpeningWhite: InsightGroup[]; byOpeningBlack: InsightGroup[]; byMonth: InsightGroup[]; phases: InsightPhase[]; worst: InsightError[]; brilliant: InsightError[]; outdated: number; players: string[] }
+export type InsightGame = { pgn: string; fen: string | null; white: string; black: string; date: string; result: string; site: string; timeControl: string; whiteElo: number | null; blackElo: number | null; whiteSide: boolean }
+export type Calibration = { model: RatingModel; samples: number; meanError: number; defaultError: number; calibratedAt: number }
+export type RatingModel = { base: number; perFirstDepth: number; perExtraDepth: number; perExtraMove: number; sacrifice: number; quietFirstMove: number; plainCapture: number }
+export type EngineOption = { name: string; value: string }
+export type EngineOptions = { fen: string; moves: string[]; extraOptions: EngineOption[] }
+export type EvalCacheStats = { path: string; positions: number; entries: number; sizeBytes: number; engines: EngineCacheStats[]; sessionLookups: number; sessionHits: number; sessionSaved: number }
 export type Event = { name: string | null; games_count: number }
 export type FileMetadata = { last_modified: number }
 export type GameConfig = { white: PlayerConfig; black: PlayerConfig; whiteTimeControl: TimeControl | null; blackTimeControl: TimeControl | null; initialFen: string | null; initialMoves?: string[]; openingBook: OpeningBookConfig | null; 
@@ -1177,31 +1088,12 @@ moveBook?: BookMove[];
  * easy levels).
  */
 randomMoveChance?: number | null }
+export type BookMove = { 
+/**
+ * Position as the first four FEN fields (pieces, turn, castling, en passant)
+ */
+epd: string; uci: string; weight: number }
 export type GameEndReason = "checkmate" | "timeout" | "resignation" | "abandonment"
-/**
- * Which games to look at.
- */
-export type GameFilter = { accounts: InsightAccount[]; 
-/**
- * "white" or "black"; both when left out.
- */
-color?: string | null; 
-/**
- * First and last day, "2026-03-14"; open when left out.
- */
-since?: string | null; until?: string | null; 
-/**
- * "bullet", "blitz", "rapid", "classical", "daily"; every one when empty.
- */
-speeds?: string[]; 
-/**
- * "win", "draw", "loss"; every one when empty.
- */
-results?: string[]; 
-/**
- * At most this many games, newest first.
- */
-maxGames?: number | null }
 export type GameMove = { uci: string; san: string; fenAfter: string; clock: bigint | null; whiteTime: bigint | null; blackTime: bigint | null }
 export type GameMoveEvent = { gameId: string; moves: GameMove[]; fen: string; whiteTime: bigint | null; blackTime: bigint | null }
 export type GameOutcome = "Won" | "Drawn" | "Lost"
@@ -1211,181 +1103,8 @@ export type GameResult = { type: "whiteWins"; reason: GameEndReason } | { type: 
 export type GameSort = "id" | "date" | "whiteElo" | "blackElo" | "averageElo" | "ply_count"
 export type GameState = { gameId: string; status: GameStatus; initialFen: string; moves: GameMove[]; currentFen: string; ply: number; turn: string; whiteTime: bigint | null; blackTime: bigint | null; whitePlayer: string; blackPlayer: string }
 export type GameStatus = "playing" | { finished: { result: GameResult } }
-export type GameTacticOptions = { engine: string; uciOptions: EngineOption[]; depth: number; filter: GameFilter; kind?: TacticKind; strictness?: Strictness; minSolverMoves?: number | null; maxEngines?: number | null; 
-/**
- * The puzzle database to write to.
- */
-dest: string }
-export type GameTacticResult = { 
-/**
- * Games searched.
- */
-games: number; 
-/**
- * Positions of the player looked at.
- */
-positions: number; 
-/**
- * Positions the engines had to calculate (the rest came from the position store).
- */
-calculated: number; 
-/**
- * Tactics found, and of those the player played or missed.
- */
-found: number; played: number; missed: number; 
-/**
- * Newly in the database.
- */
-added: number; 
-/**
- * Found, but already in the database (from Insight or another search).
- */
-duplicates: number; 
-/**
- * Found, but deleted in an earlier review of reported puzzles.
- */
-rejected: number; 
-/**
- * Puzzles in the database after the search.
- */
-total: number }
 export type GoMode = { t: "PlayersTime"; c: PlayersTime } | { t: "Depth"; c: number } | { t: "Time"; c: number } | { t: "Nodes"; c: number } | { t: "Infinite" }
-export type InsightAccount = { 
-/**
- * The database with the account's games.
- */
-file: string; 
-/**
- * The account's name as it stands in the games.
- */
-player: string }
-export type InsightAccountStatus = { file: string; player: string; 
-/**
- * Games of the player in the database.
- */
-total: number; 
-/**
- * Of those, analysed to at least the asked depth.
- */
-analysed: number }
-export type InsightError = { game: string; white: string; black: string; date: string; ply: number; 
-/**
- * Position before the error.
- */
-fen: string; played: string; best: string; 
-/**
- * Winning chances given away, in percent points (0 to 100).
- */
-loss: number; phase: string; 
-/**
- * 1 inaccuracy, 2 mistake, 3 blunder, 4 brilliant.
- */
-class: number }
-/**
- * An analysed game, ready to open on a board.
- */
-export type InsightGame = { 
-/**
- * The moves in PGN, with Insight's marks ("??", "!!" ...), the better
- * move as a variation after each error, and the evaluations it used.
- */
-pgn: string; 
-/**
- * Start position when the game did not start from the usual one.
- */
-fen: string | null; white: string; black: string; date: string; result: string; site: string; timeControl: string; whiteElo: number | null; blackElo: number | null; 
-/**
- * Whether the player had White (the board is turned to their side).
- */
-whiteSide: boolean }
-/**
- * Numbers of one group of games (a color, a time control, an opening ...).
- */
-export type InsightGroup = { key: string; games: number; 
-/**
- * Average accuracy of the player, 0 to 100.
- */
-accuracy: number; 
-/**
- * Points scored in percent (win 100, draw 50).
- */
-score: number; 
-/**
- * Errors per game.
- */
-inaccuracies: number; mistakes: number; blunders: number }
-export type InsightOptions = { engine: string; uciOptions: EngineOption[]; depth: number; accounts: InsightAccount[]; 
-/**
- * Analyse at most this many games in this run (newest first).
- */
-maxGames: number | null; 
-/**
- * The puzzle database missed tactics are written to.
- */
-tacticsDest: string }
-export type InsightPhase = { 
-/**
- * "opening", "middlegame" or "endgame".
- */
-phase: string; moves: number; accuracy: number; inaccuracies: number; mistakes: number; blunders: number }
-export type InsightRunResult = { 
-/**
- * Games analysed in this run.
- */
-analysed: number; 
-/**
- * Games still waiting.
- */
-remaining: number; 
-/**
- * Games that could not be read.
- */
-failed: number; 
-/**
- * Missed tactics found in this run.
- */
-missedTactics: number; 
-/**
- * Positions the engine had to calculate.
- */
-calculated: number }
-export type InsightSummary = { games: number; accuracy: number; opponentAccuracy: number; 
-/**
- * Average centipawn loss per move.
- */
-acpl: number; missedTactics: number; 
-/**
- * Brilliant moves ("!!") of the player.
- */
-brilliants: number; byColor: InsightGroup[]; bySpeed: InsightGroup[]; byResult: InsightGroup[]; 
-/**
- * The openings the player chose most with White and with Black, by
- * family ("Sicilian Defense"). Only the player's own moves name it.
- */
-byOpeningWhite: InsightGroup[]; byOpeningBlack: InsightGroup[]; 
-/**
- * By month ("2026-03"), oldest first.
- */
-byMonth: InsightGroup[]; phases: InsightPhase[]; 
-/**
- * The biggest errors, worst first.
- */
-worst: InsightError[]; 
-/**
- * The brilliant moves, newest first.
- */
-brilliant: InsightError[]; 
-/**
- * Games analysed by an older version of Insight; analysing again adds
- * what is new.
- */
-outdated: number; 
-/**
- * Everyone games were analysed for.
- */
-players: string[] }
 export type MoveAnalysis = { best: BestMoves[]; novelty: boolean; is_sacrifice: boolean }
-export type NewPuzzleReport = { db: string; fen: string; moves: string; rating: number; reason: string; note: string }
 export type NormalizedGame = { id: number; fen: string; event: string; site: string; date?: string | null; time?: string | null; round?: string | null; white: string; white_elo?: number | null; black: string; black_elo?: number | null; result: Outcome; ply_count?: number | null; moves: string; time_control?: string | null; other?: Partial<{ [key in string]: string }> | null }
 export type OpeningBookConfig = { path: string; maxPly?: bigint }
 export type OutOpening = { name: string; fen: string }
@@ -1402,58 +1121,8 @@ export type ProgressEvent = { id: string; progress: number; finished: boolean }
 export type ProgressItem = { id: string; progress: number; finished: boolean }
 export type Puzzle = { id: number; fen: string; moves: string; rating: number; rating_deviation: number; popularity: number; nb_plays: number }
 export type PuzzleDatabaseInfo = { title: string; description: string; puzzleCount: number; storageSize: bigint; path: string }
-/**
- * A puzzle someone reported, and what came out of it.
- */
-export type PuzzleReport = { id: bigint; 
-/**
- * The puzzle database the puzzle is in.
- */
-db: string; fen: string; moves: string; rating: number; 
-/**
- * "wrongSolution", "otherSolution", "rating" or "other".
- */
-reason: string; note: string; 
-/**
- * Seconds since 1970.
- */
-createdAt: bigint; 
-/**
- * "open", "checked" or "resolved".
- */
-status: string; 
-/**
- * What the engine check suggests: "confirmed", "corrected" or "deleted".
- */
-suggestion: string | null; 
-/**
- * Why: "ok", "longer", "otherMove", "otherLine", "shorter" or "noUniqueWin".
- */
-checkReason: string | null; 
-/**
- * The solution the engine found, opponent's move first.
- */
-newMoves: string | null; newRating: number | null; checkDepth: number | null; 
-/**
- * Evaluation of the engine's best move, centipawns for the solver.
- */
-checkEval: number | null; 
-/**
- * What was decided in the end.
- */
-resolution: string | null }
 export type QueryOptions<SortT> = { skipCount: boolean; page?: number | null; pageSize?: number | null; sort: SortT; direction: SortDirection }
 export type QueryResponse<T> = { data: T; count: number | null }
-/**
- * Weights of the estimate. The defaults are set by hand; `fit` replaces
- * them with weights that match the ratings of real Lichess puzzles.
- */
-export type RatingModel = { base: number; perFirstDepth: number; perExtraDepth: number; perExtraMove: number; sacrifice: number; quietFirstMove: number; plainCapture: number }
-export type ReportCheckOptions = { engine: string; uciOptions: EngineOption[]; depth: number; 
-/**
- * The reports to check; every report not decided yet when empty.
- */
-ids: bigint[] }
 export type Score = { value: ScoreValue; 
 /**
  * The probability of each result (win, draw, loss).
@@ -1472,32 +1141,6 @@ export type Sides = "BlackWhite" | "WhiteBlack" | "Any"
 export type SiteStatsData = { site: string; player: string; data: StatsData[] }
 export type SortDirection = "asc" | "desc"
 export type StatsData = { date: string; is_player_white: boolean; player_elo: number; result: GameOutcome; time_control: string }
-/**
- * One stored principal variation. Scores are from White's point of view,
- * exactly like the `BestMoves` sent to the frontend.
- */
-export type StoredLine = { multipv: number; depth: number; nodes: number; nps: number; cp?: number | null; mate?: number | null; wdl?: [number, number, number] | null; uci: string[] }
-/**
- * How fussy the search is about what counts as a tactic.
- */
-export type Strictness = 
-/**
- * More puzzles, some of them easy or with a second decent move.
- */
-"loose" | 
-/**
- * One clearly best move after a real mistake, no simple recaptures.
- */
-"normal" | 
-/**
- * Close to what Lichess asks of its own puzzles, with a real motif and
- * checked once more at a greater depth.
- */
-"strict"
-/**
- * A card as it is synced: with its deck, position key, change time and
- * deletion mark.
- */
 export type SyncCard = { deck: string; position: string; fen: string; answer: string; card: string; ord: number; 
 /**
  * Milliseconds since 1970.
@@ -1508,110 +1151,15 @@ updatedAt: number; deleted: boolean }
  * as synced (a newer local change stays dirty).
  */
 export type SyncCardKey = { deck: string; position: string; updatedAt: number }
-/**
- * A result as it is synced.
- */
-export type SyncEval = { 
-/**
- * 32 hex digits, see [`PosKey`].
- */
-position: string; engine: string; multipv: number; depth: number; lines: StoredLine[] }
-/**
- * Identifies one uploaded version, so a deeper result found meanwhile stays
- * marked for upload.
- */
-export type SyncEvalKey = { position: string; engine: string; multipv: number; depth: number }
 export type SyncReview = { uid: string; deck: string; fen: string; log: string; 
 /**
  * Milliseconds since 1970.
  */
 reviewedAt: number }
-/**
- * Which tactics of the own games to collect.
- */
-export type TacticKind = 
-/**
- * Only those the player did not see.
- */
-"missed" | 
-/**
- * Only those the player found.
- */
-"played" | "both"
-export type TacticSearchOptions = { 
-/**
- * Path of the engine to search with.
- */
-engine: string; uciOptions: EngineOption[]; depth: number; 
-/**
- * Start position of the lines.
- */
-fen: string; 
-/**
- * Every line as UCI moves from `fen`.
- */
-lines: string[][]; 
-/**
- * Whose tactics to look for: "white" or "black".
- */
-solver: string; 
-/**
- * Name the puzzles are filed under; a new search replaces the old ones.
- */
-source: string; 
-/**
- * The puzzle database to write to.
- */
-dest: string; 
-/**
- * How fussy the search is (normal when left out).
- */
-strictness?: Strictness; 
-/**
- * Only solutions with at least this many own moves.
- */
-minSolverMoves?: number | null; 
-/**
- * Use at most this many engines side by side (as many as the chosen
- * power allows when left out).
- */
-maxEngines?: number | null }
-export type TacticSearchResult = { 
-/**
- * Positions looked at.
- */
-positions: number; 
-/**
- * Positions the engine had to calculate (the rest came from the position store).
- */
-calculated: number; 
-/**
- * Tactics found for this source.
- */
-found: number; 
-/**
- * Of those, newly in the database.
- */
-added: number; 
-/**
- * Found, but already in the database from another repertoire or game.
- */
-duplicates: number; 
-/**
- * Found, but deleted in an earlier review of reported puzzles.
- */
-rejected: number; 
-/**
- * Puzzles in the database after the search.
- */
-total: number }
 export type TimeControl = { initialTime: bigint; increment: bigint }
 export type Token = { type: "ParenOpen" } | { type: "ParenClose" } | { type: "Comment"; value: string } | { type: "San"; value: string } | { type: "Header"; value: { tag: string; value: string } } | { type: "Nag"; value: string } | { type: "Outcome"; value: string }
 export type TournamentQuery = { options: QueryOptions<TournamentSort>; name: string | null }
 export type TournamentSort = "name" | "games_count"
-/**
- * One training card as the frontend uses it.
- */
 export type TrainingCard = { fen: string; answer: string; 
 /**
  * FSRS card state as JSON.
@@ -1619,9 +1167,6 @@ export type TrainingCard = { fen: string; answer: string;
 card: string }
 export type TrainingDeck = { cards: TrainingCard[]; reviews: TrainingReview[] }
 export type TrainingPending = { cards: SyncCard[]; reviews: SyncReview[] }
-/**
- * One entry of the review log.
- */
 export type TrainingReview = { fen: string; 
 /**
  * FSRS review log as JSON.
