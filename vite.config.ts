@@ -46,7 +46,8 @@ export default defineConfig({
     },
     test: {
         environment: "jsdom",
-        exclude: ["**/node_modules/**", "firebase/**"],
+        // tests/weekly: the long engine runs on Friday evening (vitest.weekly.config.ts)
+        exclude: ["**/node_modules/**", "firebase/**", "tests/weekly/**", "e2e/**"],
     },
     define: {
         "import.meta.env.VITE_PLATFORM": JSON.stringify(os.platform()),

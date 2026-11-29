@@ -1,0 +1,11 @@
+{
+  "name": "jblbase-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./reporter.mjs --test-reporter-destination=stdout \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "webdriverio": "^9.0.0"
+  }
+}

@@ -6,7 +6,7 @@
     "test:rules": "firebase emulators:exec --only firestore --project demo-jblbase \"node --test tests/rules.test.mjs\"",
     "set-role": "node scripts/set-role.mjs",
     "build:sync-test": "esbuild tests/sync-entry.ts --bundle --format=esm --platform=node --outfile=tests/.build/sync.mjs",
-    "test:sync": "npm run build:sync-test && firebase emulators:exec --only firestore --project demo-jblbase-sync \"node --test tests/sync.test.mjs\""
+    "test:sync": "npm run build:sync-test && firebase emulators:exec --only firestore --project demo-jblbase-sync \"node --test tests/sync.test.mjs tests/accounts.test.mjs\""
   },
   "dependencies": {
     "firebase-admin": "^14.5.0"

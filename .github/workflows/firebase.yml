@@ -3,10 +3,12 @@ on:
   push:
     paths:
       - "firebase/**"
+      - "src/utils/cloud/**"
       - ".github/workflows/firebase.yml"
   pull_request:
     paths:
       - "firebase/**"
+      - "src/utils/cloud/**"
       - ".github/workflows/firebase.yml"
   workflow_dispatch:
 
@@ -34,3 +36,14 @@ jobs:
 
       - name: Security rule tests
         run: npm ci && npm run test:rules
+
+      # The sync tests bundle the app's cloud code (src/utils/cloud), which
+      # imports the app's packages: install them at the repository root.
+      - uses: pnpm/action-setup@v4
+
+      - name: Install app dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: .
+
+      - name: Sync and two-account tests
+        run: npm run test:sync

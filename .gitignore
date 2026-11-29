@@ -36,3 +36,4 @@ src-tauri/gen/
 # Engines bundled at build time (scripts/prepare-engines.mjs)
 src-tauri/resources/engines/*
 !src-tauri/resources/engines/README.md
+weekly-results/
