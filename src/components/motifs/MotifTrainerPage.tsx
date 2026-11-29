@@ -536,8 +536,9 @@ function MotifSolve({
   const [state, setState] = useState<SolveState>("play");
   const [mistakes, setMistakes] = useState(0);
   const [resetKey, setResetKey] = useState(0);
-  // Mattbild-Hilfe startet ab 1.2.42 zugeklappt; aufklappen, wenn man keine Idee hat
-  const [aid, setAid] = useState(false);
+  // Mattbild-Hilfe (1.2.42): bei Elementary und Easy anfangs offen, ab
+  // Intermediate zugeklappt; aufklappen geht immer
+  const [aid, setAid] = useState(chapter.level === "elementary" || chapter.level === "easy");
   const [hint, setHint] = useState(false);
   const reported = useRef(false);
 
