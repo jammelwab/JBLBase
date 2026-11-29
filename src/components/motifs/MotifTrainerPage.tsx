@@ -536,7 +536,8 @@ function MotifSolve({
   const [state, setState] = useState<SolveState>("play");
   const [mistakes, setMistakes] = useState(0);
   const [resetKey, setResetKey] = useState(0);
-  const [aid, setAid] = useState(true);
+  // Mattbild-Hilfe startet ab 1.2.42 zugeklappt; aufklappen, wenn man keine Idee hat
+  const [aid, setAid] = useState(false);
   const [hint, setHint] = useState(false);
   const reported = useRef(false);
 
