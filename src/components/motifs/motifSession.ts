@@ -89,6 +89,15 @@ export function buildSession(
     return filter.mode === "reversing" ? picked : shuffle(picked, random);
 }
 
+/**
+ * Wo eine Lernrunde weitergeht (1.2.43): bei der ersten Aufgabe, die noch nie
+ * versucht wurde. Ist alles schon einmal versucht, geht es von vorn los.
+ */
+export function resumeIndex(tasks: MotifTask[], progress: MotifProgress): number {
+    const i = tasks.findIndex((t) => !progress[t.line.id]);
+    return i < 0 ? 0 : i;
+}
+
 export function countLines(collection: MotifCollection) {
     let patterns = 0;
     let mate1 = 0;
