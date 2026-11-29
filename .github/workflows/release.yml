@@ -36,6 +36,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
           EVENT_RELEASE_ID: ${{ github.event.release.id }}
+          BODY: |
+            Windows: die `.exe`-Datei herunterladen. Mac (Apple Silicon): die `.dmg`-Datei.
+            Schon installiert? In der App „Nach Updates suchen“.
+
+            **Windows-Warnung beim ersten Start:** Der Installer ist nicht von Microsoft beglaubigt, deshalb zeigt Windows „Der Computer wurde durch Windows geschützt“. Auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken. Warnt der Browser schon beim Download, dort „Behalten“ wählen.
+
+            **Mac-Warnung beim ersten Start:** App in **Programme** ziehen, einmal starten, dann **Systemeinstellungen → Datenschutz & Sicherheit** → ganz unten **Trotzdem öffnen**.
         run: |
           if [ -n "$EVENT_RELEASE_ID" ]; then
             echo "id=$EVENT_RELEASE_ID" >> "$GITHUB_OUTPUT"
@@ -61,7 +68,7 @@ jobs:
             id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
               -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
               -f name="JBLBase ${TAG#v}" -F draft=true \
-              -f body="Download for Windows: the \`.exe\` file. For Mac (Apple Silicon): the \`.dmg\` file. Already installed? Use \"Check for updates\" in the app." \
+              -f body="$BODY" \
               --jq .id)
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
@@ -119,8 +126,12 @@ jobs:
           tagName: ${{ inputs.tag || github.ref_name }}
           releaseName: "JBLBase __VERSION__"
           releaseBody: |
-            Download for Windows: the `.exe` file. For Mac (Apple Silicon): the `.dmg` file.
-            Already installed? Use "Check for updates" in the app.
+            Windows: die `.exe`-Datei herunterladen. Mac (Apple Silicon): die `.dmg`-Datei.
+            Schon installiert? In der App „Nach Updates suchen“.
+
+            **Windows-Warnung beim ersten Start:** Der Installer ist nicht von Microsoft beglaubigt, deshalb zeigt Windows „Der Computer wurde durch Windows geschützt“. Auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken. Warnt der Browser schon beim Download, dort „Behalten“ wählen.
+
+            **Mac-Warnung beim ersten Start:** App in **Programme** ziehen, einmal starten, dann **Systemeinstellungen → Datenschutz & Sicherheit** → ganz unten **Trotzdem öffnen**.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
