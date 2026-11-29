@@ -951,8 +951,12 @@ function Puzzles({ id }: { id: string }) {
                   setShapes([...currentShapes, { orig: from, dest: undefined, brush: "green" }]);
                 }
               }}
+              // Erst nach einem Fehlzug (oder gezeigter Lösung) gibt es einen Hinweis
               disabled={
-                puzzles.length === 0 || currentlyOnLastMoveOrNoLastMove() || isPlayingSolution
+                puzzles.length === 0 ||
+                puzzles[currentPuzzle]?.completion !== "incorrect" ||
+                currentlyOnLastMoveOrNoLastMove() ||
+                isPlayingSolution
               }
             >
               {t("Puzzle.GetAHint")}
