@@ -2,7 +2,7 @@
 // ersten Start aus den Ressourcen kopiert). JBL antwortet auf jeden Zug, und
 // der Coach sagt zu jedem eigenen Zug etwas.
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { byText, clickText, move, pageText, shot } from "../app.mjs";
@@ -32,7 +32,20 @@ test("Partie gegen JBL: drei Züge, JBL antwortet, der Coach kommentiert", async
   await shot(b, "05-einstellungen");
   // Beim ersten Start kopiert die App die Engines (Stockfish über 100 MB),
   // bis dahin ist der Knopf gesperrt
-  await clickText(b, "Los geht's", { exact: true, enabledTimeout: 120000 });
+  try {
+    await clickText(b, "Los geht's", { exact: true, enabledTimeout: 120000 });
+  } catch (e) {
+    // Was die App von den Engines hält: Ordner und Liste
+    const data = join(app.home, ".local/share/de.jammelwab.jblbase");
+    const list = (dir) =>
+      existsSync(dir) ? readdirSync(dir, { recursive: true }).join(", ") : "(fehlt)";
+    console.log(`Engine-Ordner: ${list(join(data, "engines"))}`);
+    const json = join(data, "engines/engines.json");
+    if (existsSync(json)) console.log(`engines.json: ${readFileSync(json, "utf8")}`);
+    console.log(`Seite: ${(await pageText(b)).slice(-600)}`);
+    await shot(b, "05-gesperrt");
+    throw e;
+  }
   await b.pause(1000);
 
   const said = [];

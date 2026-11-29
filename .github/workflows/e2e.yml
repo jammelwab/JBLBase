@@ -61,7 +61,9 @@ jobs:
         working-directory: src-tauri
         env:
           CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-        run: cargo build --features custom-protocol
+        run: |
+          cargo build --features custom-protocol
+          ls -la target/debug/engines target/debug/engines/* || true
 
       - name: Install tauri-driver
         run: cargo install tauri-driver --locked
