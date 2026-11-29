@@ -38,6 +38,7 @@ import {
 import { open } from "@tauri-apps/plugin-dialog";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import type { Role } from "chessops";
+import { useElementSize } from "@mantine/hooks";
 import { useAtom, useAtomValue } from "jotai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -90,6 +91,7 @@ async function pickPgnFiles(): Promise<{ name: string; text: string }[]> {
 // Motiv-Trainer (1.2.36): Reversing Mate. Nur für Konten mit dem Recht "motifTrainer".
 export default function MotifTrainerPage() {
   const { t } = useTranslation();
+  const { ref: pageRef, ...page } = useElementSize();
   const account = useAtomValue(cloudAccountAtom);
   const allowed = canUseMotifTrainer(account);
   const [session, setSession] = useState<{ tasks: MotifTask[]; mode: MotifMode } | null>(null);
@@ -111,16 +113,43 @@ export default function MotifTrainerPage() {
   }
 
   return (
-    <ScrollArea h="100%" type="auto">
-      <Stack gap="lg" p="md" maw={1150} mx="auto">
-        {session ? (
-          <MotifRun tasks={session.tasks} mode={session.mode} onExit={() => setSession(null)} />
-        ) : (
-          <MotifSetup onStart={(tasks, mode) => setSession({ tasks, mode })} />
-        )}
-      </Stack>
-    </ScrollArea>
+    <Box ref={pageRef} h="100%">
+      <ScrollArea h="100%" type="auto">
+        <Stack gap="lg" p="md" maw={session ? undefined : 1150} mx="auto">
+          {session ? (
+            <MotifRun
+              tasks={session.tasks}
+              mode={session.mode}
+              boardSize={motifBoardSize(page.width, page.height)}
+              onExit={() => setSession(null)}
+            />
+          ) : (
+            <MotifSetup onStart={(tasks, mode) => setSession({ tasks, mode })} />
+          )}
+        </Stack>
+      </ScrollArea>
+    </Box>
   );
+}
+
+// Brettgröße im Motiv-Trainer (1.2.40): wächst mit dem Tab wie die anderen
+// Bretter. Breit genug, steht die Spalte daneben (380 px + Abstand), sonst
+// darunter; in der Höhe gehen Rand, Zurück-Zeile und Fortschritt ab.
+const PANEL_WIDTH = 380;
+const BOARD_GAP = 32; // gap="xl"
+const PAGE_PADDING = 16; // p="md"
+const RUN_HEADER = 96; // Zurück-Zeile, Fortschritt und Abstände
+const MIN_BOARD = 280;
+
+function motifBoardSize(width: number, height: number): number {
+  if (width <= 0 || height <= 0) return 520; // noch nicht gemessen
+  const inner = width - 2 * PAGE_PADDING;
+  const tall = height - 2 * PAGE_PADDING - RUN_HEADER;
+  const beside = inner - PANEL_WIDTH - BOARD_GAP;
+  // Nebeneinander, solange das Brett dort mindestens so groß wird wie die
+  // Spalte breit ist; sonst untereinander mit voller Breite.
+  const size = beside >= PANEL_WIDTH ? Math.min(beside, tall) : Math.min(inner, tall);
+  return Math.max(MIN_BOARD, Math.floor(size));
 }
 
 // ---------- Auswahl ----------
@@ -410,10 +439,12 @@ type Result = { lineId: string; ok: boolean };
 function MotifRun({
   tasks,
   mode,
+  boardSize,
   onExit,
 }: {
   tasks: MotifTask[];
   mode: MotifMode;
+  boardSize: number;
   onExit: () => void;
 }) {
   const { t } = useTranslation();
@@ -475,6 +506,7 @@ function MotifRun({
         key={`${index}-${task.line.id}`}
         task={task}
         showTitles={mode === "reversing"}
+        boardSize={boardSize}
         onFinish={finish}
         onNext={() => setIndex((i) => i + 1)}
       />
@@ -487,11 +519,13 @@ type SolveState = "play" | "wrong" | "solved" | "shown";
 function MotifSolve({
   task,
   showTitles,
+  boardSize,
   onFinish,
   onNext,
 }: {
   task: MotifTask;
   showTitles: boolean;
+  boardSize: number;
   onFinish: (ok: boolean) => void;
   onNext: () => void;
 }) {
@@ -584,7 +618,7 @@ function MotifSolve({
 
   return (
     <Group align="flex-start" gap="xl" wrap="wrap" justify="center">
-      <Box w={520} maw="100%" style={{ aspectRatio: "1 / 1", flexShrink: 0 }}>
+      <Box w={boardSize} maw="100%" style={{ aspectRatio: "1 / 1", flexShrink: 0 }}>
         <CoachBoard
           key={resetKey}
           fen={fen}
