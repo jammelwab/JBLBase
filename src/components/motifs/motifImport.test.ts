@@ -9,7 +9,7 @@ import {
     parseExampleTitle,
     parseMotifCollection,
 } from "./motifImport";
-import { buildSession, countLines } from "./motifSession";
+import { buildSession, countLines, resumeIndex } from "./motifSession";
 
 // Eigene kleine Leiter-Matt-Aufgabe im Format eines Kurs-Exports
 const PGN = `[Event "1. Treppenmatt"]
@@ -118,6 +118,22 @@ describe("motif import", () => {
             { [bId]: { ok: 0, bad: 1, last: "bad", at: "" } },
         );
         expect(mistakes.map((t) => t.line.id)).toEqual([bId]);
+    });
+
+    it("resumes a learning run at the first puzzle never tried", () => {
+        const { collection } = parseMotifCollection("T", [{ name: "x.pgn", text: PGN }]);
+        const level = collection.chapters[0].level;
+        const base = { levels: [level], chapterIds: [], onlyMistakes: false, withForwarding: true };
+        const rev = buildSession(collection, { ...base, mode: "reversing" });
+        const done = (ids: string[]) =>
+            Object.fromEntries(
+                ids.map((id) => [id, { ok: 1, bad: 0, last: "ok" as const, at: "" }]),
+            );
+        expect(resumeIndex(rev, {})).toBe(0);
+        // A und B schon versucht (richtig oder falsch): weiter bei B1
+        expect(resumeIndex(rev, done([rev[0].line.id, rev[1].line.id]))).toBe(2);
+        // alles versucht: von vorn
+        expect(resumeIndex(rev, done(rev.map((t) => t.line.id)))).toBe(0);
     });
 });
 

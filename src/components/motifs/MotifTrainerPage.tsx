@@ -61,6 +61,7 @@ import {
   buildSession,
   countLines,
   MOTIF_MODES,
+  resumeIndex,
   type MotifMode,
   type MotifTask,
   type SessionFilter,
@@ -94,7 +95,11 @@ export default function MotifTrainerPage() {
   const { ref: pageRef, ...page } = useElementSize();
   const account = useAtomValue(cloudAccountAtom);
   const allowed = canUseMotifTrainer(account);
-  const [session, setSession] = useState<{ tasks: MotifTask[]; mode: MotifMode } | null>(null);
+  const [session, setSession] = useState<{
+    tasks: MotifTask[];
+    mode: MotifMode;
+    start: number;
+  } | null>(null);
 
   useEffect(() => {
     if (allowed) void loadMotifCollections();
@@ -120,11 +125,12 @@ export default function MotifTrainerPage() {
             <MotifRun
               tasks={session.tasks}
               mode={session.mode}
+              start={session.start}
               boardSize={motifBoardSize(page.width, page.height)}
               onExit={() => setSession(null)}
             />
           ) : (
-            <MotifSetup onStart={(tasks, mode) => setSession({ tasks, mode })} />
+            <MotifSetup onStart={(tasks, mode, start) => setSession({ tasks, mode, start })} />
           )}
         </Stack>
       </ScrollArea>
@@ -154,7 +160,11 @@ function motifBoardSize(width: number, height: number): number {
 
 // ---------- Auswahl ----------
 
-function MotifSetup({ onStart }: { onStart: (tasks: MotifTask[], mode: MotifMode) => void }) {
+function MotifSetup({
+  onStart,
+}: {
+  onStart: (tasks: MotifTask[], mode: MotifMode, start: number) => void;
+}) {
   const { t } = useTranslation();
   const collections = useAtomValue(motifCollectionsAtom);
   const loaded = useAtomValue(motifLoadedAtom);
@@ -174,6 +184,10 @@ function MotifSetup({ onStart }: { onStart: (tasks: MotifTask[], mode: MotifMode
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [collection, mode, levels, chapterIds, onlyMistakes, withForwarding, progress],
   );
+
+  // Im Lernmodus geht es dort weiter, wo man aufgehört hat (1.2.43);
+  // die Tests sind gemischt und „Nur Fehler“ fängt immer vorn an.
+  const resume = mode === "reversing" && !onlyMistakes ? resumeIndex(tasks, progress) : 0;
 
   async function importFiles(into?: MotifCollection) {
     setBusy(true);
@@ -351,13 +365,20 @@ function MotifSetup({ onStart }: { onStart: (tasks: MotifTask[], mode: MotifMode
                 <Text size="sm" c="dimmed">
                   {t("Motifs.TaskCount", { count: tasks.length })}
                 </Text>
-                <Button
-                  leftSection={<IconPlayerPlay size={18} />}
-                  disabled={tasks.length === 0}
-                  onClick={() => onStart(tasks, mode)}
-                >
-                  {t("Motifs.Start")}
-                </Button>
+                <Group gap="xs">
+                  {resume > 0 && (
+                    <Button variant="subtle" onClick={() => onStart(tasks, mode, 0)}>
+                      {t("Motifs.FromStart")}
+                    </Button>
+                  )}
+                  <Button
+                    leftSection={<IconPlayerPlay size={18} />}
+                    disabled={tasks.length === 0}
+                    onClick={() => onStart(tasks, mode, resume)}
+                  >
+                    {resume > 0 ? t("Motifs.Continue", { n: resume + 1 }) : t("Motifs.Start")}
+                  </Button>
+                </Group>
               </Group>
             </Stack>
           </Card>
@@ -439,16 +460,18 @@ type Result = { lineId: string; ok: boolean };
 function MotifRun({
   tasks,
   mode,
+  start,
   boardSize,
   onExit,
 }: {
   tasks: MotifTask[];
   mode: MotifMode;
+  start: number;
   boardSize: number;
   onExit: () => void;
 }) {
   const { t } = useTranslation();
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(start);
   const [results, setResults] = useState<Result[]>([]);
   const [, setProgress] = useAtom(motifProgressAtom);
   const task = tasks[index];
