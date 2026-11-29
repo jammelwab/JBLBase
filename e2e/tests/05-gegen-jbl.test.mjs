@@ -29,7 +29,10 @@ test("Partie gegen JBL: drei Züge, JBL antwortet, der Coach kommentiert", async
   app = await freshStartGerman();
   const b = app.browser;
   await clickText(b, "Gegen JBL spielen", { exact: true });
-  await clickText(b, "Los geht's", { exact: true });
+  await shot(b, "05-einstellungen");
+  // Beim ersten Start kopiert die App die Engines (Stockfish über 100 MB),
+  // bis dahin ist der Knopf gesperrt
+  await clickText(b, "Los geht's", { exact: true, enabledTimeout: 120000 });
   await b.pause(1000);
 
   const said = [];

@@ -116,13 +116,13 @@ export async function byText(browser, text, { timeout = 15000, exact = false } =
 }
 
 /** Clicks the button (or link) with this text. */
-export async function clickText(browser, text, opts) {
+export async function clickText(browser, text, opts = {}) {
   const el = await byText(browser, text, opts);
   const button = await el.$("./ancestor-or-self::*[self::button or self::a or @role='button'][1]");
   const target = (await button.isExisting()) ? button : el;
   // Buttons can be disabled for a moment (e.g. while a line plays)
   await browser.waitUntil(async () => (await target.getAttribute("disabled")) === null, {
-    timeout: 20000,
+    timeout: opts.enabledTimeout ?? 20000,
     timeoutMsg: `Knopf bleibt gesperrt: "${text}"`,
   });
   await target.click();
