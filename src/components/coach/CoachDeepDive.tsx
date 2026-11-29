@@ -80,7 +80,10 @@ function DeepView({ comment }: { comment: CoachComment }) {
   const figure = useRef<CoachFigureHandle>(null);
   const motifs = useMemo(() => motifsFor(comment), [comment]);
   // 1.2.34: so viele Halbzüge, wie der Punkt der Folge braucht (statt immer 4)
-  const answerPoint = useMemo(() => linePoint(comment.fenAfter, comment.line), [comment]);
+  const answerPoint = useMemo(
+    () => linePoint(comment.fenAfter, comment.line, 8, comment.fen),
+    [comment],
+  );
   const betterPoint = useMemo(() => linePoint(comment.fen, comment.bestLine ?? []), [comment]);
   const answerSteps = useMemo(
     () => lineSteps(comment.fenAfter, comment.line, Math.max(1, answerPoint.plies)),

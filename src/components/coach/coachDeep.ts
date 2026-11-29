@@ -145,33 +145,48 @@ const MATERIAL: Record<string, number> = {
 // - Sonst ruhig: nur die ersten 2 Halbzüge, die Bewertung erklärt den Rest.
 export type LinePoint = { plies: number; kind: "mate" | "material" | "quiet"; gain: number };
 
-export function linePoint(fen: string, line: string[], max = 8): LinePoint {
+// baseFen (1.2.44): Stellung vor deinem Zug. Hat dein Zug selbst etwas
+// geschlagen (oder umgewandelt), zählt der Gewinn des Gegners ab dort.
+// Sonst hieß es nach 1.Lxh3 Dxh3, einem glatten Abtausch, „du verlierst 3“.
+export function linePoint(fen: string, line: string[], max = 8, baseFen?: string): LinePoint {
     const setup = parseFen(fen);
     if (setup.isErr) return { plies: 0, kind: "quiet", gain: 0 };
     const start = Chess.fromSetup(setup.value);
     if (start.isErr) return { plies: 0, kind: "quiet", gain: 0 };
     const pos = start.value;
     const side = pos.turn;
-    const material = () => {
+    const materialOf = (board: Chess["board"]) => {
         let s = 0;
-        for (const [, p] of pos.board) s += (p.color === side ? 1 : -1) * MATERIAL[p.role];
+        for (const [, p] of board) s += (p.color === side ? 1 : -1) * MATERIAL[p.role];
         return s;
     };
+    const material = () => materialOf(pos.board);
+    const baseSetup = baseFen ? parseFen(baseFen) : null;
+    const base = baseSetup && !baseSetup.isErr ? materialOf(baseSetup.value.board) : null;
     const trail = [material()];
+    // Je Zug: kann die Seite danach auf dem Zielfeld zurückschlagen?
+    const recapturable: boolean[] = [];
     for (const san of line.slice(0, max)) {
         const move = parseSan(pos, san);
         if (!move) break;
         pos.play(move);
         trail.push(material());
+        recapturable.push(
+            "to" in move && pos.kingAttackers(move.to, pos.turn, pos.board.occupied).nonEmpty(),
+        );
         if (pos.isCheckmate()) return { plies: trail.length - 1, kind: "mate", gain: 0 };
     }
     let end = trail.length - 1;
     if (end === 0) return { plies: 0, kind: "quiet", gain: 0 };
     // Geht die Linie über den Ausschnitt hinaus, kann ein Schlagzug am Ende
-    // noch zurückgeschlagen werden: dann zählt der Stand davor
+    // noch zurückgeschlagen werden: dann zählt der Stand davor. Ein Schlagzug
+    // der anderen Seite am Ende bleibt aber drin, wenn auf dem Feld nichts
+    // zurückschlagen kann (1.2.44): sonst hieß es „+1“, obwohl der Bauer im
+    // letzten Zug sauber zurückgewonnen war.
     if (line.length > end || end >= max)
-        while (end > 2 && (end % 2 === 1 || line[end - 1].includes("x"))) end--;
-    const gain = trail[end] - trail[0];
+        while (end > 2 && (end % 2 === 1 || (line[end - 1].includes("x") && recapturable[end - 1])))
+            end--;
+    const gain = trail[end] - (base ?? trail[0]);
     if (gain >= 1) {
         // Ab wann bleibt der Stand so? (nach jeder Antwort der anderen Seite
         // gleich), damit das Brett am Ende genau den genannten Gewinn zeigt

@@ -262,8 +262,10 @@ export const LESSONS: Lesson[] = [
         },
         tasks: [
             { fen: "4k3/8/8/2q5/4N3/8/8/4R1K1 w - - 0 1", solutions: ["Nxc5+"] },
-            { fen: "3k4/r7/8/8/3B4/8/8/3R2K1 w - - 0 1", solutions: ["Bxa7+"] },
-            { fen: "7k/7p/8/8/3R4/8/1B6/6K1 w - - 0 1", solutions: ["Rd8#"] },
+            // Bb6+ ist auch ein Abzugsschach und gewinnt den Turm einen Zug später;
+            // Rg4# ist ein reines Abzugsmatt (Stockfish-Prüfung 1.2.44)
+            { fen: "3k4/r7/8/8/3B4/8/8/3R2K1 w - - 0 1", solutions: ["Bxa7+", "Bb6+"] },
+            { fen: "7k/7p/8/8/3R4/8/1B6/6K1 w - - 0 1", solutions: ["Rd8#", "Rg4#"] },
         ],
     },
     {

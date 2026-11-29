@@ -83,3 +83,53 @@ describe("keine falschen Motive (1.2.34)", () => {
         expect(ids("4r1k1/3q4/8/8/8/3B4/8/6K1 w - - 0 1", ["Bb5"])).not.toContain("skewer");
     });
 });
+
+describe("Gabel-Stichwort ohne abgeschnittene Wörter", () => {
+    it("lässt ganze Ziele weg statt mitten im Wort abzuschneiden", async () => {
+        const { forkText } = await import("./coachMotifs");
+        expect(forkText("pawn", "d5", ["knight", "bishop"])).toBe(
+            "pawn on d5 forks knight, bishop",
+        );
+        expect(forkText("knight", "e5", ["queen", "rook"])).toBe(
+            "fork by knight on e5 hits queen and rook",
+        );
+        expect(forkText("bishop", "d4", ["king", "rook", "queen"])).toBe(
+            "fork by bishop on d4 hits king and rook",
+        );
+        for (const t of [
+            forkText("knight", "e5", ["queen", "bishop"]),
+            forkText("queen", "d5", ["knight", "bishop", "rook"]),
+        ]) {
+            expect(t.length).toBeLessThanOrEqual(40);
+            expect(t).toMatch(/^[\p{L}\d .,+#-]{1,40}$/u);
+            expect(t).not.toMatch(/bisho$|bish$|kni$/);
+        }
+    });
+
+    it("nennt bei der Springergabel den König zuerst", () => {
+        const m = detectMotifs("4k3/8/8/8/1n6/8/8/R3K3 b - - 0 1", ["Nc2+"], null);
+        expect(m.find((x) => x.id === "fork")?.text).toBe(
+            "fork by knight on c2 hits king and rook",
+        );
+    });
+});
+
+// Stockfish-Simulation 1.2.44: Motive, die nichts gewannen
+describe("keine falschen Gabeln und Spieße (1.2.44)", () => {
+    it("kein Spieß, wenn die gedeckte hintere Figur weniger wert ist als die Dame", () => {
+        // ...h6? Da8+: König c8 vor Turm d8, der Turm ist gedeckt
+        const fen = "2kr1b1r/Qp1qppp1/n4n1p/3P2B1/8/2N5/PPP2PPP/R3K1NR w KQ - 0 10";
+        expect(ids(fen, ["Qa8+"])).not.toContain("skewer");
+    });
+
+    it("keine Gabel, wenn du die gabelnde Dame mit deiner Dame tauschen kannst", () => {
+        // 8.Da3? Db4+ 9.Dxb4
+        const fen = "rnb1k2r/pp2ppbp/1qp3p1/3n4/2BP4/Q3PN2/PP3PPP/RNB1K2R b KQkq - 2 8";
+        expect(ids(fen, ["Qb4+"])).not.toContain("fork");
+    });
+
+    it("erkennt die Springergabel weiter, auch wenn der Springer gedeckt ist", () => {
+        // Sc2+ gedeckt vom Bauern d3: König und Turm a1
+        expect(ids("4k3/8/8/8/1n6/3p4/8/R3K3 b - - 0 1", ["Nc2+"])).toContain("fork");
+    });
+});
