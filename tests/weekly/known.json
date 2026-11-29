@@ -1,0 +1,58 @@
+{
+  "_": "Bekannte, akzeptierte oder noch offene Auffälligkeiten. Was hier steht, macht den Freitagslauf nicht rot. Neue Arten (oder deutlich mehr als 'max' pro 100 Partien) schon.",
+  "coach": {
+    "noCommentOnCheckmate": {
+      "note": "Offen seit 1.2.44: Setzt dein Zug matt, sagt der Coach nichts."
+    },
+    "noCommentOnGameEnd(stalemate/draw)": {
+      "note": "Offen seit 1.2.44: Patt oder Remis durch deinen Zug bleibt ohne Hinweis."
+    },
+    "bigLossNoMotif": {
+      "note": "Offen seit 1.2.44: Gedeckte Figur in billigere Figur gezogen, Fenster nennt kein Motiv.",
+      "max": 60
+    },
+    "motif_skewer_noGain": {
+      "note": "Rest nach 1.2.44: Spieß mit Gegenspiel.",
+      "max": 10
+    },
+    "motif_fork_noGain": {
+      "note": "Selten: Gabel, bei der der Gegner mit Gegenangriff antwortet.",
+      "max": 10
+    },
+    "answerEndsMidExchange": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: Engine-Folge endet mitten im Abtausch.",
+      "max": 25
+    },
+    "lossOverstated": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: „Du verlierst N“ deutlich über der Bewertung.",
+      "max": 25
+    },
+    "betterEndsMidExchange": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: „Besser war“ endet mitten im Abtausch.",
+      "max": 10
+    },
+    "solution_pin_noGain": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: Aufgabe nach der Partie nennt ein Motiv, die Folge gewinnt nichts.",
+      "max": 15
+    },
+    "solution_hanging_noGain": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: Aufgabe nach der Partie nennt ein Motiv, die Folge gewinnt nichts.",
+      "max": 15
+    },
+    "solution_fork_noGain": {
+      "note": "Stand 29.11.2026 (24 Probepartien), noch nicht einzeln geprüft: Aufgabe nach der Partie nennt ein Motiv, die Folge gewinnt nichts.",
+      "max": 15
+    }
+  },
+  "lessons": {
+    "doubleCheck#3:equalMateRejected": {
+      "note": "Gefunden 29.11.2026: Doppelschach Aufgabe 3 lehnt Tg4# ab (auch Matt, aber kein Doppelschach). Offen."
+    }
+  },
+  "motifs": {
+    "equalMateRejected": {
+      "note": "Offen seit 1.2.44: Bei Matt in 2+ zählt ein gleich schnelles anderes Matt als falsch.",
+      "max": 20
+    }
+  }
+}
