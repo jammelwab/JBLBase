@@ -63,7 +63,12 @@ jobs:
           CARGO_NET_GIT_FETCH_WITH_CLI: "true"
         run: |
           cargo build --features custom-protocol
-          ls -la target/debug/engines target/debug/engines/* || true
+          # tauri-build copies the resources next to the binary only when its
+          # build script runs; with a restored Rust cache it may not, and the
+          # app would start without its engines.
+          mkdir -p target/debug/engines
+          cp -r resources/engines/. target/debug/engines/
+          ls -la target/debug/engines
 
       - name: Install tauri-driver
         run: cargo install tauri-driver --locked
