@@ -18,6 +18,9 @@ import { listenDuels } from "@/utils/cloud/duelCloud";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import { createTab } from "@/utils/tabs";
 import { rivalIdByName, rivalPlayer } from "./rivalryGames";
+import DuelReviewButton from "./RivalryDuelReview";
+import { isUnlocked, RIVALRY_UNLOCKS } from "./rivalryStats";
+import { useRivalryLevel } from "./RivalryStatsView";
 import { rivalryPlayersAtom } from "./rivalryStore";
 import { fetchRivalLevels, type RivalLevel } from "./rivalryLevels";
 
@@ -78,6 +81,8 @@ export default function RivalryDuels() {
     };
   }, [duelUid]);
 
+  const { level, admin } = useRivalryLevel();
+  const canReview = isUnlocked("review", level, admin);
   // uid -> Spieler, aus den Leveln oder den Namen im Duell
   const nameOf = (duel: Duel, uid: string) => {
     const id = levels.find((l) => l.uid === uid)?.id ?? rivalIdByName(players, duel.names[uid]);
@@ -190,18 +195,28 @@ export default function RivalryDuels() {
                           : t("Rivalry.Duels.Draw")}
                     </Badge>
                   </Text>
-                  <Button
-                    size="compact-xs"
-                    variant="light"
-                    leftSection={<IconChess size="0.8rem" />}
-                    disabled={d.moves.length === 0}
-                    onClick={() => void open(d)}
-                  >
-                    {t("Rivalry.OpenGame")}
-                  </Button>
+                  <Group gap={4} wrap="nowrap">
+                    {canReview && d.result !== "*" && (
+                      <DuelReviewButton duel={d} nameOf={(uid) => nameOf(d, uid)} />
+                    )}
+                    <Button
+                      size="compact-xs"
+                      variant="light"
+                      leftSection={<IconChess size="0.8rem" />}
+                      disabled={d.moves.length === 0}
+                      onClick={() => void open(d)}
+                    >
+                      {t("Rivalry.OpenGame")}
+                    </Button>
+                  </Group>
                 </Group>
               );
             })}
+            {!canReview && finished.length > 0 && (
+              <Text size="xs" c="dimmed" mt={4}>
+                {t("Rivalry.Review.Locked", { level: RIVALRY_UNLOCKS.review })}
+              </Text>
+            )}
           </Stack>
         )}
       </Paper>

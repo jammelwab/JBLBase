@@ -27,6 +27,8 @@ export default function CoachGameSetup({
   hasEngine,
   hasPatricia,
   boss = false,
+  rivalBot = null,
+  onCancelRivalBot,
   canStart,
   onStart,
 }: {
@@ -34,6 +36,9 @@ export default function CoachGameSetup({
   hasPatricia: boolean;
   // Der Boss fordert heraus: keine Stärke, kein Sparring
   boss?: boolean;
+  // Gegner-Bot aus der Rivalität (1.2.51): keine Stärke, kein Sparring
+  rivalBot?: { name: string; elo: number } | null;
+  onCancelRivalBot?: () => void;
   canStart: boolean;
   onStart: () => void;
 }) {
@@ -80,7 +85,22 @@ export default function CoachGameSetup({
                 { value: "black", label: t("Coach.Game.Black") },
               ]}
             />
-            {boss ? (
+            {rivalBot ? (
+              <Alert
+                mt="sm"
+                color="grape"
+                title={t("Rivalry.Bot.SetupTitle", { name: rivalBot.name })}
+              >
+                <Text size="sm">
+                  {t("Rivalry.Bot.SetupIntro", { name: rivalBot.name, elo: rivalBot.elo })}
+                </Text>
+                {onCancelRivalBot && (
+                  <Button size="compact-xs" variant="subtle" mt={6} onClick={onCancelRivalBot}>
+                    {t("Rivalry.Bot.Cancel")}
+                  </Button>
+                )}
+              </Alert>
+            ) : boss ? (
               <Alert mt="sm" color="orange" title={t("Coach.Boss.Title")}>
                 {t("Coach.Boss.Intro", { name: BOSS_NAME, elo: BOSS_ELO })}
               </Alert>

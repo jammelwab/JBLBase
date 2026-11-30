@@ -286,3 +286,136 @@ describe("Geführte Vorbereitung", () => {
         expect(prepTarget(tips[4])).toBeNull();
     });
 });
+
+describe("Statistik und Freischalten", () => {
+    it("schaltet nach Coach-Level frei, Admins sehen alles", async () => {
+        const { isUnlocked, unlockedBetween } = await import("./rivalryStats");
+        expect(isUnlocked("stats", 2)).toBe(false);
+        expect(isUnlocked("stats", 3)).toBe(true);
+        expect(isUnlocked("surprise", 1, true)).toBe(true);
+        expect(unlockedBetween(3, 5)).toEqual(["review", "blindSpots"]);
+    });
+
+    it("Wertung je Monat, Punkte über die Zeit und Serien", async () => {
+        const { ratingHistory, scoreTimeline, streaks, h2hSpeeds } = await import("./rivalryStats");
+        const g1 = {
+            ...game("a", "b", "1-0", "e4"),
+            end: Date.UTC(2026, 0, 5) / 1000,
+            whiteElo: 1200,
+            blackElo: 1100,
+        };
+        const g2 = {
+            ...game("b", "a", "0-1", "e4"),
+            end: Date.UTC(2026, 0, 20) / 1000,
+            whiteElo: 1110,
+            blackElo: 1210,
+        };
+        const g3 = {
+            ...game("a", "b", "0-1", "e4"),
+            end: Date.UTC(2026, 1, 2) / 1000,
+            whiteElo: 1220,
+        };
+        const games = [g3, g1, g2];
+        expect(ratingHistory(games, "a", "b", "rapid")).toEqual([
+            { month: "2026-01", a: 1210, b: 1110 },
+            { month: "2026-02", a: 1220, b: null },
+        ]);
+        expect(scoreTimeline(games, "a", "b")).toEqual([
+            { month: "2026-01", games: 2, me: 2, opp: 0 },
+            { month: "2026-02", games: 3, me: 2, opp: 1 },
+        ]);
+        expect(streaks(games, "a", "b")).toEqual({ me: 2, opp: 1, current: -1 });
+        expect(h2hSpeeds(games, "a", "b")).toEqual(["rapid"]);
+    });
+
+    it("erkennt die Partiephase", async () => {
+        const { phaseOf } = await import("./rivalryStats");
+        expect(phaseOf(["e4", "e5"], 2)).toBe("opening");
+        const long =
+            "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2 d5 exd5 Nxd5 Qb3 Nce7 O-O O-O".split(
+                " ",
+            );
+        expect(phaseOf(long, 22)).toBe("middlegame");
+    });
+
+    it("schwache Stellen: Fehler aus direkten Partien, verlorene zuerst", async () => {
+        const { blindSpots } = await import("./rivalryStats");
+        const won = game("a", "b", "1-0", "e4 e5");
+        const lost = game("a", "b", "0-1", "e4 e5");
+        const scans = {
+            [won.id]: [{ player: "a", ply: 10, san: "Qd2", drop: 40, motif: "fork" as const }],
+            [lost.id]: [
+                { player: "a", ply: 12, san: "Be2", drop: 20, motif: "pin" as const },
+                { player: "b", ply: 13, san: "Nf6", drop: 30, motif: "fork" as const },
+            ],
+        };
+        const spots = blindSpots([won, lost], scans, "a", "b");
+        expect(spots.games).toBe(2);
+        expect(spots.moments.map((m) => m.san)).toEqual(["Be2", "Qd2"]);
+        expect(spots.motifs[0]).toEqual({ motif: "pin", count: 1, lost: 1 });
+    });
+
+    it("Duell-Rückblick findet Wendepunkt und besseren Zug", async () => {
+        const { duelReview, moveLabel } = await import("./rivalryStats");
+        const cp = (v: number) => ({
+            best: [
+                {
+                    score: { value: { type: "cp" as const, value: v } },
+                    sanMoves: ["Nf3"],
+                    uciMoves: [],
+                    nodes: 0,
+                    depth: 10,
+                    multipv: 1,
+                    nps: 0,
+                },
+            ],
+            novelty: false,
+            is_sacrifice: false,
+        });
+        // 1. e4 e5 2. Qh5?? (verliert viel) ...
+        const sans = ["e4", "e5", "Qh5", "Nc6"];
+        const analysis = [cp(20), cp(30), cp(25), cp(-600), cp(-600)];
+        const r = duelReview(sans, analysis as never);
+        expect(r.turning).toMatchObject({ ply: 2, color: "white", played: "Qh5", best: "Nf3" });
+        expect(r.missed.white?.played).toBe("Qh5");
+        expect(r.missed.black).toBeUndefined();
+        expect(moveLabel(2, "Qh5")).toBe("2. Qh5");
+        expect(moveLabel(3, "Nc6")).toBe("2... Nc6");
+    });
+});
+
+describe("Gegner-Bot", () => {
+    it("baut das Buch aus den Zügen des Rivalen, direkte Partien zählen mehr", async () => {
+        const { rivalBook } = await import("./rivalryBot");
+        const games = [game("a", "b", "1-0", "e4 c5"), game("x", "b", "1-0", "e4 e5")];
+        const book = rivalBook(games, "b", "a");
+        const afterE4 = book.filter((m) =>
+            m.epd.startsWith("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b"),
+        );
+        expect(afterE4.map((m) => [m.uci, m.weight])).toEqual([
+            ["c7c5", 3],
+            ["e7e5", 1],
+        ]);
+        // Weiß-Züge stammen nicht vom Rivalen
+        expect(book.some((m) => m.uci === "e2e4")).toBe(false);
+    });
+
+    it("nimmt die neueste Wertung und stellt Stockfish passend ein", async () => {
+        const { botEngine, latestRating, makeRivalBot } = await import("./rivalryBot");
+        const old = { ...game("a", "b", "1-0", "e4"), end: 100, blackElo: 1000 };
+        const recent = { ...game("b", "a", "1-0", "d4"), end: 200, whiteElo: 1450 };
+        const blitz = { ...game("b", "x", "1-0", "d4"), end: 300, whiteElo: 1300, speed: "blitz" };
+        expect(latestRating([old, recent, blitz], "b", "rapid")).toBe(1450);
+        expect(latestRating([old, recent, blitz], "b")).toBe(1300);
+        expect(latestRating([old], "z")).toBeNull();
+        expect(botEngine(1450).options).toContainEqual({ name: "UCI_Elo", value: "1450" });
+        expect(botEngine(900)).toMatchObject({ strength: "easy", randomMoveChance: 0.2 });
+        const bot = makeRivalBot([recent], { name: "Ben", chesscom: "B" }, "a", "black");
+        expect(bot).toMatchObject({
+            name: "Ben",
+            elo: 1450,
+            humanColor: "black",
+            strength: "medium",
+        });
+    });
+});
