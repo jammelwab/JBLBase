@@ -1,6 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import { error, info } from "@tauri-apps/plugin-log";
+import { platform } from "@tauri-apps/plugin-os";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
 import type { TFunction } from "i18next";
@@ -35,8 +36,12 @@ export async function checkForAppUpdate(t: TFunction, { silent = false } = {}) {
         }
         info(`Update available: ${update.currentVersion} -> ${update.version}`);
         if (silent) return;
+        // Windows (1.2.46): der Installer läuft sichtbar (installMode basicUi in
+        // tauri.conf.json). Unsichtbar wurde er auf manchen Rechnern blockiert,
+        // ohne dass man etwas sah: die App ging zu und das Update fehlte.
+        const windows = platform() === "windows";
         const yes = await ask(
-            t("Updater.Available.Message", {
+            t(windows ? "Updater.Available.MessageWindows" : "Updater.Available.Message", {
                 current: update.currentVersion,
                 version: update.version,
             }),
@@ -73,7 +78,12 @@ export async function checkForAppUpdate(t: TFunction, { silent = false } = {}) {
                 }
             }
         });
-        notifications.update({ id, title: t("Updater.Restarting"), message: "", loading: true });
+        notifications.update({
+            id,
+            title: t(windows ? "Updater.StartingInstaller" : "Updater.Restarting"),
+            message: "",
+            loading: true,
+        });
         await relaunch();
     } catch (cause) {
         const msg = cause instanceof Error ? cause.message : String(cause);

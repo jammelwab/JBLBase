@@ -1214,3 +1214,16 @@ Duelle beider) erst nach `firebase deploy --only firestore:rules`.
   grober Fehler; das Motiv der besten Antwort (`detectMotifs`: Matt, Gabel,
   Fesselung, Spieß, ungedeckte Figur) ist das, was übersehen wurde. Die
   Ergebnisse bleiben auf dem Gerät (`jbl-rivalry-scans`).
+
+## Update auf Windows (ab 1.2.46)
+
+Der Installer läuft beim Update aus der App sichtbar
+(`plugins.updater.windows.installMode = "basicUi"` in `tauri.conf.json`).
+Vorher lief er unsichtbar („passive“): Wurde er auf einem Rechner blockiert
+(SmartScreen, Virenscanner), ging die App zu, ohne dass etwas passierte, und
+beim nächsten Start wurde dasselbe Update wieder angeboten. Jetzt erscheinen
+Warnungen und Fehler auf dem Bildschirm, und die letzte Seite startet mit dem
+Haken „JBLBase ausführen“ die neue Version. Wer noch eine ältere Version hat,
+bei der das Update hängt, lädt den Installer (`…_x64-setup.exe`) einmal selbst
+von der Release-Seite.
+

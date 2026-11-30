@@ -198,3 +198,13 @@ describe("monthsToFetch", () => {
         expect(monthsToFetch([a, b], {})).toEqual([a, b]);
     });
 });
+
+describe("canSeeRivalry", () => {
+    it("Admins immer, sonst nur mit dem Recht", async () => {
+        const { canSeeRivalry } = await import("./rivalryStore");
+        expect(canSeeRivalry({ role: "admin", perms: {} } as never)).toBe(true);
+        expect(canSeeRivalry({ role: "user", perms: {} } as never)).toBe(false);
+        expect(canSeeRivalry({ role: "user", perms: { rivalry: true } } as never)).toBe(true);
+        expect(canSeeRivalry(null)).toBe(false);
+    });
+});
