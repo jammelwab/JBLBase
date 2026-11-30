@@ -68,7 +68,68 @@ export type AdminUser = {
     allowed: boolean;
     admin: boolean;
     perms: Perms;
+    /** Zusatzinfos (1.2.49); null bei älteren Functions. */
+    extras: AdminUserExtras | null;
 };
+
+export type AdminDevice = {
+    id: string;
+    version: string | null;
+    os: string | null;
+    lastDay: string;
+};
+
+export type AdminUserExtras = {
+    lichess: string | null;
+    chesscom: string | null;
+    coachXp: number | null;
+    coachStreak: number | null;
+    coachUpdatedAt: string | null;
+    repertoires: number | null;
+    cards: number | null;
+    consentVersion: string | null;
+    consentAt: string | null;
+    activity: { activeDays: number; reads: number; writes: number; devices: AdminDevice[] };
+};
+
+function parseExtras(raw: unknown): AdminUserExtras | null {
+    if (!raw || typeof raw !== "object") return null;
+    const e = raw as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    const a = (e.activity && typeof e.activity === "object" ? e.activity : {}) as Record<
+        string,
+        unknown
+    >;
+    const devices = Array.isArray(a.devices)
+        ? a.devices
+              .filter((d): d is Record<string, unknown> => !!d && typeof d === "object")
+              .filter((d) => typeof d.id === "string")
+              .map((d) => ({
+                  id: d.id as string,
+                  version: str(d.version),
+                  os: str(d.os),
+                  lastDay: str(d.lastDay) ?? "",
+              }))
+        : [];
+    return {
+        lichess: str(e.lichess),
+        chesscom: str(e.chesscom),
+        coachXp: n(e.coachXp),
+        coachStreak: n(e.coachStreak),
+        coachUpdatedAt: str(e.coachUpdatedAt),
+        repertoires: n(e.repertoires),
+        cards: n(e.cards),
+        consentVersion: str(e.consentVersion),
+        consentAt: str(e.consentAt),
+        activity: {
+            activeDays: n(a.activeDays) ?? 0,
+            reads: n(a.reads) ?? 0,
+            writes: n(a.writes) ?? 0,
+            devices,
+        },
+    };
+}
 
 export function parseAdminUsers(data: unknown): AdminUser[] {
     const list = (data as { users?: unknown } | null)?.users;
@@ -89,14 +150,55 @@ export function parseAdminUsers(data: unknown): AdminUser[] {
             allowed: u.allowed === true,
             admin: u.admin === true,
             perms: parsePerms(u.perms),
+            extras: parseExtras(u.extras),
         }));
 }
 
-/** Suche im Admin-Fenster: Name, E-Mail oder uid enthält den Text. */
-export function filterUsers(users: AdminUser[], query: string): AdminUser[] {
+/** Filter im Admin-Fenster (1.2.49). */
+export const USER_FILTERS = [
+    "all",
+    "admin",
+    "extended",
+    "notListed",
+    "unverified",
+    "disabled",
+] as const;
+export type UserFilter = (typeof USER_FILTERS)[number];
+
+export function matchesFilter(u: AdminUser, filter: UserFilter): boolean {
+    switch (filter) {
+        case "all":
+            return true;
+        case "admin":
+        case "extended":
+            return accountLevel(u) === filter;
+        case "notListed":
+            return !u.allowed && !u.admin;
+        case "unverified":
+            return u.method === "email" && !!u.email && !u.emailVerified;
+        case "disabled":
+            return u.disabled;
+    }
+}
+
+/**
+ * Suche im Admin-Fenster: Name, E-Mail, uid oder ein verknüpfter Lichess-
+ * oder Chess.com-Name enthält den Text.
+ */
+export function filterUsers(
+    users: AdminUser[],
+    query: string,
+    filter: UserFilter = "all",
+): AdminUser[] {
     const q = query.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter((u) => [u.name, u.email, u.uid].some((v) => v?.toLowerCase().includes(q)));
+    return users.filter(
+        (u) =>
+            matchesFilter(u, filter) &&
+            (!q ||
+                [u.name, u.email, u.uid, u.extras?.lichess, u.extras?.chesscom].some((v) =>
+                    v?.toLowerCase().includes(q),
+                )),
+    );
 }
 
 /**

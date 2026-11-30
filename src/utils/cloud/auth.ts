@@ -239,7 +239,7 @@ export async function adminListUsers(): Promise<AdminUser[]> {
     const app = await firebaseApp();
     const { getFunctions, httpsCallable } = await import("firebase/functions");
     const { data } = await httpsCallable(getFunctions(app, FIREBASE_REGION), "adminListUsers", {
-        timeout: 30_000,
+        timeout: 60_000,
     })();
     return parseAdminUsers(data);
 }
@@ -251,6 +251,27 @@ export async function adminSetPermissions(uid: string, admin: boolean, perms: Pe
     await httpsCallable(getFunctions(app, FIREBASE_REGION), "adminSetPermissions", {
         timeout: 15_000,
     })({ uid, admin, perms });
+}
+
+async function adminCall(name: string, data: unknown, timeout = 15_000) {
+    const app = await firebaseApp();
+    const { getFunctions, httpsCallable } = await import("firebase/functions");
+    await httpsCallable(getFunctions(app, FIREBASE_REGION), name, { timeout })(data);
+}
+
+/** Admin-Fenster (1.2.49): Konto sperren oder entsperren. */
+export async function adminSetDisabled(uid: string, on: boolean) {
+    await adminCall("adminSetDisabled", { uid, on });
+}
+
+/** Admin-Fenster (1.2.49): Konto auf die Freigabeliste setzen oder herunternehmen. */
+export async function adminSetAllowed(uid: string, on: boolean) {
+    await adminCall("adminSetAllowed", { uid, on });
+}
+
+/** Admin-Fenster (1.2.49): fremdes Konto mit allen Daten löschen. */
+export async function adminDeleteUser(uid: string) {
+    await adminCall("adminDeleteUser", { uid }, 120_000);
 }
 
 /**
