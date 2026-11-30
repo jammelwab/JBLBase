@@ -779,6 +779,34 @@ die Rechte in der App unter Einstellungen → Admin → **Konten und Rechte**: D
 Liste zeigt alle Konten der Cloud (Name, E-Mail oder Lichess, Freigabe,
 zuletzt aktiv) mit einem Schalter je Recht und einem für die Admin-Rolle.
 
+Ab 1.2.49 ist das Fenster eine schmale Liste ohne Querscrollen: oben Zahlen
+(Konten, aktiv in 30 Tagen, nicht freigegeben, gesperrt), Suche (auch nach
+Lichess- und Chess.com-Namen) und Filter. Jede Zeile zeigt Stufe, Zustand,
+verknüpfte Namen, Coach-Level und wann das Konto zuletzt aktiv war. Ein Klick
+öffnet rechts die Details:
+
+- **Konto:** E-Mail und ob bestätigt, Anmeldung über E-Mail oder Lichess,
+  Registrierung, letzte Aktivität, mit welcher App-Version das Konto den
+  Bedingungen zugestimmt hat, ID zum Kopieren.
+- **Verknüpfte Konten:** Lichess und Chess.com aus dem Profil, als Link.
+- **JBL Coach:** Level, Titel, XP, Serie, zuletzt im Coach.
+- **Nutzung der letzten 30 Tage:** Tage aktiv, Lesen/Schreiben in der Cloud,
+  Anzahl Repertoires und Trainingskarten, Geräte mit Betriebssystem,
+  App-Version und letztem Tag. Version und System schreibt die App ab 1.2.49
+  ins Nutzungsdokument; ältere Versionen zeigen „Version unbekannt“.
+- **Rechte** mit Beschreibung, **Freigabe** (auf die Freigabeliste
+  `config/access` setzen oder herunternehmen; E-Mail-Konten erst nach
+  Bestätigung).
+- **Sperren** (meldet das Konto überall ab, Daten bleiben) und **Konto
+  löschen** (alle Cloud-Daten, wie „Konto löschen“ in der App; Bestätigung
+  durch Eintippen von „löschen“). Admins und das eigene Konto lassen sich
+  nicht sperren oder löschen.
+
+Die Daten liest die Function `adminListUsers` mit dem Admin SDK; die
+Sicherheitsregeln bleiben dafür unverändert. Neue Functions:
+`adminSetDisabled`, `adminSetAllowed`, `adminDeleteUser` (nur für Admins,
+Code in `firebase/functions/src/adminUsers.ts`).
+
 | Recht          | Was es erlaubt                                                                                                  |
 | -------------- | --------------------------------------------------------------------------------------------------------------- |
 | `deepEvals`    | Bewertungen ohne Tiefengrenze 28 speichern (lokal und in der Cloud)                                             |

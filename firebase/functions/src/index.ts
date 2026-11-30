@@ -37,6 +37,16 @@ import {
 } from "./explain.js";
 import { cacheKey, eventKey, reportKey } from "./explainKey.js";
 import { type AdminUser, nextClaims, parseRoleChange, permsOf, toAdminUser } from "./roles.js";
+import {
+    ACTIVITY_DAYS,
+    allowlistKey,
+    coachOf,
+    nextAccess,
+    parseFlagRequest,
+    parseUidRequest,
+    summarizeActivity,
+    type UserExtras,
+} from "./adminUsers.js";
 
 // All functions run in Frankfurt with at most one instance, so a bug or an
 // attack can never scale up costs.
@@ -143,15 +153,27 @@ export const lichessLogin = onCall({ cors: true, timeoutSeconds: 15 }, async (re
 export const deleteAccount = onCall({ cors: true, timeoutSeconds: 120 }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError("unauthenticated", "Not signed in");
+    const token: Record<string, unknown> = request.auth?.token ?? {};
+    await deleteUserEverywhere(uid, {
+        email: token.email_verified ? (token.email as string | undefined) : undefined,
+        lichess: typeof token.lichess === "string" ? token.lichess : undefined,
+    });
+    logger.info("Account deleted", { uid });
+    return { deleted: true };
+});
 
+/**
+ * Removes everything of one account: users/{uid} with all subcollections,
+ * its shared repertoires and invitations, and the Firebase account.
+ */
+async function deleteUserEverywhere(uid: string, ids: { email?: string; lichess?: string }) {
     const db = getFirestore();
     await db.recursiveDelete(db.doc(`users/${uid}`));
     // Shared repertoires (#120): the account's own shares, the ones it accepted, and
     // invitations still waiting for one of its addresses
-    const token: Record<string, unknown> = request.auth?.token ?? {};
     const keys = [
-        token.email && token.email_verified ? `email:${String(token.email).toLowerCase()}` : null,
-        typeof token.lichess === "string" ? `lichess:${token.lichess.toLowerCase()}` : null,
+        ids.email ? `email:${ids.email.toLowerCase()}` : null,
+        ids.lichess ? `lichess:${ids.lichess.toLowerCase()}` : null,
     ].filter((k): k is string => !!k);
     const shares = db.collection("shares");
     const found = [
@@ -161,14 +183,20 @@ export const deleteAccount = onCall({ cors: true, timeoutSeconds: 120 }, async (
     ];
     const refs = new Map(found.flatMap((q) => q.docs.map((d) => [d.id, d.ref] as const)));
     await Promise.all([...refs.values()].map((ref) => ref.delete()));
+    await db
+        .doc(`roles/${uid}`)
+        .delete()
+        .catch(() => {});
+    await db
+        .doc(`coachRivals/${uid}`)
+        .delete()
+        .catch(() => {});
     try {
         await getAuth().deleteUser(uid);
     } catch (e) {
         if ((e as { code?: string }).code !== "auth/user-not-found") throw e;
     }
-    logger.info("Account deleted", { uid });
-    return { deleted: true };
-});
+}
 
 // ---------------------------------------------------------------------------
 // Own e-mails (confirmation, password reset) in the JBLBase design.
@@ -392,9 +420,10 @@ function requireAdmin(request: { auth?: { uid: string; token: Record<string, unk
 }
 
 /** Alle Konten mit Rolle, Rechten und Freigabe, neueste Anmeldung zuerst. */
-export const adminListUsers = onCall({ cors: true, timeoutSeconds: 30 }, async (request) => {
+export const adminListUsers = onCall({ cors: true, timeoutSeconds: 60 }, async (request) => {
     requireAdmin(request);
-    const access = (await getFirestore().doc("config/access").get()).data();
+    const db = getFirestore();
+    const access = (await db.doc("config/access").get()).data();
     const users: AdminUser[] = [];
     let pageToken: string | undefined;
     do {
@@ -404,7 +433,147 @@ export const adminListUsers = onCall({ cors: true, timeoutSeconds: 30 }, async (
     } while (pageToken && users.length < 10_000);
     const time = (s: string | null) => (s ? Date.parse(s) || 0 : 0);
     users.sort((a, b) => time(b.lastSignIn) - time(a.lastSignIn));
-    return { users };
+    // Zusatzinfos (1.2.49) für die ersten 300 Konten; ein Fehler dabei
+    // lässt die Liste selbst nicht scheitern.
+    try {
+        const extras = await userExtras(users.slice(0, 300).map((u) => u.uid));
+        return { users: users.map((u) => ({ ...u, extras: extras.get(u.uid) ?? null })) };
+    } catch (e) {
+        logger.warn("Admin user extras unavailable", { error: String(e) });
+        return { users };
+    }
+});
+
+function isoOf(v: unknown): string | null {
+    if (v && typeof v === "object" && "toDate" in v) {
+        return (v as { toDate: () => Date }).toDate().toISOString();
+    }
+    return null;
+}
+
+/** Profil, Coach, Anzahl Repertoires und Karten, Zustimmung und Nutzung je Konto. */
+async function userExtras(uids: string[]): Promise<Map<string, UserExtras>> {
+    const db = getFirestore();
+    const out = new Map<string, UserExtras>();
+    if (uids.length === 0) return out;
+    const profiles = await db.getAll(...uids.map((u) => db.doc(`users/${u}`)));
+    const coach = await db.getAll(...uids.map((u) => db.doc(`users/${u}/coach/state`)));
+    const since = new Date(Date.now() - ACTIVITY_DAYS * 24 * 60 * 60 * 1000);
+    const [usage, consents] = await Promise.all([
+        db.collectionGroup("usage").where("updatedAt", ">=", since).get(),
+        db.collectionGroup("consents").get(),
+    ]);
+    const usageBy = new Map<string, { day: string; data: Record<string, unknown> }[]>();
+    for (const d of usage.docs) {
+        const uid = d.ref.parent.parent?.id;
+        if (!uid) continue;
+        usageBy.set(uid, [...(usageBy.get(uid) ?? []), { day: d.id, data: d.data() }]);
+    }
+    const consentBy = new Map<string, { version: string | null; at: string | null }>();
+    for (const d of consents.docs) {
+        const uid = d.ref.parent.parent?.id;
+        if (!uid) continue;
+        const at = isoOf(d.get("acceptedAt"));
+        const before = consentBy.get(uid);
+        if (before?.at && at && before.at > at) continue;
+        const v = d.get("appVersion");
+        consentBy.set(uid, { version: typeof v === "string" ? v.slice(0, 32) : null, at });
+    }
+    const counts = await Promise.all(
+        uids.map(async (uid) => {
+            const count = async (name: string) =>
+                (
+                    await db
+                        .collection(`users/${uid}/${name}`)
+                        .where("deleted", "==", false)
+                        .count()
+                        .get()
+                ).data().count;
+            return Promise.all([count("repertoires"), count("cards")]).catch(() => [null, null]);
+        }),
+    );
+    uids.forEach((uid, i) => {
+        const profile = profiles[i]?.data() ?? {};
+        const c = coachOf(coach[i]?.data());
+        const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+        out.set(uid, {
+            lichess: str(profile.lichess),
+            chesscom: str(profile.chesscom),
+            coachXp: c?.xp ?? null,
+            coachStreak: c?.streak ?? null,
+            coachUpdatedAt: isoOf(coach[i]?.get("updatedAt")),
+            repertoires: counts[i][0],
+            cards: counts[i][1],
+            consentVersion: consentBy.get(uid)?.version ?? null,
+            consentAt: consentBy.get(uid)?.at ?? null,
+            activity: summarizeActivity(usageBy.get(uid) ?? []),
+        });
+    });
+    return out;
+}
+
+/** Ein anderes Konto, nie das eigene. */
+async function otherUser(caller: string, uid: string) {
+    if (uid === caller) throw new HttpsError("failed-precondition", "Not on your own account");
+    const user = await getAuth()
+        .getUser(uid)
+        .catch(() => null);
+    if (!user) throw new HttpsError("not-found", "No such account");
+    return user;
+}
+
+/** Sperrt ein Konto oder hebt die Sperre auf. Gesperrte Geräte werden abgemeldet. */
+export const adminSetDisabled = onCall({ cors: true, timeoutSeconds: 15 }, async (request) => {
+    const caller = requireAdmin(request);
+    const req = parseFlagRequest(request.data);
+    if (!req) throw new HttpsError("invalid-argument", "Bad request");
+    const user = await otherUser(caller, req.uid);
+    if (user.customClaims?.admin === true) {
+        throw new HttpsError("failed-precondition", "Remove the admin role first");
+    }
+    await getAuth().updateUser(req.uid, { disabled: req.on });
+    if (req.on) await getAuth().revokeRefreshTokens(req.uid);
+    logger.info("Account disabled changed", { uid: req.uid, disabled: req.on, by: caller });
+    return { disabled: req.on };
+});
+
+/** Setzt das Konto auf die Freigabeliste config/access oder nimmt es herunter. */
+export const adminSetAllowed = onCall({ cors: true, timeoutSeconds: 15 }, async (request) => {
+    const caller = requireAdmin(request);
+    const req = parseFlagRequest(request.data);
+    if (!req) throw new HttpsError("invalid-argument", "Bad request");
+    const user = await getAuth()
+        .getUser(req.uid)
+        .catch(() => null);
+    if (!user) throw new HttpsError("not-found", "No such account");
+    const key = allowlistKey(user);
+    if (!key) throw new HttpsError("failed-precondition", "Account has no e-mail or Lichess name");
+    const db = getFirestore();
+    const ref = db.doc("config/access");
+    await db.runTransaction(async (tx) => {
+        const access = (await tx.get(ref)).data();
+        tx.set(ref, nextAccess(access, key, req.on));
+    });
+    logger.info("Allowlist changed", { uid: req.uid, allowed: req.on, by: caller });
+    return { allowed: req.on };
+});
+
+/** Löscht ein fremdes Konto mit allen Daten, wie „Konto löschen“ in der App. */
+export const adminDeleteUser = onCall({ cors: true, timeoutSeconds: 120 }, async (request) => {
+    const caller = requireAdmin(request);
+    const req = parseUidRequest(request.data);
+    if (!req) throw new HttpsError("invalid-argument", "Bad request");
+    const user = await otherUser(caller, req.uid);
+    if (user.customClaims?.admin === true) {
+        throw new HttpsError("failed-precondition", "Remove the admin role first");
+    }
+    const lichess = user.uid.startsWith("lichess:") ? user.uid.slice("lichess:".length) : undefined;
+    await deleteUserEverywhere(user.uid, {
+        email: user.emailVerified ? user.email : undefined,
+        lichess,
+    });
+    logger.info("Account deleted by admin", { uid: user.uid, by: caller });
+    return { deleted: true };
 });
 
 /** Setzt Admin-Rolle und Einzelrechte eines Kontos. */

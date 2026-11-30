@@ -123,10 +123,12 @@ export async function putDeviceUsage(
     day: string,
     device: string,
     counts: Record<string, { reads: number; writes: number }>,
+    // App-Version und Betriebssystem für das Admin-Fenster (1.2.49)
+    app?: { version: string; os: string } | null,
 ): Promise<void> {
     await fs.setDoc(
         fs.doc(db, "users", uid, "usage", day),
-        { [device]: counts, updatedAt: fs.serverTimestamp() },
+        { [device]: app ? { ...counts, app } : counts, updatedAt: fs.serverTimestamp() },
         { merge: true },
     );
 }

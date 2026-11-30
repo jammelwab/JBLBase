@@ -50,6 +50,56 @@ describe("permissions (1.2.35)", () => {
         expect(parseAdminUsers(null)).toEqual([]);
     });
 
+    test("reads the extra infos and filters by state (1.2.49)", () => {
+        const users = parseAdminUsers({
+            users: [
+                {
+                    uid: "u1",
+                    email: "ben@example.org",
+                    emailVerified: false,
+                    allowed: false,
+                    extras: {
+                        chesscom: "mistersina",
+                        coachXp: 420,
+                        activity: {
+                            activeDays: 3,
+                            reads: 10,
+                            writes: 2,
+                            devices: [
+                                {
+                                    id: "d1",
+                                    version: "1.2.49",
+                                    os: "windows",
+                                    lastDay: "2026-11-29",
+                                },
+                                { bad: 1 },
+                            ],
+                        },
+                    },
+                },
+                {
+                    uid: "u2",
+                    name: "Aaron",
+                    allowed: true,
+                    disabled: true,
+                    perms: { coachTest: true },
+                },
+                { uid: "u3", admin: true },
+            ],
+        });
+        expect(users[0].extras?.chesscom).toBe("mistersina");
+        expect(users[0].extras?.activity.devices).toEqual([
+            { id: "d1", version: "1.2.49", os: "windows", lastDay: "2026-11-29" },
+        ]);
+        expect(users[1].extras).toBeNull();
+        expect(filterUsers(users, "sina").map((u) => u.uid)).toEqual(["u1"]);
+        expect(filterUsers(users, "", "notListed").map((u) => u.uid)).toEqual(["u1"]);
+        expect(filterUsers(users, "", "unverified").map((u) => u.uid)).toEqual(["u1"]);
+        expect(filterUsers(users, "", "disabled").map((u) => u.uid)).toEqual(["u2"]);
+        expect(filterUsers(users, "", "extended").map((u) => u.uid)).toEqual(["u2"]);
+        expect(filterUsers(users, "", "admin").map((u) => u.uid)).toEqual(["u3"]);
+    });
+
     test("refresh the token only when the roles are newer", () => {
         expect(rolesNewerThanToken(2000, 1000)).toBe(true);
         expect(rolesNewerThanToken(1000, 2000)).toBe(false);
