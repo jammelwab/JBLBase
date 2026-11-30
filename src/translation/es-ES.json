@@ -899,6 +899,8 @@
     "Insight.Score": "",
     "Insight.Start": "",
     "Insight.Stop": "",
+    "Insight.View.Analysis": "",
+    "Insight.View.Rivalry": "",
     "Insight.Worst": "",
     "Language.Prompt.Hint": "Puedes cambiarlo en cualquier momento en Ajustes → Apariencia → Idioma.",
     "Language.Prompt.System": "idioma del sistema",

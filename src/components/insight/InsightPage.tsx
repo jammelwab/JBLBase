@@ -58,6 +58,9 @@ import {
 } from "@/bindings";
 import { useProgress } from "@/hooks/useProgress";
 import { activeTabAtom, enginesAtom, sessionsAtom, tabsAtom } from "@/state/atoms";
+import RivalryPanel from "@/components/rivalry/RivalryPanel";
+import { canSeeRivalry } from "@/components/rivalry/rivalryStore";
+import { cloudAccountAtom } from "@/utils/cloud/sync";
 import { getDatabases } from "@/utils/db";
 import { enginePowerAtom, engineOptions } from "@/utils/enginePower";
 import type { LocalEngine } from "@/utils/engines";
@@ -94,6 +97,9 @@ const insightSettingsAtom = atomWithStorage("insight-settings", {
   depth: DEFAULT_INSIGHT_DEPTH as number,
   maxGames: 50 as number | null,
 });
+
+// Which part of Insight is shown: the own analysis or the rivalry (1.2.45)
+const insightViewAtom = atomWithStorage<"analysis" | "rivalry">("insight-view", "analysis");
 
 // The player looked at; empty for every account together.
 const insightPlayerAtom = atomWithStorage<string>("insight-player", "");
@@ -720,6 +726,36 @@ function RatingCalibration({ engine }: { engine: LocalEngine | undefined }) {
 
 export default function InsightPage() {
   const { t } = useTranslation();
+  const account = useAtomValue(cloudAccountAtom);
+  const [view, setView] = useAtom(insightViewAtom);
+  const rivalry = canSeeRivalry(account);
+  return (
+    <ScrollArea h="100%" px="md" py="sm">
+      <Stack maw={1200} mx="auto">
+        <Group gap="xs" justify="space-between">
+          <Group gap="xs">
+            <IconChartBar size="1.75rem" className="jbl-page-icon" />
+            <Title order={2}>{t("SideBar.Insight")}</Title>
+          </Group>
+          {rivalry && (
+            <SegmentedControl
+              value={view}
+              onChange={(v) => setView(v as "analysis" | "rivalry")}
+              data={[
+                { value: "analysis", label: t("Insight.View.Analysis") },
+                { value: "rivalry", label: t("Insight.View.Rivalry") },
+              ]}
+            />
+          )}
+        </Group>
+        {rivalry && view === "rivalry" ? <RivalryPanel /> : <InsightAnalysis />}
+      </Stack>
+    </ScrollArea>
+  );
+}
+
+function InsightAnalysis() {
+  const { t } = useTranslation();
   const sessions = useAtomValue(sessionsAtom);
   const engines = useAtomValue(enginesAtom);
   const localEngines = useMemo(
@@ -803,189 +839,183 @@ export default function InsightPage() {
   }
 
   return (
-    <ScrollArea h="100%" px="md" py="sm">
-      <Stack maw={1200} mx="auto">
-        <Group gap="xs">
-          <IconChartBar size="1.75rem" className="jbl-page-icon" />
-          <Title order={2}>{t("SideBar.Insight")}</Title>
-        </Group>
-        <Text c="dimmed" size="sm">
-          {t("Insight.Desc")}
-        </Text>
-        <Box pt="lg">
-          <CoachTip place="insight" />
-        </Box>
+    <>
+      <Text c="dimmed" size="sm">
+        {t("Insight.Desc")}
+      </Text>
+      <Box pt="lg">
+        <CoachTip place="insight" />
+      </Box>
 
-        <Group align="flex-end" data-tour="ins-player">
-          <Select
-            w={300}
-            allowDeselect={false}
-            label={t("Insight.Player")}
-            data={[
-              { value: "", label: t("Insight.AllPlayers") },
-              ...allAccounts.map((a) => ({ value: accountKey(a), label: accountLabel(a) })),
-            ]}
-            value={chosen ? selected : ""}
-            onChange={(value) => setSelected(value ?? "")}
-            disabled={running}
-          />
+      <Group align="flex-end" data-tour="ins-player">
+        <Select
+          w={300}
+          allowDeselect={false}
+          label={t("Insight.Player")}
+          data={[
+            { value: "", label: t("Insight.AllPlayers") },
+            ...allAccounts.map((a) => ({ value: accountKey(a), label: accountLabel(a) })),
+          ]}
+          value={chosen ? selected : ""}
+          onChange={(value) => setSelected(value ?? "")}
+          disabled={running}
+        />
+        <Button
+          variant="default"
+          leftSection={<IconUserPlus size="1rem" />}
+          onClick={() => setAdding(true)}
+          disabled={running}
+        >
+          {t("Insight.AddPlayer")}
+        </Button>
+        {chosen && extraAccounts.some((a) => accountKey(a) === selected) && (
           <Button
-            variant="default"
-            leftSection={<IconUserPlus size="1rem" />}
-            onClick={() => setAdding(true)}
+            variant="subtle"
+            color="gray"
             disabled={running}
-          >
-            {t("Insight.AddPlayer")}
-          </Button>
-          {chosen && extraAccounts.some((a) => accountKey(a) === selected) && (
-            <Button
-              variant="subtle"
-              color="gray"
-              disabled={running}
-              onClick={() => {
-                setExtraAccounts(extraAccounts.filter((a) => accountKey(a) !== selected));
-                setSelected("");
-              }}
-            >
-              {t("Insight.RemovePlayer")}
-            </Button>
-          )}
-        </Group>
-        {adding && (
-          <AddPlayerModal
-            databases={(databases ?? []).flatMap((db) =>
-              db.type === "success" ? [{ file: db.file, title: db.title || db.filename }] : [],
-            )}
-            onClose={() => setAdding(false)}
-            onAdd={(account) => {
-              setExtraAccounts(mergeAccounts(extraAccounts, [account]));
-              setSelected(accountKey(account));
-              setAdding(false);
+            onClick={() => {
+              setExtraAccounts(extraAccounts.filter((a) => accountKey(a) !== selected));
+              setSelected("");
             }}
-          />
+          >
+            {t("Insight.RemovePlayer")}
+          </Button>
         )}
-
-        <Paper withBorder p="md" data-tour="ins-run">
-          {accounts.length === 0 ? (
-            <Alert icon={<IconAlertCircle size="1rem" />} color="yellow">
-              {t("Insight.NoAccounts")}
-            </Alert>
-          ) : localEngines.length === 0 ? (
-            <Alert icon={<IconAlertCircle size="1rem" />} color="yellow">
-              {t("Repertoire.Tactics.NoEngine")}
-            </Alert>
-          ) : (
-            <Stack gap="sm">
-              <Group align="flex-end">
-                <Select
-                  allowDeselect={false}
-                  label={t("Common.Engine")}
-                  data={localEngines.map((e) => ({ value: e.id, label: e.name }))}
-                  value={engine?.id ?? null}
-                  onChange={(value) => value && setSettings({ ...settings, engine: value })}
-                  disabled={running}
-                />
-                <Stack gap={2}>
-                  <Text size="sm" fw={500}>
-                    {t("Repertoire.Tactics.Depth")}
-                  </Text>
-                  <SegmentedControl
-                    data={INSIGHT_DEPTHS.map((d) => d.toString())}
-                    value={settings.depth.toString()}
-                    onChange={(value) => setSettings({ ...settings, depth: Number(value) })}
-                    disabled={running}
-                  />
-                </Stack>
-                <NumberInput
-                  label={t("Insight.MaxGames")}
-                  placeholder={t("Insight.MaxGamesAll")}
-                  min={1}
-                  w={170}
-                  value={settings.maxGames ?? ""}
-                  onChange={(value) =>
-                    setSettings({ ...settings, maxGames: typeof value === "number" ? value : null })
-                  }
-                  disabled={running}
-                />
-                <EnginePowerControl disabled={running} />
-                {running ? (
-                  <Button variant="default" onClick={() => commands.cancelAnalysis(PROGRESS_ID)}>
-                    {t("Insight.Stop")}
-                  </Button>
-                ) : (
-                  <Button
-                    leftSection={<IconPlayerPlay size="1rem" />}
-                    onClick={analyse}
-                    disabled={!engine || (status !== undefined && analysed >= total)}
-                  >
-                    {t("Insight.Start")}
-                  </Button>
-                )}
-              </Group>
-              <Group gap="xs">
-                {status?.map((s) => (
-                  <Badge key={s.file} variant="light" size="lg" tt="none">
-                    {t("Insight.AccountStatus", {
-                      player: s.player,
-                      analysed: s.analysed,
-                      total: s.total,
-                    })}
-                  </Badge>
-                ))}
-              </Group>
-              <AnalysisTime
-                kind="insight"
-                depth={settings.depth}
-                units={thisRun}
-                running={running}
-                elapsed={clock.elapsed}
-                progress={progress}
-              />
-              {running && (
-                <Stack gap={4}>
-                  <Progress value={progress} animated />
-                  <Text size="xs" c="dimmed">
-                    {t("Insight.Running")}
-                  </Text>
-                </Stack>
-              )}
-              {lastRun && (
-                <Alert icon={<IconTargetArrow size="1rem" />} color="green">
-                  {t("Insight.RunResult", {
-                    count: lastRun.analysed,
-                    remaining: lastRun.remaining,
-                    tactics: lastRun.missedTactics,
-                    calculated: lastRun.calculated,
-                  })}
-                  {lastRun.failed > 0 && ` ${t("Insight.RunFailed", { count: lastRun.failed })}`}
-                </Alert>
-              )}
-              {error && (
-                <Alert icon={<IconAlertCircle size="1rem" />} title={t("Common.Error")} color="red">
-                  {error}
-                </Alert>
-              )}
-            </Stack>
+      </Group>
+      {adding && (
+        <AddPlayerModal
+          databases={(databases ?? []).flatMap((db) =>
+            db.type === "success" ? [{ file: db.file, title: db.title || db.filename }] : [],
           )}
-        </Paper>
+          onClose={() => setAdding(false)}
+          onAdd={(account) => {
+            setExtraAccounts(mergeAccounts(extraAccounts, [account]));
+            setSelected(accountKey(account));
+            setAdding(false);
+          }}
+        />
+      )}
 
-        {summary && summary.games > 0 ? (
-          <>
-            {summary.outdated > 0 && (
-              <Alert icon={<IconAlertCircle size="1rem" />} color="blue">
-                {t("Insight.Outdated", { count: summary.outdated })}
+      <Paper withBorder p="md" data-tour="ins-run">
+        {accounts.length === 0 ? (
+          <Alert icon={<IconAlertCircle size="1rem" />} color="yellow">
+            {t("Insight.NoAccounts")}
+          </Alert>
+        ) : localEngines.length === 0 ? (
+          <Alert icon={<IconAlertCircle size="1rem" />} color="yellow">
+            {t("Repertoire.Tactics.NoEngine")}
+          </Alert>
+        ) : (
+          <Stack gap="sm">
+            <Group align="flex-end">
+              <Select
+                allowDeselect={false}
+                label={t("Common.Engine")}
+                data={localEngines.map((e) => ({ value: e.id, label: e.name }))}
+                value={engine?.id ?? null}
+                onChange={(value) => value && setSettings({ ...settings, engine: value })}
+                disabled={running}
+              />
+              <Stack gap={2}>
+                <Text size="sm" fw={500}>
+                  {t("Repertoire.Tactics.Depth")}
+                </Text>
+                <SegmentedControl
+                  data={INSIGHT_DEPTHS.map((d) => d.toString())}
+                  value={settings.depth.toString()}
+                  onChange={(value) => setSettings({ ...settings, depth: Number(value) })}
+                  disabled={running}
+                />
+              </Stack>
+              <NumberInput
+                label={t("Insight.MaxGames")}
+                placeholder={t("Insight.MaxGamesAll")}
+                min={1}
+                w={170}
+                value={settings.maxGames ?? ""}
+                onChange={(value) =>
+                  setSettings({ ...settings, maxGames: typeof value === "number" ? value : null })
+                }
+                disabled={running}
+              />
+              <EnginePowerControl disabled={running} />
+              {running ? (
+                <Button variant="default" onClick={() => commands.cancelAnalysis(PROGRESS_ID)}>
+                  {t("Insight.Stop")}
+                </Button>
+              ) : (
+                <Button
+                  leftSection={<IconPlayerPlay size="1rem" />}
+                  onClick={analyse}
+                  disabled={!engine || (status !== undefined && analysed >= total)}
+                >
+                  {t("Insight.Start")}
+                </Button>
+              )}
+            </Group>
+            <Group gap="xs">
+              {status?.map((s) => (
+                <Badge key={s.file} variant="light" size="lg" tt="none">
+                  {t("Insight.AccountStatus", {
+                    player: s.player,
+                    analysed: s.analysed,
+                    total: s.total,
+                  })}
+                </Badge>
+              ))}
+            </Group>
+            <AnalysisTime
+              kind="insight"
+              depth={settings.depth}
+              units={thisRun}
+              running={running}
+              elapsed={clock.elapsed}
+              progress={progress}
+            />
+            {running && (
+              <Stack gap={4}>
+                <Progress value={progress} animated />
+                <Text size="xs" c="dimmed">
+                  {t("Insight.Running")}
+                </Text>
+              </Stack>
+            )}
+            {lastRun && (
+              <Alert icon={<IconTargetArrow size="1rem" />} color="green">
+                {t("Insight.RunResult", {
+                  count: lastRun.analysed,
+                  remaining: lastRun.remaining,
+                  tactics: lastRun.missedTactics,
+                  calculated: lastRun.calculated,
+                })}
+                {lastRun.failed > 0 && ` ${t("Insight.RunFailed", { count: lastRun.failed })}`}
               </Alert>
             )}
-            <Statistics summary={summary} accounts={allAccounts} />
-          </>
-        ) : (
-          <Text c="dimmed" ta="center" py="xl">
-            {t("Insight.Empty")}
-          </Text>
+            {error && (
+              <Alert icon={<IconAlertCircle size="1rem" />} title={t("Common.Error")} color="red">
+                {error}
+              </Alert>
+            )}
+          </Stack>
         )}
-        <RatingCalibration engine={engine} />
-      </Stack>
-    </ScrollArea>
+      </Paper>
+
+      {summary && summary.games > 0 ? (
+        <>
+          {summary.outdated > 0 && (
+            <Alert icon={<IconAlertCircle size="1rem" />} color="blue">
+              {t("Insight.Outdated", { count: summary.outdated })}
+            </Alert>
+          )}
+          <Statistics summary={summary} accounts={allAccounts} />
+        </>
+      ) : (
+        <Text c="dimmed" ta="center" py="xl">
+          {t("Insight.Empty")}
+        </Text>
+      )}
+      <RatingCalibration engine={engine} />
+    </>
   );
 }
 
