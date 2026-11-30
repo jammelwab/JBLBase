@@ -1,6 +1,27 @@
-import { Alert, Box, Button, Group, Paper, Progress, SimpleGrid, Stack, Text } from "@mantine/core";
-import { IconAlertCircle, IconBulb, IconPlayerPlay } from "@tabler/icons-react";
-import { useAtom, useAtomValue } from "jotai";
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Box,
+  Button,
+  Collapse,
+  Group,
+  Paper,
+  Progress,
+  SimpleGrid,
+  Stack,
+  Text,
+} from "@mantine/core";
+import {
+  IconAlertCircle,
+  IconArrowLeft,
+  IconArrowRight,
+  IconBulb,
+  IconCheck,
+  IconPlayerPlay,
+  IconTarget,
+} from "@tabler/icons-react";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -8,6 +29,7 @@ import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
 import CoachFigure from "@/components/coach/CoachFigure";
 import { checkEngineOptions, findStockfish } from "@/components/coach/coachGame";
+import { coachXpAtom, today } from "@/components/coach/coachState";
 import { enginesAtom } from "@/state/atoms";
 import { enginePowerAtom, engineOptions } from "@/utils/enginePower";
 import { lineText } from "@/utils/gamesTree";
@@ -16,12 +38,21 @@ import { useRivalRepertoire } from "./useRivalRepertoire";
 import {
   findMistakes,
   overlooked,
+  PREP_XP,
+  prepTarget,
   rivalryTips,
   SCAN_DEPTH,
   type ScanMistake,
   scanQueue,
   type Tip,
+  walkthroughSteps,
 } from "./rivalryTips";
+import {
+  rivalryPlayersAtom,
+  rivalryPrepTargetAtom,
+  rivalryPrepXpDayAtom,
+  rivalryTabAtom,
+} from "./rivalryStore";
 import {
   otherRival,
   repertoireGaps,
@@ -101,8 +132,9 @@ function tipText(t: TFunction, tip: Tip, me: string, opp: string): string {
 
 export default function RivalryCoach({ games, me }: { games: RivalGame[]; me: RivalId }) {
   const { t } = useTranslation();
-  const meP = rivalPlayer(me);
-  const opp = rivalPlayer(otherRival(me));
+  const players = useAtomValue(rivalryPlayersAtom);
+  const meP = rivalPlayer(players, me);
+  const opp = rivalPlayer(players, otherRival(me));
   const mine = meP.chesscom.toLowerCase();
   const theirs = opp.chesscom.toLowerCase();
   const white = useRivalRepertoire("white");
@@ -126,28 +158,7 @@ export default function RivalryCoach({ games, me }: { games: RivalGame[]; me: Ri
 
   return (
     <Stack>
-      <Paper withBorder p="md">
-        <Group align="flex-start" wrap="nowrap" gap="md">
-          <Box style={{ flexShrink: 0 }}>
-            <CoachFigure size={90} />
-          </Box>
-          <Stack gap="xs" style={{ flex: 1 }}>
-            <Text fw={700}>{t("Rivalry.Coach.Title", { opp: opp.name })}</Text>
-            {tips.length === 0 ? (
-              <Text size="sm" c="dimmed">
-                {t("Rivalry.Coach.NoTips")}
-              </Text>
-            ) : (
-              tips.map((tip, i) => (
-                <Group key={i} gap={8} wrap="nowrap" align="flex-start">
-                  <IconBulb size="1rem" style={{ flexShrink: 0, marginTop: 3 }} />
-                  <Text size="sm">{tipText(t, tip, meP.name, opp.name)}</Text>
-                </Group>
-              ))
-            )}
-          </Stack>
-        </Group>
-      </Paper>
+      <Walkthrough tips={tips} me={meP.name} opp={opp.name} />
       <MistakeScan games={games} a={mine} b={theirs} scans={scans} setScans={setScans} />
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <OverlookCard
@@ -157,6 +168,146 @@ export default function RivalryCoach({ games, me }: { games: RivalGame[]; me: Ri
         <OverlookCard title={t("Rivalry.Coach.OverlooksMe")} data={myOverlooks} />
       </SimpleGrid>
     </Stack>
+  );
+}
+
+/**
+ * Geführte Vorbereitung: der Coach zeigt einen Tipp nach dem anderen, mit
+ * „Zeig mir das“ auf dem Brett. Am Ende gibt es einmal am Tag XP. Die ganze
+ * Liste bleibt über „Alle Tipps“ erreichbar.
+ */
+function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }) {
+  const { t } = useTranslation();
+  const steps = useMemo(() => walkthroughSteps(tips), [tips]);
+  // -1: Start, steps.length: geschafft
+  const [step, setStep] = useState(-1);
+  const [showAll, setShowAll] = useState(false);
+  const [xp, setXp] = useAtom(coachXpAtom);
+  const [xpDay, setXpDay] = useAtom(rivalryPrepXpDayAtom);
+  const [earned, setEarned] = useState(false);
+  const setTab = useSetAtom(rivalryTabAtom);
+  const setTarget = useSetAtom(rivalryPrepTargetAtom);
+  const current = step >= 0 && step < steps.length ? steps[step] : null;
+  const target = current ? prepTarget(current) : null;
+
+  function finish() {
+    setStep(steps.length);
+    if (xpDay !== today()) {
+      setXp(xp + PREP_XP);
+      setXpDay(today());
+      setEarned(true);
+    } else setEarned(false);
+  }
+
+  let say: string;
+  if (tips.length === 0) say = t("Rivalry.Coach.NoTips");
+  else if (step < 0) say = t("Rivalry.Coach.Walk.Intro", { opp, count: steps.length });
+  else if (current) say = tipText(t, current, me, opp);
+  else
+    say = earned
+      ? t("Rivalry.Coach.Walk.DoneXp", { opp, xp: PREP_XP })
+      : t("Rivalry.Coach.Walk.Done", { opp });
+
+  return (
+    <Paper withBorder p="md">
+      <Group align="flex-start" wrap="nowrap" gap="md">
+        <Box style={{ flexShrink: 0 }}>
+          <CoachFigure size={90} />
+        </Box>
+        <Stack gap="sm" style={{ flex: 1 }}>
+          <Group justify="space-between" wrap="nowrap">
+            <Text fw={700}>
+              {current
+                ? t(`Rivalry.Coach.Step.${current.kind}`, { opp })
+                : t("Rivalry.Coach.Title", { opp })}
+            </Text>
+            {current && (
+              <Badge variant="light" tt="none">
+                {t("Rivalry.Coach.Walk.Step", { step: step + 1, total: steps.length })}
+              </Badge>
+            )}
+          </Group>
+          {current && <Progress value={((step + 1) / steps.length) * 100} size="xs" />}
+          <Text size="sm">{say}</Text>
+          {steps.length > 0 && (
+            <Group gap="xs">
+              {step < 0 && (
+                <Button
+                  size="xs"
+                  leftSection={<IconPlayerPlay size="0.9rem" />}
+                  onClick={() => setStep(0)}
+                >
+                  {t("Rivalry.Coach.Walk.Start")}
+                </Button>
+              )}
+              {current && (
+                <>
+                  <Button
+                    size="xs"
+                    variant="default"
+                    leftSection={<IconArrowLeft size="0.9rem" />}
+                    onClick={() => setStep(step - 1)}
+                    disabled={step === 0}
+                  >
+                    {t("Rivalry.Coach.Walk.Back")}
+                  </Button>
+                  {target && (
+                    <Button
+                      size="xs"
+                      variant="light"
+                      leftSection={<IconTarget size="0.9rem" />}
+                      onClick={() => {
+                        setTarget(target);
+                        setTab("prepare");
+                      }}
+                    >
+                      {t("Rivalry.Coach.Walk.Show")}
+                    </Button>
+                  )}
+                  {step < steps.length - 1 ? (
+                    <Button
+                      size="xs"
+                      rightSection={<IconArrowRight size="0.9rem" />}
+                      onClick={() => setStep(step + 1)}
+                    >
+                      {t("Rivalry.Coach.Walk.Next")}
+                    </Button>
+                  ) : (
+                    <Button size="xs" leftSection={<IconCheck size="0.9rem" />} onClick={finish}>
+                      {t("Rivalry.Coach.Walk.Finish")}
+                    </Button>
+                  )}
+                </>
+              )}
+              {step >= steps.length && (
+                <Button size="xs" variant="default" onClick={() => setStep(0)}>
+                  {t("Rivalry.Coach.Walk.Again")}
+                </Button>
+              )}
+            </Group>
+          )}
+          {tips.length > 0 && (
+            <>
+              <Anchor size="xs" c="dimmed" onClick={() => setShowAll(!showAll)}>
+                {showAll
+                  ? t("Rivalry.Coach.Walk.HideAll")
+                  : t("Rivalry.Coach.Walk.ShowAll", { count: tips.length })}
+              </Anchor>
+              <Collapse expanded={showAll}>
+                <Stack gap={6}>
+                  {tips.map((tip, i) => (
+                    <Group key={i} gap={8} wrap="nowrap" align="flex-start">
+                      <IconBulb size="1rem" style={{ flexShrink: 0, marginTop: 3 }} />
+                      <Text size="sm">{tipText(t, tip, me, opp)}</Text>
+                    </Group>
+                  ))}
+                </Stack>
+              </Collapse>
+            </>
+          )}
+        </Stack>
+      </Group>
+    </Paper>
   );
 }
 

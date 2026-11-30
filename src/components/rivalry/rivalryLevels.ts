@@ -1,12 +1,12 @@
-// Coach-Level von Aaron und Ben für Admins (1.2.47). Die Level stehen im
+// Coach-Level der beiden Spieler der Rivalität für Admins (1.2.47). Die Level stehen im
 // Coach-Stand users/{uid}/coach/state, den ein Admin lesen darf
-// (firestore.rules). Welches Konto Aaron oder Ben ist, erkennt die App am
+// (firestore.rules). Welches Konto zu welchem Spieler gehört, erkennt die App am
 // Chess.com-Namen im Profil, sonst am Namen oder an der E-Mail des Kontos.
 
 import { parseCloudState } from "@/components/coach/coachSync";
 import { levelProgress } from "@/components/coach/coachState";
 import { adminListUsers, cloudFirestoreLive } from "@/utils/cloud/auth";
-import { RIVAL_PLAYERS, type RivalId } from "./rivalryGames";
+import type { RivalId, RivalPair } from "./rivalryGames";
 
 export type RivalLevel = { id: RivalId; uid: string; level: number; xp: number };
 
@@ -17,16 +17,20 @@ export type LevelCandidate = {
     chesscom?: string | null;
 };
 
-/** Ordnet Konten Aaron und Ben zu. Der Chess.com-Name zählt vor dem Namen. */
-export function matchRivalAccounts(cands: LevelCandidate[]): Partial<Record<RivalId, string>> {
+/** Ordnet Konten den beiden Spielern zu. Der Chess.com-Name zählt vor dem Namen. */
+export function matchRivalAccounts(
+    players: RivalPair,
+    cands: LevelCandidate[],
+): Partial<Record<RivalId, string>> {
     const out: Partial<Record<RivalId, string>> = {};
-    for (const p of RIVAL_PLAYERS) {
+    for (const p of players) {
+        const key = p.name.toLowerCase();
         const handle = p.chesscom.toLowerCase();
         const byChesscom = cands.find((c) => (c.chesscom ?? "").trim().toLowerCase() === handle);
         const byName = cands.find((c) => {
             const name = (c.name ?? "").toLowerCase();
             const mail = (c.email ?? "").toLowerCase().split("@")[0];
-            return name.includes(p.id) || mail.includes(p.id);
+            return name.includes(key) || mail.includes(key);
         });
         const uid = byChesscom?.uid ?? byName?.uid;
         if (uid && !Object.values(out).includes(uid)) out[p.id] = uid;
@@ -42,7 +46,7 @@ export function coachXpOf(data: unknown): number | null {
 }
 
 /** Nur für Admins: liest Konten, Profile und Coach-Stände. */
-export async function fetchRivalLevels(): Promise<RivalLevel[]> {
+export async function fetchRivalLevels(players: RivalPair): Promise<RivalLevel[]> {
     const [users, { db, firestore: fs }] = await Promise.all([
         adminListUsers(),
         cloudFirestoreLive(),
@@ -59,9 +63,9 @@ export async function fetchRivalLevels(): Promise<RivalLevel[]> {
             };
         }),
     );
-    const match = matchRivalAccounts(cands);
+    const match = matchRivalAccounts(players, cands);
     const out: RivalLevel[] = [];
-    for (const p of RIVAL_PLAYERS) {
+    for (const p of players) {
         const uid = match[p.id];
         if (!uid) continue;
         const snap = await fs.getDoc(fs.doc(db, "users", uid, "coach", "state"));

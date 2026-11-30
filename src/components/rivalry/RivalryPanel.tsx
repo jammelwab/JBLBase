@@ -52,7 +52,8 @@ import {
   type RivalGame,
   type RivalId,
   rivalPlayer,
-  RIVAL_PLAYERS,
+  type RivalPair,
+  rivalIdByName,
   scoreOf,
   treeMovesAt,
 } from "./rivalryGames";
@@ -61,25 +62,34 @@ import {
   RIVALRY_REFRESH_MS,
   refreshRivalry,
   rivalryGamesAtom,
+  rivalryPrepTargetAtom,
   rivalryStatusAtom,
+  rivalryPlayersAtom,
+  rivalryTabAtom,
 } from "./rivalryStore";
+import PlayersButton from "./RivalryPlayers";
 
-// Aus wessen Sicht die Seite schaut (Aaron oder Ben); leer: aus dem Coach-Profil
-const rivalryMeAtom = atomWithStorage<RivalId | "">("jbl-rivalry-me", "");
-const rivalryTabAtom = atomWithStorage<string>("jbl-rivalry-tab", "overview");
+// Aus wessen Sicht die Seite schaut (Platz a oder b); leer: aus dem
+// Coach-Profil. Bis 1.2.47 stand hier "aaron" oder "ben".
+const rivalryMeAtom = atomWithStorage<string>("jbl-rivalry-me", "");
 
 /** Wer bin ich? Aus der Wahl auf der Seite, sonst aus dem Namen im Coach-Profil. */
 export function useRivalMe(): [RivalId, (id: RivalId) => void] {
   const [stored, setStored] = useAtom(rivalryMeAtom);
   const profile = useAtomValue(coachProfileAtom);
-  if (stored) return [stored, setStored];
-  const hint = [profile.name ?? "", ...profile.eggs].join(" ").toLowerCase();
-  return [hint.includes("ben") && !hint.includes("aaron") ? "ben" : "aaron", setStored];
+  const players = useAtomValue(rivalryPlayersAtom);
+  const legacy: Record<string, RivalId> = { a: "a", b: "b", aaron: "a", ben: "b" };
+  if (legacy[stored]) return [legacy[stored], setStored];
+  const id =
+    rivalIdByName(players, profile.name) ??
+    profile.eggs.map((e) => rivalIdByName(players, e)).find((x) => x) ??
+    "a";
+  return [id, setStored];
 }
 
 // Chess.com-Name (klein) -> Anzeigename
-export function displayName(user: string): string {
-  return RIVAL_PLAYERS.find((p) => p.chesscom.toLowerCase() === user)?.name ?? user;
+export function displayName(players: RivalPair, user: string): string {
+  return players.find((p) => p.chesscom.toLowerCase() === user)?.name ?? user;
 }
 
 function useRivalryGames() {
@@ -98,12 +108,14 @@ export function useOpenRivalGame() {
   const setTabs = useSetAtom(tabsAtom);
   const setActiveTab = useSetAtom(activeTabAtom);
   const navigate = useNavigate();
+  const players = useAtomValue(rivalryPlayersAtom);
+  const name = (user: string) => displayName(players, user);
   return async (game: RivalGame) => {
     await createTab({
-      tab: { name: `${displayName(game.white)} - ${displayName(game.black)}`, type: "analysis" },
+      tab: { name: `${name(game.white)} - ${name(game.black)}`, type: "analysis" },
       setTabs,
       setActiveTab,
-      pgn: gamePgn(game, displayName),
+      pgn: gamePgn(game, name),
     });
     void navigate({ to: "/" });
   };
@@ -117,34 +129,36 @@ function formatDate(seconds: number, lang: string) {
   });
 }
 
-/** Die Rivalität Aaron gegen Ben, als eigener Bereich unter Insights. */
+/** Die Rivalität (Standard Aaron gegen Ben), als eigener Bereich unter Insights. */
 export default function RivalryPanel() {
   const { t } = useTranslation();
   const { games, status } = useRivalryGames();
   const [me, setMe] = useRivalMe();
   const [tab, setTab] = useAtom(rivalryTabAtom);
-  const meP = rivalPlayer(me);
-  const opp = rivalPlayer(otherRival(me));
+  const players = useAtomValue(rivalryPlayersAtom);
+  const meP = rivalPlayer(players, me);
+  const opp = rivalPlayer(players, otherRival(me));
 
   return (
     <Stack>
       <Group justify="space-between" align="flex-end">
         <Group gap="xs">
           <IconSwords size="1.6rem" className="jbl-page-icon" />
-          <Title order={3}>{t("Rivalry.Title")}</Title>
+          <Title order={3}>{t("Rivalry.Title", { a: players[0].name, b: players[1].name })}</Title>
         </Group>
         <Group align="flex-end">
           <Select
             w={200}
             allowDeselect={false}
             label={t("Rivalry.Me")}
-            data={RIVAL_PLAYERS.map((p) => ({
+            data={players.map((p) => ({
               value: p.id,
               label: `${p.name} (${p.chesscom})`,
             }))}
             value={me}
             onChange={(v) => v && setMe(v as RivalId)}
           />
+          <PlayersButton />
           <UpdateStatus />
         </Group>
       </Group>
@@ -235,8 +249,9 @@ function ResultChip({ game, me }: { game: RivalGame; me: string }) {
 function Overview({ games, me }: { games: RivalGame[]; me: RivalId }) {
   const { t, i18n } = useTranslation();
   const num = (n: number) => n.toLocaleString(i18n.language);
-  const meP = rivalPlayer(me);
-  const opp = rivalPlayer(otherRival(me));
+  const players = useAtomValue(rivalryPlayersAtom);
+  const meP = rivalPlayer(players, me);
+  const opp = rivalPlayer(players, otherRival(me));
   const mine = meP.chesscom.toLowerCase();
   const theirs = opp.chesscom.toLowerCase();
   const record = useMemo(() => headToHead(games, mine, theirs), [games, mine, theirs]);
@@ -304,11 +319,12 @@ function Stat({ label, value }: { label: string; value: number }) {
 
 // ---------- Gemeinsamer Baum ----------
 
-type TreeFilter = "all" | "aaronWhite" | "benWhite";
+type TreeFilter = "all" | "aWhite" | "bWhite";
 
 function HeadToHeadTree({ games }: { games: RivalGame[] }) {
   const { t, i18n } = useTranslation();
-  const [aaron, ben] = RIVAL_PLAYERS.map((p) => p.chesscom.toLowerCase());
+  const players = useAtomValue(rivalryPlayersAtom);
+  const [pa, pb] = players.map((p) => p.chesscom.toLowerCase());
   const [filter, setFilter] = useState<TreeFilter>("all");
   const [line, setLine] = useState<string[]>([]);
   const openGame = useOpenRivalGame();
@@ -316,12 +332,12 @@ function HeadToHeadTree({ games }: { games: RivalGame[] }) {
     () =>
       games.filter(
         (g) =>
-          isHeadToHead(g, aaron, ben) &&
-          (filter === "all" || (filter === "aaronWhite" ? g.white === aaron : g.white === ben)),
+          isHeadToHead(g, pa, pb) &&
+          (filter === "all" || (filter === "aWhite" ? g.white === pa : g.white === pb)),
       ),
-    [games, aaron, ben, filter],
+    [games, pa, pb, filter],
   );
-  const tree = useMemo(() => buildRivalTree(h2h, aaron, ben), [h2h, aaron, ben]);
+  const tree = useMemo(() => buildRivalTree(h2h, pa, pb), [h2h, pa, pb]);
   const { fen } = useMemo(() => playLine(START_FEN, line), [line]);
   const moves = useMemo(
     () =>
@@ -332,10 +348,12 @@ function HeadToHeadTree({ games }: { games: RivalGame[] }) {
   );
   const turn = fen.split(" ")[1] === "b" ? "black" : "white";
   const arrows: BoardArrow[] = moves.flatMap((m) =>
-    RIVAL_PLAYERS.filter((p) => h2hCount(m, p.chesscom) > 0).map((p) => ({
-      san: m.san,
-      brush: p.id,
-    })),
+    players
+      .filter((p) => h2hCount(m, p.chesscom) > 0)
+      .map((p) => ({
+        san: m.san,
+        brush: p.id,
+      })),
   );
   // Die Partien, die durch diese Stellung gingen
   const atPosition = useMemo(() => {
@@ -351,12 +369,12 @@ function HeadToHeadTree({ games }: { games: RivalGame[] }) {
           onChange={(v) => setFilter(v as TreeFilter)}
           data={[
             { value: "all", label: t("Rivalry.Tree.All", { count: h2h.length }) },
-            { value: "aaronWhite", label: t("Rivalry.Tree.WhiteIs", { name: "Aaron" }) },
-            { value: "benWhite", label: t("Rivalry.Tree.WhiteIs", { name: "Ben" }) },
+            { value: "aWhite", label: t("Rivalry.Tree.WhiteIs", { name: players[0].name }) },
+            { value: "bWhite", label: t("Rivalry.Tree.WhiteIs", { name: players[1].name }) },
           ]}
         />
         <Group gap="md">
-          {RIVAL_PLAYERS.map((p) => (
+          {players.map((p) => (
             <Group key={p.id} gap={6}>
               <ArrowIcon color={ARROW_COLORS[p.id]} />
               <Text size="xs">{t("Rivalry.Tree.PlayedBy", { name: p.name })}</Text>
@@ -399,21 +417,23 @@ function HeadToHeadTree({ games }: { games: RivalGame[] }) {
                         <Table.Td>{total}</Table.Td>
                         <Table.Td>
                           <Group gap={4}>
-                            {RIVAL_PLAYERS.filter((p) => h2hCount(m, p.chesscom) > 0).map((p) => (
-                              <Badge
-                                key={p.id}
-                                size="sm"
-                                variant="light"
-                                color={p.id === "aaron" ? "blue" : "orange"}
-                                tt="none"
-                              >
-                                {t("Rivalry.Tree.Times", {
-                                  name: p.name,
-                                  color: t(`Rivalry.Color.${turn}`),
-                                  count: h2hCount(m, p.chesscom),
-                                })}
-                              </Badge>
-                            ))}
+                            {players
+                              .filter((p) => h2hCount(m, p.chesscom) > 0)
+                              .map((p) => (
+                                <Badge
+                                  key={p.id}
+                                  size="sm"
+                                  variant="light"
+                                  color={p.id === "a" ? "blue" : "orange"}
+                                  tt="none"
+                                >
+                                  {t("Rivalry.Tree.Times", {
+                                    name: p.name,
+                                    color: t(`Rivalry.Color.${turn}`),
+                                    count: h2hCount(m, p.chesscom),
+                                  })}
+                                </Badge>
+                              ))}
                           </Group>
                         </Table.Td>
                         <Table.Td>{Math.round((points / total) * 100)} %</Table.Td>
@@ -460,13 +480,14 @@ export function GameRow({
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
+  const players = useAtomValue(rivalryPlayersAtom);
   return (
     <Group gap="xs" wrap="nowrap" justify="space-between">
       <Text size="sm" style={{ whiteSpace: "nowrap" }}>
         <Text span c="dimmed" size="xs" mr={6}>
           {formatDate(game.end, lang)}
         </Text>
-        {displayName(game.white)} – {displayName(game.black)}{" "}
+        {displayName(players, game.white)} – {displayName(players, game.black)}{" "}
         <Text span fw={600}>
           {game.result.replace("1/2-1/2", "½-½")}
         </Text>
@@ -503,12 +524,18 @@ export function GameRow({
 
 function Prepare({ games, me }: { games: RivalGame[]; me: RivalId }) {
   const { t } = useTranslation();
-  const meP = rivalPlayer(me);
-  const opp = rivalPlayer(otherRival(me));
+  const players = useAtomValue(rivalryPlayersAtom);
+  const meP = rivalPlayer(players, me);
+  const opp = rivalPlayer(players, otherRival(me));
   const mine = meP.chesscom.toLowerCase();
   const theirs = opp.chesscom.toLowerCase();
-  const [color, setColor] = useState<"white" | "black">("white");
-  const [line, setLine] = useState<string[]>([]);
+  // „Zeig mir das“ aus der geführten Vorbereitung: einmal übernehmen
+  const [target, setTarget] = useAtom(rivalryPrepTargetAtom);
+  const [color, setColor] = useState<"white" | "black">(target?.color ?? "white");
+  const [line, setLine] = useState<string[]>(target?.line ?? []);
+  useEffect(() => {
+    if (target) setTarget(null);
+  }, [target, setTarget]);
   const repertoire = useRivalRepertoire(color);
   const tree = useMemo(() => buildRivalTree(games, mine, theirs), [games, mine, theirs]);
   const { fen } = useMemo(() => playLine(START_FEN, line), [line]);

@@ -17,18 +17,13 @@ import { cloudFirestoreLive } from "@/utils/cloud/auth";
 import { listenDuels } from "@/utils/cloud/duelCloud";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import { createTab } from "@/utils/tabs";
-import { type RivalId, rivalPlayer, RIVAL_PLAYERS } from "./rivalryGames";
+import { rivalIdByName, rivalPlayer } from "./rivalryGames";
+import { rivalryPlayersAtom } from "./rivalryStore";
 import { fetchRivalLevels, type RivalLevel } from "./rivalryLevels";
-
-// Name im Duell -> Aaron oder Ben
-function rivalIdOf(name: string | undefined): RivalId | null {
-  const n = (name ?? "").toLowerCase();
-  return RIVAL_PLAYERS.find((p) => n.includes(p.id))?.id ?? null;
-}
 
 /**
  * Coach-Level (vorerst nur für Admins) und die Partien der beiden in der App
- * (Duelle). Aaron und Ben sehen ihre Duelle über das Rivalen-Profil, ein Admin
+ * (Duelle). Die Spieler sehen ihre Duelle über das Rivalen-Profil, ein Admin
  * sieht Level und Duelle beider.
  */
 function useLevels(): {
@@ -39,10 +34,11 @@ function useLevels(): {
 } {
   const account = useAtomValue(cloudAccountAtom);
   const hasRival = useAtomValue(hasRivalAtom);
+  const players = useAtomValue(rivalryPlayersAtom);
   const isAdmin = account?.role === "admin";
   const { data, error } = useSWR(
-    isAdmin ? ["rivalry-levels", account?.uid] : null,
-    fetchRivalLevels,
+    isAdmin ? ["rivalry-levels", account?.uid, players[0].chesscom, players[1].chesscom] : null,
+    () => fetchRivalLevels(players),
     { revalidateOnFocus: false },
   );
   if (!account) return { isAdmin, levels: [], duelUid: null, reason: "signedOut" };
@@ -62,6 +58,7 @@ function useLevels(): {
 export default function RivalryDuels() {
   const { t, i18n } = useTranslation();
   const { isAdmin, levels, duelUid, reason } = useLevels();
+  const players = useAtomValue(rivalryPlayersAtom);
   const [duels, setDuels] = useState<Duel[]>([]);
   const setTabs = useSetAtom(tabsAtom);
   const setActiveTab = useSetAtom(activeTabAtom);
@@ -81,10 +78,10 @@ export default function RivalryDuels() {
     };
   }, [duelUid]);
 
-  // uid -> Aaron/Ben, aus den Leveln oder den Namen im Duell
+  // uid -> Spieler, aus den Leveln oder den Namen im Duell
   const nameOf = (duel: Duel, uid: string) => {
-    const id = levels.find((l) => l.uid === uid)?.id ?? rivalIdOf(duel.names[uid]);
-    return id ? rivalPlayer(id).name : (duel.names[uid] ?? "?");
+    const id = levels.find((l) => l.uid === uid)?.id ?? rivalIdByName(players, duel.names[uid]);
+    return id ? rivalPlayer(players, id).name : (duel.names[uid] ?? "?");
   };
   const finished = duels.filter((d) => d.result !== "*");
   const score = useMemo(() => {
@@ -131,7 +128,7 @@ export default function RivalryDuels() {
                     <div key={l.id}>
                       <Group justify="space-between">
                         <Text size="sm" fw={600}>
-                          {rivalPlayer(l.id).name}
+                          {rivalPlayer(players, l.id).name}
                         </Text>
                         <Text size="sm">
                           {t("Rivalry.Levels.Level", { level: l.level, xp: l.xp })}
@@ -139,7 +136,7 @@ export default function RivalryDuels() {
                       </Group>
                       <Progress
                         value={p.needed ? (p.intoLevel / p.needed) * 100 : 0}
-                        color={l.id === "aaron" ? "blue" : "orange"}
+                        color={l.id === "a" ? "blue" : "orange"}
                         size="sm"
                         radius="xl"
                       />

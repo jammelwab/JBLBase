@@ -15,16 +15,16 @@ export const ARROW_COLORS = {
   repertoire: "#15781b",
   deviation: "#e03131",
   others: "#9c36b5",
-  aaron: "#1c7ed6",
-  ben: "#f76707",
+  a: "#1c7ed6",
+  b: "#f76707",
 } as const;
 
 const BRUSHES = {
   repertoire: { key: "rv", color: ARROW_COLORS.repertoire, opacity: 0.9, lineWidth: 12 },
   deviation: { key: "rd", color: ARROW_COLORS.deviation, opacity: 0.9, lineWidth: 12 },
   others: { key: "ro", color: ARROW_COLORS.others, opacity: 0.85, lineWidth: 5 },
-  aaron: { key: "ra", color: ARROW_COLORS.aaron, opacity: 0.8, lineWidth: 10 },
-  ben: { key: "rb", color: ARROW_COLORS.ben, opacity: 0.8, lineWidth: 10 },
+  a: { key: "ra", color: ARROW_COLORS.a, opacity: 0.8, lineWidth: 10 },
+  b: { key: "rb", color: ARROW_COLORS.b, opacity: 0.8, lineWidth: 10 },
 } as unknown as DrawBrushes;
 
 export type BoardArrow = { san: string; brush: keyof typeof ARROW_COLORS; width?: number };
