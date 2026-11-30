@@ -637,6 +637,9 @@ describe("JBL Coach: Boss und Duell (1.2.7)", () => {
     await assertSucceeds(setDoc(doc(user("alice"), "coachRivals/alice"), level));
     await assertSucceeds(getDoc(doc(user("bob"), "coachRivals/alice")));
     await assertFails(getDoc(doc(user("carla"), "coachRivals/alice")));
+    // Rivalität unter Insights (1.2.45): Admins sehen beide Level
+    await assertSucceeds(getDocs(collection(admin(), "coachRivals")));
+    await assertFails(getDocs(collection(user("carla"), "coachRivals")));
     await assertFails(setDoc(doc(user("bob"), "coachRivals/alice"), level));
     await assertFails(setDoc(doc(user("alice"), "coachRivals/alice"), { ...level, level: "7" }));
   });
@@ -653,6 +656,10 @@ describe("JBL Coach: Boss und Duell (1.2.7)", () => {
     await assertFails(setDoc(doc(user("alice"), "duels/d3"), duel({ moves: ["e2e4"] })));
     await assertSucceeds(getDoc(doc(user("bob"), "duels/d1")));
     await assertFails(getDoc(doc(user("carla"), "duels/d1")));
+    await assertSucceeds(
+      getDocs(query(collection(admin(), "duels"), where("players", "array-contains", "alice"))),
+    );
+    await assertFails(setDoc(doc(admin(), "duels/d9"), duel()));
     const bobs = await assertSucceeds(
       getDocs(query(collection(user("bob"), "duels"), where("players", "array-contains", "bob"))),
     );

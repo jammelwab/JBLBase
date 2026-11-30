@@ -297,7 +297,7 @@ service cloud.firestore {
     // Level und XP für den Rivalen. Lesen darf nur, wer diesen Spieler im
     // eigenen Coach-Profil als Rivalen hat.
     match /coachRivals/{uid} {
-      allow read: if isOwner(uid) || (signedIn() && rivalOf(request.auth.uid) == uid);
+      allow read: if isOwner(uid) || isAdmin() || (signedIn() && rivalOf(request.auth.uid) == uid);
       allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['level', 'xp', 'name', 'updatedAt'])
         && request.resource.data.level is int
@@ -311,7 +311,7 @@ service cloud.firestore {
     // Duell-Partien zwischen zwei Rivalen. Nur die beiden lesen und
     // schreiben; ein Zug pro Schreiben, fertige Partien bleiben fertig.
     match /duels/{id} {
-      allow read: if signedIn() && request.auth.uid in resource.data.players;
+      allow read: if isAdmin() || (signedIn() && request.auth.uid in resource.data.players);
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(
           ['players', 'white', 'black', 'names', 'moves', 'result', 'reason', 'createdAt', 'updatedAt'])

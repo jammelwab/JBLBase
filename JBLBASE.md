@@ -1166,3 +1166,51 @@ JBLBASE_TEST_ENGINE=/pfad/zu/stockfish cargo test -- --ignored insight
 ```
 
 1.2.37: Die selbst erzeugten „JBL Starter-Puzzles“ sind weg (`install_starter_puzzles` und `starter_puzzles.csv` gelöscht, eine vorhandene Datei löscht `ensurePuzzleDatabase`). Stattdessen gibt es die „Puzzle-Auswahl“: `puzzles/puzzle-auswahl.csv.zst` im Repository, rund 32 000 Lichess-Puzzles (CC0) mit Beliebtheit ≥ 90, ≥ 300 Mal gespielt, Wertungsabweichung ≤ 85, pro 100er-Wertungsstufe bis zu 1200 Mehrzüger und 400 Ein-Züger. Der Befehl `import_puzzle_selection` lädt sie von raw.githubusercontent.com und baut `Puzzle-Auswahl.duckdb`; ohne Puzzle-Datenbank und bei der ersten Einführung passiert das von selbst, in „Puzzle-Datenbank hinzufügen“ gibt es sie als eigene Karte. Die ganze Lichess-Datenbank bleibt dort wählbar. `get_puzzles` holt pro Stapel 15 von 20 Puzzles mit mindestens zwei eigenen Zügen. Blind-Puzzles: Nach jeder Gegnerantwort, nach der noch ein eigener Zug kommt, geht es zurück in die Vorschau, die Stellung ist wieder für die eingestellten Sekunden zu sehen. Das Puzzle-Brett bleibt von Puzzle zu Puzzle gemountet (kein `key` mehr), sonst blinkte es beim Wechsel dunkel.
+
+## Aaron gegen Ben (ab 1.2.45)
+
+Unter **Insights** gibt es oben rechts den Schalter „Meine Analyse / Aaron gegen
+Ben“. Sichtbar ist er für Admins und für Konten mit dem Einzelrecht
+`rivalry` („Aaron gegen Ben“), das im Admin-Fenster pro Konto gesetzt wird.
+Die Function `adminSetPermissions` kennt das Recht erst nach
+`firebase deploy --only functions`, die neuen Leserechte für Admins (Level und
+Duelle beider) erst nach `firebase deploy --only firestore:rules`.
+
+- **Konten:** `RIVAL_PLAYERS` in `src/components/rivalry/rivalryGames.ts`:
+  Aaron = Ragingforlife, Ben = mistersina. „Ich bin“ oben auf der Seite legt
+  fest, aus wessen Sicht geschaut wird (ohne Wahl aus dem Namen im
+  Coach-Profil).
+- **Partien:** `rivalryStore.ts` holt die Monatsarchive beider Konten direkt
+  von der Chess.com-API und speichert sie knapp (Namen, Ergebnis, Ende,
+  Tempo, Züge als SAN) in `rivalry_games.json` im App-Datenordner. Ein Monat,
+  der beim Holen schon vorbei war, wird nie wieder geladen; der laufende Monat
+  kommt beim Öffnen der Seite und dann alle 5 Minuten neu. Partien, die in
+  beiden Archiven stehen, gibt es einmal (Kennung ist der Link).
+- **Gemeinsamer Baum:** nur die Partien der beiden gegeneinander, wahlweise
+  alle, nur mit Aaron als Weiß oder nur mit Ben als Weiß. Jeder Zug zeigt, wer
+  ihn wie oft mit welcher Farbe gespielt hat und wie viele Punkte er brachte;
+  darunter die Partien durch die Stellung (im Brett öffnen oder auf
+  Chess.com). Stellungen ohne Zugzähler, Zugumstellungen landen zusammen.
+  Der Baum geht 30 Halbzüge tief.
+- **Auf Spieler vorbereiten:** Farbe wählen, dann zeigt das Brett die Züge
+  des eigenen Hauptrepertoires dieser Farbe (grün, wie beim Coach:
+  `pickRepertoire`), wenn der Gegner am Zug ist zusätzlich rot, was er in
+  direkten Partien hier gespielt hat und im Repertoire fehlt, und lila (schmal,
+  obendrauf) seine drei häufigsten Züge gegen andere. „Wo Ben dein Repertoire
+  verlassen hat“ listet diese Stellen (`repertoireGaps`).
+- **Überblick:** Bilanz auf Chess.com, nach Farbe, die letzten zehn
+  Ergebnisse, Coach-Level beider und die Duelle in der App. Aaron und Ben
+  sehen das über ihr Rivalen-Profil, ein Admin liest `coachRivals` und die
+  Duelle direkt (Regeln: `isAdmin()` darf lesen, nie schreiben).
+- **Coach:** Tipps aus den Partien (`rivalryTips.ts`): Bilanz und Serie,
+  Lieblingseröffnung des Gegners mit jeder Farbe, Lücken im eigenen
+  Repertoire, Eröffnungen, in denen man gegen ihn schlecht punktet,
+  Eröffnungen, in denen er gegen alle schlecht punktet, und ob er oft auf Zeit
+  verliert oder mattgesetzt wird. Der **Fehler-Check** lässt Stockfish
+  (Tiefe 12, über den Positionsspeicher) alle direkten Partien und je die 25
+  neuesten Partien gegen andere durchgehen, 20 pro Klick, höchstens 100
+  Halbzüge pro Partie. Ein Zug, der mindestens 15 Prozentpunkte
+  Gewinnchance kostet (und nicht schon aus verlorener Stellung kam), zählt als
+  grober Fehler; das Motiv der besten Antwort (`detectMotifs`: Matt, Gabel,
+  Fesselung, Spieß, ungedeckte Figur) ist das, was übersehen wurde. Die
+  Ergebnisse bleiben auf dem Gerät (`jbl-rivalry-scans`).

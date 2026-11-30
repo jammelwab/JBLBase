@@ -929,6 +929,8 @@
     "Insight.Score": "",
     "Insight.Start": "",
     "Insight.Stop": "",
+    "Insight.View.Analysis": "",
+    "Insight.View.Rivalry": "",
     "Insight.Worst": "",
     "Language.Prompt.Hint": "Її можна змінити будь-коли: Налаштування → Вигляд → Мова.",
     "Language.Prompt.System": "мова системи",

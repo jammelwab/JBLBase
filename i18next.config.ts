@@ -38,6 +38,8 @@ export default defineConfig({
             "Insight.Color.*",
             "Insight.Speed.*",
             "Insight.Result.*",
+            // Rivalität Aaron gegen Ben (1.2.45): Tipps, Motive, Stufen nach id
+            "Rivalry.*",
             "EnginePower.*",
             "Tactics.Strictness.*",
             "GameTactics.Periods.*",
