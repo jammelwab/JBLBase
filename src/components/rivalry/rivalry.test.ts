@@ -4,9 +4,12 @@ import { makeFen } from "chessops/fen";
 import { parseSan } from "chessops/san";
 import { indexRepertoire } from "@/utils/repertoireTree";
 import { lineTree } from "@/utils/gamesTree";
-import { headToHead, rivalryTips } from "./rivalryTips";
+import { headToHead, prepTarget, rivalryTips, type Tip, walkthroughSteps } from "./rivalryTips";
 import {
     buildRivalTree,
+    DEFAULT_PAIR,
+    parsePair,
+    rivalIdByName,
     h2hCount,
     isHeadToHead,
     mergeGames,
@@ -213,18 +216,73 @@ describe("Coach-Level für Admins", () => {
     it("erkennt Aaron und Ben am Chess.com-Namen vor dem Namen", async () => {
         const { matchRivalAccounts } = await import("./rivalryLevels");
         expect(
-            matchRivalAccounts([
+            matchRivalAccounts(DEFAULT_PAIR, [
                 { uid: "u1", name: "Aaron Test", email: null },
                 { uid: "u2", name: "A", email: "x@y.de", chesscom: "RagingForLife" },
                 { uid: "u3", name: null, email: "ben.m@mail.de" },
             ]),
-        ).toEqual({ aaron: "u2", ben: "u3" });
-        expect(matchRivalAccounts([{ uid: "u1", name: "Jannick", email: "j@x.de" }])).toEqual({});
+        ).toEqual({ a: "u2", b: "u3" });
+        expect(
+            matchRivalAccounts(DEFAULT_PAIR, [{ uid: "u1", name: "Jannick", email: "j@x.de" }]),
+        ).toEqual({});
     });
 
     it("summiert die XP aller Rechner", async () => {
         const { coachXpOf } = await import("./rivalryLevels");
         expect(coachXpOf({ xpByDevice: { a: 120, b: 30, c: "x" } })).toBe(150);
         expect(coachXpOf(null)).toBeNull();
+    });
+});
+
+describe("Spieler der Rivalität", () => {
+    it("liest gespeicherte Spieler und fällt sonst auf Aaron gegen Ben zurück", () => {
+        expect(parsePair(null)).toBe(DEFAULT_PAIR);
+        expect(parsePair([{ name: "X", chesscom: "a b" }, { chesscom: "yyy" }])).toBe(DEFAULT_PAIR);
+        expect(parsePair([{ chesscom: "Same" }, { chesscom: "same" }])).toBe(DEFAULT_PAIR);
+        expect(parsePair([{ name: " Lea ", chesscom: "lea_99" }, { chesscom: "Tom-1" }])).toEqual([
+            { id: "a", name: "Lea", chesscom: "lea_99" },
+            { id: "b", name: "Tom-1", chesscom: "Tom-1" },
+        ]);
+    });
+
+    it("erkennt Spieler am Namen", () => {
+        expect(rivalIdByName(DEFAULT_PAIR, "Ben M.")).toBe("b");
+        expect(rivalIdByName(DEFAULT_PAIR, "ragingforlife")).toBe("a");
+        expect(rivalIdByName(DEFAULT_PAIR, "Jannick")).toBeNull();
+        expect(rivalIdByName(DEFAULT_PAIR, undefined)).toBeNull();
+    });
+});
+
+describe("Geführte Vorbereitung", () => {
+    const tips: Tip[] = [
+        { kind: "overlooks", who: "me", motif: "fork", count: 3, games: 2 },
+        { kind: "gap", line: ["e4"], san: "c5", count: 4 },
+        { kind: "gap", line: ["e4", "e5"], san: "Nf3", count: 3 },
+        { kind: "gap", line: ["d4"], san: "d5", count: 2 },
+        { kind: "record", wins: 1, draws: 0, losses: 1, streak: 1 },
+        { kind: "overlooks", who: "opponent", motif: "pin", count: 2, games: 2 },
+    ];
+
+    it("ordnet die Schritte und zeigt nur zwei Lücken", () => {
+        const steps = walkthroughSteps(tips);
+        expect(steps.map((t) => t.kind)).toEqual([
+            "record",
+            "gap",
+            "gap",
+            "overlooks",
+            "overlooks",
+        ]);
+        expect(steps[3]).toMatchObject({ who: "opponent" });
+    });
+
+    it("springt mit der richtigen Farbe zur Stellung", () => {
+        // 1.e4 c5: der Gegner hatte Schwarz, ich Weiß
+        expect(prepTarget(tips[1])).toEqual({ color: "white", line: ["e4", "c5"] });
+        // 1.e4 e5 2.Nf3: der Gegner hatte Weiß
+        expect(prepTarget(tips[2])).toEqual({ color: "black", line: ["e4", "e5", "Nf3"] });
+        expect(
+            prepTarget({ kind: "favorite", color: "white", line: ["d4"], count: 3, total: 5 }),
+        ).toEqual({ color: "black", line: ["d4"] });
+        expect(prepTarget(tips[4])).toBeNull();
     });
 });

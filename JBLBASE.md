@@ -1167,13 +1167,27 @@ JBLBASE_TEST_ENGINE=/pfad/zu/stockfish cargo test -- --ignored insight
 
 1.2.37: Die selbst erzeugten „JBL Starter-Puzzles“ sind weg (`install_starter_puzzles` und `starter_puzzles.csv` gelöscht, eine vorhandene Datei löscht `ensurePuzzleDatabase`). Stattdessen gibt es die „Puzzle-Auswahl“: `puzzles/puzzle-auswahl.csv.zst` im Repository, rund 32 000 Lichess-Puzzles (CC0) mit Beliebtheit ≥ 90, ≥ 300 Mal gespielt, Wertungsabweichung ≤ 85, pro 100er-Wertungsstufe bis zu 1200 Mehrzüger und 400 Ein-Züger. Der Befehl `import_puzzle_selection` lädt sie von raw.githubusercontent.com und baut `Puzzle-Auswahl.duckdb`; ohne Puzzle-Datenbank und bei der ersten Einführung passiert das von selbst, in „Puzzle-Datenbank hinzufügen“ gibt es sie als eigene Karte. Die ganze Lichess-Datenbank bleibt dort wählbar. `get_puzzles` holt pro Stapel 15 von 20 Puzzles mit mindestens zwei eigenen Zügen. Blind-Puzzles: Nach jeder Gegnerantwort, nach der noch ein eigener Zug kommt, geht es zurück in die Vorschau, die Stellung ist wieder für die eingestellten Sekunden zu sehen. Das Puzzle-Brett bleibt von Puzzle zu Puzzle gemountet (kein `key` mehr), sonst blinkte es beim Wechsel dunkel.
 
-## Aaron gegen Ben (ab 1.2.45)
+## Rivalität (ab 1.2.45, bis 1.2.47 „Aaron gegen Ben“)
 
 In der Seitenleiste steht direkt unter **Insights** das Schwerter-Symbol
-„Aaron gegen Ben“ (Seite `/rivalry`, seit 1.2.46; in 1.2.45 war es ein
-Schalter in Insights). Sichtbar ist es für Admins und für Konten mit dem
-Einzelrecht `rivalry` („Aaron gegen Ben“), das im Admin-Fenster pro Konto
-gesetzt wird.
+„Rivalität“ (Seite `/rivalry`, seit 1.2.46; in 1.2.45 war es ein Schalter in
+Insights). Sichtbar ist es für Admins und für Konten mit dem Einzelrecht
+`rivalry` („Rivalität“), das im Admin-Fenster pro Konto gesetzt wird.
+
+**Spieler (ab 1.2.48):** Standard ist Aaron (Ragingforlife) gegen Ben
+(mistersina). Über „Spieler ändern“ trägt man zwei andere Chess.com-Konten mit
+Namen ein; das gilt nur auf dem Gerät (`jbl-rivalry-players`, `parsePair`
+prüft die Namen und fällt sonst auf den Standard zurück). Intern heißen die
+Plätze `a` und `b`; `jbl-rivalry-me` übernimmt die alten Werte `aaron`/`ben`.
+Die Coach-Level für Admins suchen die Konten der gerade eingestellten Spieler.
+
+**Geführte Vorbereitung (ab 1.2.48):** Im Reiter „Coach“ geht der Coach die
+Tipps Schritt für Schritt durch statt sie alle auf einmal zu zeigen
+(`walkthroughSteps`: Stand, Lieblingseröffnungen, höchstens zwei Lücken, je
+eine schwache Linie, Niederlagen, was übersehen wird). Bei Eröffnungs-Tipps
+springt „Zeig mir das“ in „Vorbereiten“ mit Farbe und Zugfolge
+(`prepTarget`). Wer bis zum Ende durchgeht, bekommt einmal am Tag
+`PREP_XP` (40) Coach-XP. Die ganze Liste lässt sich weiter aufklappen.
 Die Function `adminSetPermissions` kennt das Recht erst nach
 `firebase deploy --only functions`, die neuen Leserechte für Admins (Level und
 Duelle beider) erst nach `firebase deploy --only firestore:rules`.

@@ -7,10 +7,17 @@ import { BaseDirectory, readTextFile, writeTextFile } from "@tauri-apps/plugin-f
 import { fetch } from "@tauri-apps/plugin-http";
 import { warn } from "@tauri-apps/plugin-log";
 import { atom, getDefaultStore } from "jotai";
+import { atomWithStorage } from "jotai/utils";
 import type { CloudAccount } from "@/utils/cloud/auth";
 import { can } from "@/utils/cloud/permissions";
 import { apiHeaders } from "@/utils/http";
-import { mergeGames, parseChessComGame, RIVAL_PLAYERS, type RivalGame } from "./rivalryGames";
+import {
+    mergeGames,
+    parseChessComGame,
+    parsePair,
+    type RivalGame,
+    type RivalPair,
+} from "./rivalryGames";
 
 export const RIVALRY_FILE = "rivalry_games.json";
 const options = { baseDir: BaseDirectory.AppData };
@@ -111,6 +118,18 @@ async function getJson(url: string): Promise<unknown> {
 
 let running: Promise<number> | null = null;
 
+// Wer in der Rivalität steht (1.2.48), auf dem Gerät gespeichert. Ohne
+// Einstellung Aaron gegen Ben.
+const rivalryPairRawAtom = atomWithStorage<unknown>("jbl-rivalry-players", null);
+export const rivalryPlayersAtom = atom(
+    (get): RivalPair => parsePair(get(rivalryPairRawAtom)),
+    (_get, set, pair: RivalPair | null) =>
+        set(
+            rivalryPairRawAtom,
+            pair ? pair.map((p) => ({ name: p.name, chesscom: p.chesscom })) : null,
+        ),
+);
+
 /** Neue Partien beider Konten holen. Liefert, wie viele neu dazukamen. */
 export function refreshRivalry(): Promise<number> {
     running ??= (async () => {
@@ -119,7 +138,7 @@ export function refreshRivalry(): Promise<number> {
         const before = store.get(rivalryGamesAtom).length;
         try {
             const todo: string[] = [];
-            for (const player of RIVAL_PLAYERS) {
+            for (const player of store.get(rivalryPlayersAtom)) {
                 const data = (await getJson(
                     `https://api.chess.com/pub/player/${player.chesscom.toLowerCase()}/games/archives`,
                 )) as { archives?: unknown };
@@ -165,3 +184,12 @@ export function refreshRivalry(): Promise<number> {
     })();
     return running;
 }
+
+// Seite und Sprung aus der geführten Vorbereitung (1.2.48): „Zeig mir das“
+// wechselt auf „Vorbereiten“ und stellt dort Farbe und Zugfolge ein.
+export const rivalryTabAtom = atomWithStorage<string>("jbl-rivalry-tab", "overview");
+export const rivalryPrepTargetAtom = atom<{ color: "white" | "black"; line: string[] } | null>(
+    null,
+);
+// Tag, an dem es zuletzt XP für die Vorbereitung gab
+export const rivalryPrepXpDayAtom = atomWithStorage<string>("jbl-rivalry-prep-xp", "");

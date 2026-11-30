@@ -268,3 +268,63 @@ export function rivalryTips(
     }
     return tips;
 }
+
+// ---------- Geführte Vorbereitung (1.2.48) ----------
+//
+// Der Coach geht die Tipps Schritt für Schritt durch statt alles auf einmal
+// zu zeigen: erst der Stand, dann die Eröffnungen des Gegners, die Lücken im
+// eigenen Repertoire, wo es gut oder schlecht läuft, und zuletzt, worauf man
+// in der Partie achtet.
+
+/** XP für eine fertig durchgegangene Vorbereitung, einmal am Tag. */
+export const PREP_XP = 40;
+
+const STEP_ORDER: Tip["kind"][] = [
+    "record",
+    "favorite",
+    "gap",
+    "oppWeakLine",
+    "weakLine",
+    "ending",
+    "overlooks",
+];
+// So viele Tipps einer Art kommen in die Führung, der Rest steht in der Liste
+const STEP_LIMIT: Partial<Record<Tip["kind"], number>> = {
+    gap: 2,
+    oppWeakLine: 1,
+    weakLine: 1,
+};
+
+/** Die Tipps in der Reihenfolge der Führung, ohne zu viele einer Art. */
+export function walkthroughSteps(tips: readonly Tip[]): Tip[] {
+    const out: Tip[] = [];
+    for (const kind of STEP_ORDER) {
+        const of = tips.filter((t) => t.kind === kind);
+        const ordered =
+            kind === "overlooks"
+                ? [...of].sort(
+                      (a, b) =>
+                          (a.kind === "overlooks" && a.who === "opponent" ? -1 : 1) -
+                          (b.kind === "overlooks" && b.who === "opponent" ? -1 : 1),
+                  )
+                : of;
+        out.push(...ordered.slice(0, STEP_LIMIT[kind] ?? ordered.length));
+    }
+    return out;
+}
+
+/** Wohin „Zeig mir das“ springt: Farbe für „Vorbereiten“ und die Zugfolge. */
+export function prepTarget(tip: Tip): { color: "white" | "black"; line: string[] } | null {
+    switch (tip.kind) {
+        case "favorite":
+            // Der Gegner hat diese Farbe, man selbst die andere
+            return { color: tip.color === "white" ? "black" : "white", line: tip.line };
+        case "gap": {
+            // Nach `line` war der Gegner am Zug; ungerade Länge: er hat Schwarz
+            const color = tip.line.length % 2 === 1 ? "white" : "black";
+            return { color, line: [...tip.line, tip.san] };
+        }
+        default:
+            return null;
+    }
+}

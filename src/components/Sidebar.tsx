@@ -96,7 +96,7 @@ function AccountButton() {
   );
 }
 
-// Aaron gegen Ben (1.2.46): direkt unter Insights, nur für Admins und Konten
+// Rivalität (1.2.46): direkt unter Insights, nur für Admins und Konten
 // mit dem Recht "rivalry"
 const rivalryLink = { icon: IconSwords, label: "Rivalry", url: "/rivalry" };
 

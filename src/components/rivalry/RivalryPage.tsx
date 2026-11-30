@@ -6,7 +6,7 @@ import { cloudAccountAtom } from "@/utils/cloud/sync";
 import RivalryPanel from "./RivalryPanel";
 import { canSeeRivalry } from "./rivalryStore";
 
-// Aaron gegen Ben (1.2.46): eigene Seite in der Seitenleiste, unter Insights.
+// Rivalität (1.2.46, Standard Aaron gegen Ben): eigene Seite in der Seitenleiste, unter Insights.
 // Nur für Admins und Konten mit dem Recht "rivalry".
 export default function RivalryPage() {
   const { t } = useTranslation();

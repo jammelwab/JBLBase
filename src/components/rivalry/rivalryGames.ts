@@ -1,4 +1,4 @@
-// Rivalität Aaron gegen Ben (1.2.45): die Chess.com-Partien beider Konten,
+// Rivalität (1.2.45, Standard Aaron gegen Ben): die Chess.com-Partien beider Konten,
 // knapp gespeichert, und was sich daraus ablesen lässt. Reine Funktionen,
 // das Laden und Speichern steht in rivalryStore.ts.
 
@@ -9,22 +9,57 @@ import { parsePgn, startingPosition } from "chessops/pgn";
 import { makeSan, parseSan } from "chessops/san";
 import { positionKey } from "@/utils/repertoireTree";
 
-export type RivalId = "aaron" | "ben";
+// Die beiden Plätze einer Rivalität (1.2.48): a und b. Wer dort steht, stellt
+// man unter „Spieler ändern“ ein; ohne Einstellung Aaron gegen Ben.
+export type RivalId = "a" | "b";
 
 export type RivalPlayer = { id: RivalId; name: string; chesscom: string };
+export type RivalPair = readonly [RivalPlayer, RivalPlayer];
 
-// Wer welches Chess.com-Konto hat (vom Nutzer so bestätigt)
-export const RIVAL_PLAYERS: readonly RivalPlayer[] = [
-    { id: "aaron", name: "Aaron", chesscom: "Ragingforlife" },
-    { id: "ben", name: "Ben", chesscom: "mistersina" },
+// Die Standard-Rivalität (vom Nutzer so bestätigt)
+export const DEFAULT_PAIR: RivalPair = [
+    { id: "a", name: "Aaron", chesscom: "Ragingforlife" },
+    { id: "b", name: "Ben", chesscom: "mistersina" },
 ];
 
-export function rivalPlayer(id: RivalId): RivalPlayer {
-    return RIVAL_PLAYERS.find((p) => p.id === id)!;
+export function rivalPlayer(players: RivalPair, id: RivalId): RivalPlayer {
+    return id === "a" ? players[0] : players[1];
 }
 
 export function otherRival(id: RivalId): RivalId {
-    return id === "aaron" ? "ben" : "aaron";
+    return id === "a" ? "b" : "a";
+}
+
+// Chess.com-Namen: 3 bis 25 Zeichen, Buchstaben, Ziffern, _ und -
+const CHESSCOM_NAME = /^[A-Za-z0-9_-]{3,25}$/;
+
+export function validChesscomName(name: string): boolean {
+    return CHESSCOM_NAME.test(name.trim());
+}
+
+/** Gespeicherte Spieler lesen; Ungültiges fällt auf Aaron gegen Ben zurück. */
+export function parsePair(data: unknown): RivalPair {
+    if (!Array.isArray(data) || data.length !== 2) return DEFAULT_PAIR;
+    const out: RivalPlayer[] = [];
+    for (const [i, raw] of data.entries()) {
+        if (!raw || typeof raw !== "object") return DEFAULT_PAIR;
+        const { name, chesscom } = raw as Record<string, unknown>;
+        if (typeof chesscom !== "string" || !validChesscomName(chesscom)) return DEFAULT_PAIR;
+        const n = typeof name === "string" && name.trim() ? name.trim().slice(0, 30) : chesscom;
+        out.push({ id: i === 0 ? "a" : "b", name: n, chesscom: chesscom.trim() });
+    }
+    if (out[0].chesscom.toLowerCase() === out[1].chesscom.toLowerCase()) return DEFAULT_PAIR;
+    return [out[0], out[1]];
+}
+
+/** Welcher Platz zu einem Namen passt (Coach-Profil, Duell), sonst null. */
+export function rivalIdByName(players: RivalPair, name: string | undefined): RivalId | null {
+    const n = (name ?? "").trim().toLowerCase();
+    if (!n) return null;
+    const hit = players.filter(
+        (p) => n.includes(p.name.toLowerCase()) || n === p.chesscom.toLowerCase(),
+    );
+    return hit.length === 1 ? hit[0].id : null;
 }
 
 export type GameResult = "1-0" | "0-1" | "1/2-1/2";
