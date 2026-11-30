@@ -15,6 +15,7 @@ import { Route as EnginesRouteImport } from './routes/engines'
 import { Route as FilesRouteImport } from './routes/files'
 import { Route as InsightRouteImport } from './routes/insight'
 import { Route as RepertoiresRouteImport } from './routes/repertoires'
+import { Route as RivalryRouteImport } from './routes/rivalry'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as DatabasesIndexRouteImport } from './routes/databases/index'
 import { Route as DatabasesDatabaseIdRouteImport } from './routes/databases/$databaseId'
@@ -49,6 +50,11 @@ const RepertoiresRoute = RepertoiresRouteImport.update({
   path: '/repertoires',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RivalryRoute = RivalryRouteImport.update({
+  id: '/rivalry',
+  path: '/rivalry',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/files': typeof FilesRoute
   '/insight': typeof InsightRoute
   '/repertoires': typeof RepertoiresRoute
+  '/rivalry': typeof RivalryRoute
   '/settings': typeof SettingsRoute
   '/databases/$databaseId': typeof DatabasesDatabaseIdRoute
   '/databases/': typeof DatabasesIndexRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/files': typeof FilesRoute
   '/insight': typeof InsightRoute
   '/repertoires': typeof RepertoiresRoute
+  '/rivalry': typeof RivalryRoute
   '/settings': typeof SettingsRoute
   '/databases/$databaseId': typeof DatabasesDatabaseIdRoute
   '/databases': typeof DatabasesIndexRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/files': typeof FilesRoute
   '/insight': typeof InsightRoute
   '/repertoires': typeof RepertoiresRoute
+  '/rivalry': typeof RivalryRoute
   '/settings': typeof SettingsRoute
   '/databases/$databaseId': typeof DatabasesDatabaseIdRoute
   '/databases/': typeof DatabasesIndexRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/files'
     | '/insight'
     | '/repertoires'
+    | '/rivalry'
     | '/settings'
     | '/databases/$databaseId'
     | '/databases/'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/files'
     | '/insight'
     | '/repertoires'
+    | '/rivalry'
     | '/settings'
     | '/databases/$databaseId'
     | '/databases'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/files'
     | '/insight'
     | '/repertoires'
+    | '/rivalry'
     | '/settings'
     | '/databases/$databaseId'
     | '/databases/'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   FilesRoute: typeof FilesRoute
   InsightRoute: typeof InsightRoute
   RepertoiresRoute: typeof RepertoiresRoute
+  RivalryRoute: typeof RivalryRoute
   SettingsRoute: typeof SettingsRoute
   DatabasesDatabaseIdRoute: typeof DatabasesDatabaseIdRoute
   DatabasesIndexRoute: typeof DatabasesIndexRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RepertoiresRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rivalry': {
+      id: '/rivalry'
+      path: '/rivalry'
+      fullPath: '/rivalry'
+      preLoaderRoute: typeof RivalryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   FilesRoute: FilesRoute,
   InsightRoute: InsightRoute,
   RepertoiresRoute: RepertoiresRoute,
+  RivalryRoute: RivalryRoute,
   SettingsRoute: SettingsRoute,
   DatabasesDatabaseIdRoute: DatabasesDatabaseIdRoute,
   DatabasesIndexRoute: DatabasesIndexRoute,
