@@ -1,56 +1,71 @@
 import {
   Alert,
+  Avatar,
   Badge,
   Button,
   Card,
+  Chip,
   Group,
-  Modal,
+  SimpleGrid,
   Stack,
-  Switch,
-  Table,
   Text,
   TextInput,
-  Tooltip,
+  UnstyledButton,
 } from "@mantine/core";
-import { IconRefresh, IconSearch, IconUsers } from "@tabler/icons-react";
+import { IconChevronRight, IconRefresh, IconSearch, IconUsers } from "@tabler/icons-react";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { adminListUsers, adminSetPermissions } from "@/utils/cloud/auth";
+import { levelProgress } from "@/components/coach/coachState";
+import { adminListUsers } from "@/utils/cloud/auth";
 import {
   type AdminUser,
   accountLevel,
   filterUsers,
-  PERMISSIONS,
-  type Permission,
-  type Perms,
+  matchesFilter,
+  USER_FILTERS,
+  type UserFilter,
 } from "@/utils/cloud/permissions";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
+import AdminUserDrawer from "./AdminUserDrawer";
+import classes from "./AdminUsers.module.css";
+import {
+  errorText,
+  initials,
+  LEVEL_COLOR,
+  LEVEL_LABEL,
+  StatusBadges,
+  useRelative,
+  userLabel,
+} from "./adminUserShared";
 
-const LEVEL_COLOR = { admin: "orange", extended: "grape", user: "blue" } as const;
-const LEVEL_LABEL = {
-  admin: "Settings.Cloud.RoleAdmin",
-  extended: "Settings.Cloud.RoleExtended",
-  user: "Settings.Cloud.RoleUser",
-} as const;
-
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <Stack gap={0}>
+      <Text size="xs" c="dimmed">
+        {label}
+      </Text>
+      <Text fw={600} size="lg">
+        {value}
+      </Text>
+    </Stack>
+  );
 }
 
-// Admin-Fenster (1.2.35): alle Konten der Cloud, ihre Stufe und einzelne
-// Rechte zum Umschalten. Die Liste und das Setzen laufen über die Functions
-// adminListUsers und adminSetPermissions, die nur Admins aufrufen dürfen;
-// die Sicherheitsregeln prüfen die Rechte im Token jedes Kontos.
+// Admin-Fenster (1.2.35, neu in 1.2.49): eine schmale Liste aller Konten mit
+// den wichtigsten Infos; ein Klick öffnet die Detailansicht mit Rechten,
+// Coach, Nutzung, Geräten, Freigabe, Sperren und Löschen. Liste und
+// Änderungen laufen über Functions, die nur Admins aufrufen dürfen.
 export default function AdminUsers() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const me = useAtomValue(cloudAccountAtom);
+  const relative = useRelative();
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [confirmAdmin, setConfirmAdmin] = useState<AdminUser | null>(null);
+  const [filter, setFilter] = useState<UserFilter>("all");
+  const [openUid, setOpenUid] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,31 +83,16 @@ export default function AdminUsers() {
     void load();
   }, [load]);
 
-  const save = async (user: AdminUser, admin: boolean, perms: Perms) => {
-    const before = users;
-    setSaving(user.uid);
-    setError(null);
-    setUsers((list) => list?.map((u) => (u.uid === user.uid ? { ...u, admin, perms } : u)) ?? null);
-    try {
-      await adminSetPermissions(user.uid, admin, perms);
-    } catch (e) {
-      setUsers(before);
-      setError(errorText(e));
-    } finally {
-      setSaving(null);
-    }
-  };
+  const shown = useMemo(() => filterUsers(users ?? [], query, filter), [users, query, filter]);
+  const count = (f: UserFilter) => (users ?? []).filter((u) => matchesFilter(u, f)).length;
+  const active30 = (users ?? []).filter((u) => (u.extras?.activity.activeDays ?? 0) > 0).length;
+  const opened = users?.find((u) => u.uid === openUid) ?? null;
 
-  const togglePerm = (user: AdminUser, perm: Permission, on: boolean) => {
-    const perms: Perms = { ...user.perms };
-    if (on) perms[perm] = true;
-    else delete perms[perm];
-    void save(user, user.admin, perms);
-  };
-
-  const shown = useMemo(() => filterUsers(users ?? [], query), [users, query]);
-  const date = (s: string | null) =>
-    s ? new Date(s).toLocaleDateString(i18n.language, { dateStyle: "medium" }) : "–";
+  const update = (uid: string, change: Partial<AdminUser> | null) =>
+    setUsers(
+      (list) =>
+        list?.flatMap((u) => (u.uid !== uid ? [u] : change ? [{ ...u, ...change }] : [])) ?? null,
+    );
 
   return (
     <Card withBorder radius="md" p="md" data-admin-users>
@@ -118,6 +118,15 @@ export default function AdminUsers() {
           </Button>
         </Group>
 
+        {users && (
+          <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
+            <Stat label={t("Settings.Admin.Accounts")} value={users.length} />
+            <Stat label={t("Settings.Admin.UsersActive30")} value={active30} />
+            <Stat label={t("Settings.Admin.UsersFilter.notListed")} value={count("notListed")} />
+            <Stat label={t("Settings.Admin.UsersFilter.disabled")} value={count("disabled")} />
+          </SimpleGrid>
+        )}
+
         <TextInput
           size="xs"
           leftSection={<IconSearch size="0.9rem" />}
@@ -126,6 +135,17 @@ export default function AdminUsers() {
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
         />
+        {users && (
+          <Chip.Group value={filter} onChange={(v) => setFilter(v as UserFilter)}>
+            <Group gap={6}>
+              {USER_FILTERS.map((f) => (
+                <Chip key={f} value={f} size="xs" variant="light">
+                  {t(`Settings.Admin.UsersFilter.${f}`)} ({count(f)})
+                </Chip>
+              ))}
+            </Group>
+          </Chip.Group>
+        )}
 
         {error && (
           <Alert color="red" title={t("Settings.Admin.UsersError")}>
@@ -137,139 +157,71 @@ export default function AdminUsers() {
         )}
 
         {users && (
-          <Table.ScrollContainer minWidth={820}>
-            <Table striped withTableBorder verticalSpacing={6}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>{t("Settings.Admin.UsersAccount")}</Table.Th>
-                  <Table.Th>{t("Settings.Admin.UsersLevel")}</Table.Th>
-                  <Table.Th>{t("Settings.Admin.UsersLastSeen")}</Table.Th>
-                  {PERMISSIONS.map((p) => (
-                    <Table.Th key={p} ta="center">
-                      <Tooltip
-                        label={t(`Settings.Cloud.Perm.${p}.Desc`)}
-                        multiline
-                        w={240}
-                        withArrow
-                      >
-                        <Text size="xs" fw={600} style={{ cursor: "help" }}>
-                          {t(`Settings.Cloud.Perm.${p}`)}
+          <Stack gap={0} className={classes.list}>
+            {shown.map((u) => {
+              const level = accountLevel(u);
+              const label = userLabel(u);
+              const x = u.extras;
+              const handles = [
+                u.method === "lichess"
+                  ? t("Settings.Admin.UsersViaLichess")
+                  : u.name
+                    ? u.email
+                    : null,
+                x?.lichess && u.method !== "lichess" ? `Lichess: ${x.lichess}` : null,
+                x?.chesscom ? `Chess.com: ${x.chesscom}` : null,
+              ].filter(Boolean);
+              return (
+                <UnstyledButton
+                  key={u.uid}
+                  className={classes.row}
+                  data-admin-user={u.uid}
+                  data-disabled={u.disabled || undefined}
+                  onClick={() => setOpenUid(u.uid)}
+                >
+                  <Group wrap="nowrap" gap="sm">
+                    <Avatar color={LEVEL_COLOR[level]} radius="xl" size="md">
+                      {initials(label)}
+                    </Avatar>
+                    <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
+                      <Group gap={6} wrap="wrap">
+                        <Text size="sm" fw={600} truncate>
+                          {label}
                         </Text>
-                      </Tooltip>
-                    </Table.Th>
-                  ))}
-                  <Table.Th ta="center">
-                    <Tooltip label={t("Settings.Admin.UsersAdminDesc")} multiline w={240} withArrow>
-                      <Text size="xs" fw={600} style={{ cursor: "help" }}>
-                        {t("Settings.Cloud.RoleAdmin")}
-                      </Text>
-                    </Tooltip>
-                  </Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {shown.map((u) => {
-                  const level = accountLevel(u);
-                  const self = u.uid === me?.uid;
-                  const busy = saving === u.uid;
-                  const label = u.name || u.email || u.uid;
-                  return (
-                    <Table.Tr key={u.uid} data-admin-user={u.uid}>
-                      <Table.Td>
-                        <Stack gap={2}>
-                          <Text size="sm" fw={500}>
-                            {label}
-                            {self && (
-                              <Text span size="xs" c="dimmed">
-                                {" "}
-                                {t("Settings.Admin.UsersYou")}
-                              </Text>
-                            )}
+                        {u.uid === me?.uid && (
+                          <Text span size="xs" c="dimmed">
+                            {t("Settings.Admin.UsersYou")}
                           </Text>
-                          <Group gap={4}>
-                            <Text size="xs" c="dimmed">
-                              {u.method === "lichess"
-                                ? t("Settings.Admin.UsersViaLichess")
-                                : u.name
-                                  ? (u.email ?? "")
-                                  : ""}
-                            </Text>
-                            {!u.allowed && !u.admin && (
-                              <Badge size="xs" color="gray" variant="light">
-                                {t("Settings.Admin.UsersNotListed")}
-                              </Badge>
-                            )}
-                            {u.method === "email" && !u.emailVerified && (
-                              <Badge size="xs" color="yellow" variant="light">
-                                {t("Settings.Admin.UsersUnverified")}
-                              </Badge>
-                            )}
-                            {u.disabled && (
-                              <Badge size="xs" color="red" variant="light">
-                                {t("Settings.Admin.UsersDisabled")}
-                              </Badge>
-                            )}
-                          </Group>
-                        </Stack>
-                      </Table.Td>
-                      <Table.Td>
-                        <Badge
-                          variant="light"
-                          color={LEVEL_COLOR[level]}
-                          styles={{ root: { overflow: "visible" }, label: { overflow: "visible" } }}
-                        >
+                        )}
+                        <Badge size="xs" variant="light" color={LEVEL_COLOR[level]}>
                           {t(LEVEL_LABEL[level])}
                         </Badge>
-                      </Table.Td>
-                      <Table.Td>
-                        <Text size="xs" c="dimmed">
-                          {date(u.lastSignIn)}
+                        <StatusBadges u={u} />
+                      </Group>
+                      {handles.length > 0 && (
+                        <Text size="xs" c="dimmed" truncate>
+                          {handles.join(" · ")}
                         </Text>
-                      </Table.Td>
-                      {PERMISSIONS.map((p) => (
-                        <Table.Td key={p}>
-                          <Group justify="center">
-                            <Switch
-                              size="sm"
-                              color="grape"
-                              aria-label={`${t(`Settings.Cloud.Perm.${p}`)}: ${label}`}
-                              // Admins haben jedes Recht
-                              checked={u.admin || u.perms[p] === true}
-                              disabled={u.admin || busy}
-                              onChange={(e) => togglePerm(u, p, e.currentTarget.checked)}
-                            />
-                          </Group>
-                        </Table.Td>
-                      ))}
-                      <Table.Td>
-                        <Group justify="center">
-                          <Tooltip
-                            label={t("Settings.Admin.UsersSelfAdmin")}
-                            disabled={!self}
-                            withArrow
-                          >
-                            <span>
-                              <Switch
-                                size="sm"
-                                color="orange"
-                                aria-label={`${t("Settings.Cloud.RoleAdmin")}: ${label}`}
-                                checked={u.admin}
-                                disabled={self || busy}
-                                onChange={(e) => {
-                                  if (e.currentTarget.checked) setConfirmAdmin(u);
-                                  else void save(u, false, u.perms);
-                                }}
-                              />
-                            </span>
-                          </Tooltip>
-                        </Group>
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
+                      )}
+                    </Stack>
+                    <Stack gap={0} align="flex-end" className={classes.meta}>
+                      <Text size="xs">
+                        {x?.coachXp != null
+                          ? t("Settings.Admin.UsersCoachLevel", {
+                              level: levelProgress(x.coachXp).level,
+                            })
+                          : ""}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {relative(u.lastSignIn)}
+                      </Text>
+                    </Stack>
+                    <IconChevronRight size={16} opacity={0.5} />
+                  </Group>
+                </UnstyledButton>
+              );
+            })}
+          </Stack>
         )}
         {users && shown.length === 0 && (
           <Text size="sm" c="dimmed">
@@ -281,34 +233,14 @@ export default function AdminUsers() {
         </Text>
       </Stack>
 
-      <Modal
-        opened={!!confirmAdmin}
-        onClose={() => setConfirmAdmin(null)}
-        title={t("Settings.Admin.UsersMakeAdmin")}
-        centered
-      >
-        <Stack>
-          <Text size="sm">
-            {t("Settings.Admin.UsersMakeAdminText", {
-              name: confirmAdmin?.name || confirmAdmin?.email || confirmAdmin?.uid,
-            })}
-          </Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setConfirmAdmin(null)}>
-              {t("Common.Cancel")}
-            </Button>
-            <Button
-              color="orange"
-              onClick={() => {
-                if (confirmAdmin) void save(confirmAdmin, true, confirmAdmin.perms);
-                setConfirmAdmin(null);
-              }}
-            >
-              {t("Settings.Admin.UsersMakeAdmin")}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      <AdminUserDrawer
+        // Neues Konto: Meldungen und Nachfragen vom vorigen weg
+        key={openUid ?? ""}
+        user={opened}
+        self={opened?.uid === me?.uid}
+        onClose={() => setOpenUid(null)}
+        onChange={update}
+      />
     </Card>
   );
 }

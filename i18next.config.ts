@@ -57,6 +57,8 @@ export default defineConfig({
             "Errors.*",
             // Messages chosen at runtime (cloudErrorKey, status texts).
             "Settings.Cloud.*",
+            // Filter im Admin-Fenster, nach id gewählt (1.2.49)
+            "Settings.Admin.UsersFilter.*",
             "Login.*",
             // Tutorial texts, named by the tutorial and step ids in tutorials.ts
             "Tutorial.*",

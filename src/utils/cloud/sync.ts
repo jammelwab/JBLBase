@@ -506,6 +506,24 @@ function deviceId(): string {
     }
 }
 
+let appInfo: Promise<{ version: string; os: string } | null> | null = null;
+
+/** App-Version und Betriebssystem, für das Admin-Fenster (1.2.49). */
+function deviceApp() {
+    appInfo ??= (async () => {
+        try {
+            const [{ getVersion }, { platform }] = await Promise.all([
+                import("@tauri-apps/api/app"),
+                import("@tauri-apps/plugin-os"),
+            ]);
+            return { version: (await getVersion()).slice(0, 32), os: platform().slice(0, 32) };
+        } catch {
+            return null;
+        }
+    })();
+    return appInfo;
+}
+
 let limits: UsageLimits | null = null;
 /** What this device last wrote to the usage document (to skip unchanged writes). */
 let usageWritten = "";
@@ -562,7 +580,14 @@ async function saveUsage(uid: string, day: string) {
     if (work === usageWritten) return;
     try {
         usageMeter.write("meta", 1);
-        await putDeviceUsage(await cloudFirestore(), uid, day, deviceId(), usageMeter.counts);
+        await putDeviceUsage(
+            await cloudFirestore(),
+            uid,
+            day,
+            deviceId(),
+            usageMeter.counts,
+            await deviceApp(),
+        );
         usageWritten = work;
         await meta
             .metaSet(`usage:${uid}:${day}`, JSON.stringify(usageMeter.counts))
