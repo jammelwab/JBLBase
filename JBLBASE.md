@@ -1220,6 +1220,30 @@ Die Function `adminSetPermissions` kennt das Recht erst nach
 `firebase deploy --only functions`, die neuen Leserechte für Admins (Level und
 Duelle beider) erst nach `firebase deploy --only firestore:rules`.
 
+**Freischalten nach Coach-Level (ab 1.2.50):** `RIVALRY_UNLOCKS` in
+`rivalryStats.ts`: Vorbereitung ab Level 1, Statistik ab 3, Duell-Rückblick ab
+4, eigene schwache Stellen ab 5 (geplant: Wochen-Challenge 6, Gegner-Bot 8,
+Überraschung der Woche 10). Admins sehen alles. Gesperrtes zeigt eine Karte
+mit den fehlenden XP; der Reiter „Coach“ listet, was schon frei ist.
+
+**Statistik (ab 1.2.50):** Reiter „Statistik“ mit Chess.com-Wertung beider je
+Monat (`ratingHistory`, je Spielart), Punkten gegeneinander über die Zeit
+(`scoreTimeline`), längsten Serien (`streaks`) und groben Fehlern je
+Partiephase aus dem Fehler-Check (`phaseStats`; Eröffnung bis Zug 10,
+Endspiel ab höchstens 26 Punkten Figurenmaterial). Die Wertung speichert die
+App ab Dateiversion 2 von `rivalry_games.json`; ältere Dateien holen alle
+Monate einmal neu.
+
+**Eigene schwache Stellen (ab 1.2.50):** „Was {Gegner} gegen dich ausnutzt“
+unter der Statistik (`blindSpots`): die eigenen groben Fehler aus geprüften
+direkten Partien, verlorene Partien zuerst, mit Motiv und Knopf zur Partie.
+
+**Duell-Rückblick (ab 1.2.50):** Bei jedem beendeten Duell in der App gibt es
+„Rückblick“ (`RivalryDuelReview.tsx`). Stockfish (Tiefe 12) geht die Partie
+durch; `duelReview` liefert den Wendepunkt, den teuersten Fehler jeder Seite
+mit dem besseren Zug und eine Lehre nach Motiv. Ergebnisse bleiben auf dem
+Gerät (`jbl-rivalry-duel-reviews`, höchstens 100).
+
 - **Konten:** `RIVAL_PLAYERS` in `src/components/rivalry/rivalryGames.ts`:
   Aaron = Ragingforlife, Ben = mistersina. „Ich bin“ oben auf der Seite legt
   fest, aus wessen Sicht geschaut wird (ohne Wahl aus dem Namen im

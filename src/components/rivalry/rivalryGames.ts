@@ -79,6 +79,9 @@ export type RivalGame = {
     // aus Sicht des Verlierers (bei Remis der Grund des Remis)
     ending: string;
     moves: string[];
+    // Chess.com-Wertung zur Partie (ab 1.2.50; ältere Einträge ohne)
+    whiteElo?: number;
+    blackElo?: number;
 };
 
 function pgnMoves(pgn: string): string[] | null {
@@ -106,8 +109,8 @@ export function parseChessComGame(raw: unknown): RivalGame | null {
     if ((g.rules ?? "chess") !== "chess") return null;
     const url = typeof g.url === "string" ? g.url : null;
     const pgn = typeof g.pgn === "string" ? g.pgn : null;
-    const white = g.white as { username?: unknown; result?: unknown } | undefined;
-    const black = g.black as { username?: unknown; result?: unknown } | undefined;
+    const white = g.white as { username?: unknown; result?: unknown; rating?: unknown } | undefined;
+    const black = g.black as { username?: unknown; result?: unknown; rating?: unknown } | undefined;
     if (!url || !pgn || typeof white?.username !== "string" || typeof black?.username !== "string")
         return null;
     const wr = String(white.result ?? "");
@@ -125,6 +128,8 @@ export function parseChessComGame(raw: unknown): RivalGame | null {
         speed: typeof g.time_class === "string" ? g.time_class : "",
         ending,
         moves,
+        ...(typeof white.rating === "number" ? { whiteElo: white.rating } : {}),
+        ...(typeof black.rating === "number" ? { blackElo: black.rating } : {}),
     };
 }
 

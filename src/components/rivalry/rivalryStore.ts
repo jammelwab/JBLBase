@@ -18,6 +18,7 @@ import {
     type RivalGame,
     type RivalPair,
 } from "./rivalryGames";
+import type { ScanMistake } from "./rivalryTips";
 
 export const RIVALRY_FILE = "rivalry_games.json";
 const options = { baseDir: BaseDirectory.AppData };
@@ -31,8 +32,12 @@ export function canSeeRivalry(account: CloudAccount | null | undefined): boolean
     return can(account, "rivalry");
 }
 
+// Version 2 (1.2.50): Partien mit Wertung. Ältere Dateien holen alle Monate
+// einmal neu, die Partien bleiben bis dahin sichtbar.
+const FILE_VERSION = 2;
+
 type StoredFile = {
-    version: 1;
+    version: number;
     // Archiv-URL -> wann geholt (ms)
     months: Record<string, number>;
     games: RivalGame[];
@@ -71,7 +76,8 @@ export function loadRivalryGames(): Promise<void> {
         .then((text) => {
             const data = JSON.parse(text) as Partial<StoredFile>;
             if (Array.isArray(data.games)) store.set(rivalryGamesAtom, data.games);
-            if (data.months && typeof data.months === "object") months = data.months;
+            if (data.months && typeof data.months === "object" && data.version === FILE_VERSION)
+                months = data.months;
             setStatus({ updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : null });
         })
         .catch(() => {})
@@ -81,7 +87,7 @@ export function loadRivalryGames(): Promise<void> {
 
 async function save(updatedAt: number) {
     const data: StoredFile = {
-        version: 1,
+        version: FILE_VERSION,
         months,
         games: store.get(rivalryGamesAtom),
         updatedAt,
@@ -193,3 +199,9 @@ export const rivalryPrepTargetAtom = atom<{ color: "white" | "black"; line: stri
 );
 // Tag, an dem es zuletzt XP für die Vorbereitung gab
 export const rivalryPrepXpDayAtom = atomWithStorage<string>("jbl-rivalry-prep-xp", "");
+
+// Ergebnisse des Fehler-Checks je Partie (Link -> Fehler), bleiben auf dem Gerät
+export const rivalryScansAtom = atomWithStorage<Record<string, ScanMistake[]>>(
+    "jbl-rivalry-scans",
+    {},
+);

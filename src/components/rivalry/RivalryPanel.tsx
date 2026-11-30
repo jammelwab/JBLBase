@@ -19,6 +19,7 @@ import {
 import {
   IconAlertCircle,
   IconBulb,
+  IconChartLine,
   IconChess,
   IconExternalLink,
   IconRefresh,
@@ -68,6 +69,7 @@ import {
   rivalryTabAtom,
 } from "./rivalryStore";
 import PlayersButton from "./RivalryPlayers";
+import RivalryStatsView from "./RivalryStatsView";
 
 // Aus wessen Sicht die Seite schaut (Platz a oder b); leer: aus dem
 // Coach-Profil. Bis 1.2.47 stand hier "aaron" oder "ben".
@@ -190,12 +192,16 @@ export default function RivalryPanel() {
           <Tabs.Tab value="coach" leftSection={<IconBulb size="1rem" />}>
             {t("Rivalry.Tab.Coach")}
           </Tabs.Tab>
+          <Tabs.Tab value="stats" leftSection={<IconChartLine size="1rem" />}>
+            {t("Rivalry.Tab.Stats")}
+          </Tabs.Tab>
         </Tabs.List>
         <Box pt="md">
           {tab === "overview" && <Overview games={games} me={me} />}
           {tab === "tree" && <HeadToHeadTree games={games} />}
           {tab === "prepare" && <Prepare games={games} me={me} />}
           {tab === "coach" && <RivalryCoach games={games} me={me} />}
+          {tab === "stats" && <RivalryStatsView games={games} me={me} />}
         </Box>
       </Tabs>
       {games.length === 0 && status.loaded && !status.updating && (

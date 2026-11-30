@@ -18,11 +18,11 @@ import {
   IconArrowRight,
   IconBulb,
   IconCheck,
+  IconLock,
   IconPlayerPlay,
   IconTarget,
 } from "@tabler/icons-react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { atomWithStorage } from "jotai/utils";
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,6 +35,8 @@ import { enginePowerAtom, engineOptions } from "@/utils/enginePower";
 import { lineText } from "@/utils/gamesTree";
 import { START_FEN } from "./RivalryBoard";
 import { useRivalRepertoire } from "./useRivalRepertoire";
+import { isUnlocked, RIVALRY_UNLOCKS, type RivalryFeature } from "./rivalryStats";
+import { useRivalryLevel } from "./RivalryStatsView";
 import {
   findMistakes,
   overlooked,
@@ -50,6 +52,7 @@ import {
 import {
   rivalryPlayersAtom,
   rivalryPrepTargetAtom,
+  rivalryScansAtom,
   rivalryPrepXpDayAtom,
   rivalryTabAtom,
 } from "./rivalryStore";
@@ -62,8 +65,6 @@ import {
   uciMoves,
 } from "./rivalryGames";
 
-// Ergebnisse des Fehler-Checks je Partie (Link -> Fehler), bleiben auf dem Gerät
-const rivalryScansAtom = atomWithStorage<Record<string, ScanMistake[]>>("jbl-rivalry-scans", {});
 const SCAN_ID = "rivalry_scan";
 // So viele Partien prüft ein Klick
 const SCAN_BATCH = 20;
@@ -159,6 +160,7 @@ export default function RivalryCoach({ games, me }: { games: RivalGame[]; me: Ri
   return (
     <Stack>
       <Walkthrough tips={tips} me={meP.name} opp={opp.name} />
+      <UnlockList />
       <MistakeScan games={games} a={mine} b={theirs} scans={scans} setScans={setScans} />
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <OverlookCard
@@ -307,6 +309,43 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
           )}
         </Stack>
       </Group>
+    </Paper>
+  );
+}
+
+// Was der Rivalitäts-Coach schon kann, nach Coach-Level (1.2.50)
+const BUILT: RivalryFeature[] = ["prep", "stats", "review", "blindSpots"];
+
+function UnlockList() {
+  const { t } = useTranslation();
+  const { level, admin } = useRivalryLevel();
+  return (
+    <Paper withBorder p="md">
+      <Text fw={600} mb={4}>
+        {t("Rivalry.Unlock.Title", { level })}
+      </Text>
+      <Stack gap={4}>
+        {BUILT.map((f) => {
+          const open = isUnlocked(f, level, admin);
+          return (
+            <Group key={f} gap="xs" wrap="nowrap">
+              {open ? (
+                <IconCheck size="1rem" color="var(--mantine-color-teal-6)" />
+              ) : (
+                <IconLock size="1rem" />
+              )}
+              <Text size="sm" c={open ? undefined : "dimmed"}>
+                {t(`Rivalry.Unlock.${f}`)}
+              </Text>
+              {!open && (
+                <Badge size="xs" variant="light" tt="none">
+                  {t("Rivalry.Unlock.From", { level: RIVALRY_UNLOCKS[f] })}
+                </Badge>
+              )}
+            </Group>
+          );
+        })}
+      </Stack>
     </Paper>
   );
 }
