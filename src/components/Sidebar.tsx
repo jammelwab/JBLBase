@@ -9,6 +9,7 @@ import {
   IconDatabase,
   IconFiles,
   IconSettings,
+  IconSwords,
   IconUser,
   IconUserCircle,
 } from "@tabler/icons-react";
@@ -16,6 +17,7 @@ import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import cx from "clsx";
 import { useAtomValue, useSetAtom } from "jotai";
 import { loginScreenOpenAtom, settingsTabAtom } from "@/components/cloud/cloudUi";
+import { canSeeRivalry } from "@/components/rivalry/rivalryStore";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import { useTranslation } from "react-i18next";
 import classes from "./Sidebar.module.css";
@@ -94,10 +96,15 @@ function AccountButton() {
   );
 }
 
+// Aaron gegen Ben (1.2.46): direkt unter Insights, nur für Admins und Konten
+// mit dem Recht "rivalry"
+const rivalryLink = { icon: IconSwords, label: "Rivalry", url: "/rivalry" };
+
 export function SideBar() {
   const { t } = useTranslation();
+  const account = useAtomValue(cloudAccountAtom);
 
-  const links = linksdata.map((link) => (
+  const links = [...linksdata, ...(canSeeRivalry(account) ? [rivalryLink] : [])].map((link) => (
     <NavbarLink {...link} label={t(`SideBar.${link.label}`)} key={link.label} />
   ));
 

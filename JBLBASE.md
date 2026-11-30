@@ -1169,9 +1169,11 @@ JBLBASE_TEST_ENGINE=/pfad/zu/stockfish cargo test -- --ignored insight
 
 ## Aaron gegen Ben (ab 1.2.45)
 
-Unter **Insights** gibt es oben rechts den Schalter „Meine Analyse / Aaron gegen
-Ben“. Sichtbar ist er für Admins und für Konten mit dem Einzelrecht
-`rivalry` („Aaron gegen Ben“), das im Admin-Fenster pro Konto gesetzt wird.
+In der Seitenleiste steht direkt unter **Insights** das Schwerter-Symbol
+„Aaron gegen Ben“ (Seite `/rivalry`, seit 1.2.46; in 1.2.45 war es ein
+Schalter in Insights). Sichtbar ist es für Admins und für Konten mit dem
+Einzelrecht `rivalry` („Aaron gegen Ben“), das im Admin-Fenster pro Konto
+gesetzt wird.
 Die Function `adminSetPermissions` kennt das Recht erst nach
 `firebase deploy --only functions`, die neuen Leserechte für Admins (Level und
 Duelle beider) erst nach `firebase deploy --only firestore:rules`.
@@ -1226,4 +1228,3 @@ Warnungen und Fehler auf dem Bildschirm, und die letzte Seite startet mit dem
 Haken „JBLBase ausführen“ die neue Version. Wer noch eine ältere Version hat,
 bei der das Update hängt, lädt den Installer (`…_x64-setup.exe`) einmal selbst
 von der Release-Seite.
-
