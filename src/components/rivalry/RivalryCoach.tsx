@@ -36,7 +36,9 @@ import { lineText } from "@/utils/gamesTree";
 import { START_FEN } from "./RivalryBoard";
 import { useRivalRepertoire } from "./useRivalRepertoire";
 import { isUnlocked, RIVALRY_UNLOCKS, type RivalryFeature } from "./rivalryStats";
-import { useRivalryLevel } from "./RivalryStatsView";
+import { Unlockable, useRivalryLevel } from "./RivalryStatsView";
+import SurpriseCard from "./RivalrySurpriseCard";
+import ChallengeCard from "./RivalryChallengeCard";
 import {
   findMistakes,
   overlooked,
@@ -161,6 +163,12 @@ export default function RivalryCoach({ games, me }: { games: RivalGame[]; me: Ri
     <Stack>
       <Walkthrough tips={tips} me={meP.name} opp={opp.name} />
       <UnlockList />
+      <Unlockable feature="challenge">
+        <ChallengeCard me={meP} opp={opp} />
+      </Unlockable>
+      <Unlockable feature="surprise">
+        <SurpriseCard games={games} opp={opp} />
+      </Unlockable>
       <MistakeScan games={games} a={mine} b={theirs} scans={scans} setScans={setScans} />
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <OverlookCard
@@ -314,7 +322,15 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
 }
 
 // Was der Rivalitäts-Coach schon kann, nach Coach-Level (1.2.50)
-const BUILT: RivalryFeature[] = ["prep", "stats", "review", "blindSpots", "bot"];
+const BUILT: RivalryFeature[] = [
+  "prep",
+  "stats",
+  "review",
+  "blindSpots",
+  "challenge",
+  "bot",
+  "surprise",
+];
 
 function UnlockList() {
   const { t } = useTranslation();

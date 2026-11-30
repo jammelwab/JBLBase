@@ -346,6 +346,42 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Wochen-Challenge der Rivalität (1.2.51): dieselbe Puzzle-Leiter für beide
+    // Spieler. Wer die Woche zuerst öffnet, legt sie an; danach trägt jeder nur
+    // seinen eigenen Stand unter results.{uid} ein, und nur vorwärts.
+    function challengeEntry(r) {
+      return r is map
+        && r.keys().hasOnly(['name', 'reached', 'done', 'at'])
+        && r.name is string && r.name.size() <= 40
+        && r.reached is int && r.reached >= 0
+        && r.done is bool
+        && r.at == request.time;
+    }
+
+    match /rivalryChallenges/{id} {
+      allow read: if hasPerm('rivalry');
+      allow create: if hasPerm('rivalry')
+        && request.resource.data.keys().hasOnly(['puzzles', 'results', 'createdAt'])
+        && request.resource.data.puzzles is list
+        && request.resource.data.puzzles.size() >= 1
+        && request.resource.data.puzzles.size() <= 40
+        && request.resource.data.results is map
+        && request.resource.data.results.size() == 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if hasPerm('rivalry')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['results'])
+        && request.resource.data.results.diff(resource.data.results).affectedKeys()
+          .hasOnly([request.auth.uid])
+        && challengeEntry(request.resource.data.results[request.auth.uid])
+        && request.resource.data.results[request.auth.uid].reached
+          <= resource.data.puzzles.size()
+        && (!(request.auth.uid in resource.data.results)
+          || (resource.data.results[request.auth.uid].done == false
+            && request.resource.data.results[request.auth.uid].reached
+              >= resource.data.results[request.auth.uid].reached));
+      allow delete: if isAdmin();
+    }
+
     // A shared repertoire is meant for the account with this e-mail address
     // (confirmed) or this Lichess name.
     function isShareRecipient(d) {
