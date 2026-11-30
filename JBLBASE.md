@@ -1201,9 +1201,14 @@ Duelle beider) erst nach `firebase deploy --only firestore:rules`.
   obendrauf) seine drei häufigsten Züge gegen andere. „Wo Ben dein Repertoire
   verlassen hat“ listet diese Stellen (`repertoireGaps`).
 - **Überblick:** Bilanz auf Chess.com, nach Farbe, die letzten zehn
-  Ergebnisse, Coach-Level beider und die Duelle in der App. Aaron und Ben
-  sehen das über ihr Rivalen-Profil, ein Admin liest `coachRivals` und die
-  Duelle direkt (Regeln: `isAdmin()` darf lesen, nie schreiben).
+  Ergebnisse, Coach-Level beider und die Duelle in der App. Die Coach-Level
+  sehen vorerst nur Admins (ab 1.2.47): Die App holt die Konten über
+  `adminListUsers`, erkennt Aaron und Ben am Chess.com-Namen im Profil
+  (`users/{uid}.chesscom`), sonst am Namen oder an der E-Mail, und liest
+  `users/{uid}/coach/state` (Summe von `xpByDevice`, `rivalryLevels.ts`).
+  Aaron und Ben sehen ihre Duelle über ihr Rivalen-Profil, ein Admin liest
+  sie direkt (Regeln: `isAdmin()` darf lesen, nie schreiben). Die Leserechte
+  für Admins wirken erst nach `firebase deploy --only firestore:rules`.
 - **Coach:** Tipps aus den Partien (`rivalryTips.ts`): Bilanz und Serie,
   Lieblingseröffnung des Gegners mit jeder Farbe, Lücken im eigenen
   Repertoire, Eröffnungen, in denen man gegen ihn schlecht punktet,

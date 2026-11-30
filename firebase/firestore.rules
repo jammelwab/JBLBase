@@ -181,7 +181,9 @@ service cloud.firestore {
 
     // Profile: linked accounts (Lichess, Chess.com username), settings.
     match /users/{uid} {
-      allow read, delete: if isOwner(uid);
+      // Admins lesen das Profil (Chess.com-Name) für Aaron gegen Ben (1.2.47)
+      allow read: if isOwner(uid) || isAdmin();
+      allow delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['lichess', 'chesscom', 'settings', 'updatedAt'])
         && (!('lichess' in request.resource.data) || request.resource.data.lichess is string)
@@ -234,7 +236,9 @@ service cloud.firestore {
       // JBL Coach (1.2.4): one document with XP per device, collected
       // rewards, streak and settings (see src/components/coach/coachSync.ts).
       match /coach/{docId} {
-        allow read, delete: if isOwner(uid);
+        // Admins lesen den Coach-Stand für die Level in Aaron gegen Ben (1.2.47)
+        allow read: if isOwner(uid) || isAdmin();
+        allow delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
           && docId == 'state'
           && request.resource.data.keys().hasOnly(

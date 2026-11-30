@@ -586,6 +586,16 @@ describe("JBL Coach (1.2.4)", () => {
     await assertFails(setDoc(doc(db, "users/alice/coach/state"), coachDoc({ xpByDevice: 5 })));
   });
 
+  test("admins read coach state and profile for Aaron vs Ben (1.2.47)", async () => {
+    await assertSucceeds(setDoc(doc(user("alice"), "users/alice/coach/state"), coachDoc()));
+    await assertSucceeds(setDoc(doc(user("alice"), "users/alice"), { chesscom: "a" }));
+    await assertSucceeds(getDoc(doc(admin(), "users/alice/coach/state")));
+    await assertSucceeds(getDoc(doc(admin(), "users/alice")));
+    await assertFails(getDoc(doc(user("bob"), "users/alice")));
+    await assertFails(setDoc(doc(admin(), "users/alice/coach/state"), coachDoc()));
+    await assertFails(setDoc(doc(admin(), "users/alice"), { chesscom: "x" }));
+  });
+
   test("the coach profile is read-only for the player", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), "coachProfiles/alice"), {
