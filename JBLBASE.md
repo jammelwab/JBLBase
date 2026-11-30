@@ -1222,7 +1222,7 @@ Duelle beider) erst nach `firebase deploy --only firestore:rules`.
 
 **Freischalten nach Coach-Level (ab 1.2.50):** `RIVALRY_UNLOCKS` in
 `rivalryStats.ts`: Vorbereitung ab Level 1, Statistik ab 3, Duell-Rückblick ab
-4, eigene schwache Stellen ab 5 (geplant: Wochen-Challenge 6, Gegner-Bot 8,
+4, eigene schwache Stellen ab 5, Gegner-Bot ab 8 (geplant: Wochen-Challenge 6,
 Überraschung der Woche 10). Admins sehen alles. Gesperrtes zeigt eine Karte
 mit den fehlenden XP; der Reiter „Coach“ listet, was schon frei ist.
 
@@ -1243,6 +1243,16 @@ direkten Partien, verlorene Partien zuerst, mit Motiv und Knopf zur Partie.
 durch; `duelReview` liefert den Wendepunkt, den teuersten Fehler jeder Seite
 mit dem besseren Zug und eine Lehre nach Motiv. Ergebnisse bleiben auf dem
 Gerät (`jbl-rivalry-duel-reviews`, höchstens 100).
+
+**Gegner-Bot (ab 1.2.50, ab Coach-Level 8):** In „Vorbereiten“ startet „Bot-Partie
+starten“ eine Coach-Partie gegen den Rivalen (`rivalryBot.ts`). Das Buch kommt
+aus seinen Chess.com-Partien (nur seine Züge, die ersten 24 Halbzüge, direkte
+Partien zählen dreifach, `rivalBook` über `buildBossBook`), danach spielt
+Stockfish auf seiner neuesten Wertung (`latestRating`; unter 1320 wie JBL auf
+der nächsten leichten Stufe). Das eigene Repertoire kommt wie sonst aus
+`prepareCoachGame`, der Coach meldet also, wenn man es verlässt. Der Bot gilt
+nur für die eine Partie (`rivalBotAtom` wird beim Start geleert); XP und
+Bericht laufen wie bei jeder Coach-Partie.
 
 - **Konten:** `RIVAL_PLAYERS` in `src/components/rivalry/rivalryGames.ts`:
   Aaron = Ragingforlife, Ben = mistersina. „Ich bin“ oben auf der Seite legt

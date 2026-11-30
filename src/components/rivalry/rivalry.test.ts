@@ -383,3 +383,39 @@ describe("Statistik und Freischalten", () => {
         expect(moveLabel(3, "Nc6")).toBe("2... Nc6");
     });
 });
+
+describe("Gegner-Bot", () => {
+    it("baut das Buch aus den Zügen des Rivalen, direkte Partien zählen mehr", async () => {
+        const { rivalBook } = await import("./rivalryBot");
+        const games = [game("a", "b", "1-0", "e4 c5"), game("x", "b", "1-0", "e4 e5")];
+        const book = rivalBook(games, "b", "a");
+        const afterE4 = book.filter((m) =>
+            m.epd.startsWith("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b"),
+        );
+        expect(afterE4.map((m) => [m.uci, m.weight])).toEqual([
+            ["c7c5", 3],
+            ["e7e5", 1],
+        ]);
+        // Weiß-Züge stammen nicht vom Rivalen
+        expect(book.some((m) => m.uci === "e2e4")).toBe(false);
+    });
+
+    it("nimmt die neueste Wertung und stellt Stockfish passend ein", async () => {
+        const { botEngine, latestRating, makeRivalBot } = await import("./rivalryBot");
+        const old = { ...game("a", "b", "1-0", "e4"), end: 100, blackElo: 1000 };
+        const recent = { ...game("b", "a", "1-0", "d4"), end: 200, whiteElo: 1450 };
+        const blitz = { ...game("b", "x", "1-0", "d4"), end: 300, whiteElo: 1300, speed: "blitz" };
+        expect(latestRating([old, recent, blitz], "b", "rapid")).toBe(1450);
+        expect(latestRating([old, recent, blitz], "b")).toBe(1300);
+        expect(latestRating([old], "z")).toBeNull();
+        expect(botEngine(1450).options).toContainEqual({ name: "UCI_Elo", value: "1450" });
+        expect(botEngine(900)).toMatchObject({ strength: "easy", randomMoveChance: 0.2 });
+        const bot = makeRivalBot([recent], { name: "Ben", chesscom: "B" }, "a", "black");
+        expect(bot).toMatchObject({
+            name: "Ben",
+            elo: 1450,
+            humanColor: "black",
+            strength: "medium",
+        });
+    });
+});

@@ -69,7 +69,8 @@ import {
   rivalryTabAtom,
 } from "./rivalryStore";
 import PlayersButton from "./RivalryPlayers";
-import RivalryStatsView from "./RivalryStatsView";
+import RivalBotCard from "./RivalryBotCard";
+import RivalryStatsView, { Unlockable } from "./RivalryStatsView";
 
 // Aus wessen Sicht die Seite schaut (Platz a oder b); leer: aus dem
 // Coach-Profil. Bis 1.2.47 stand hier "aaron" oder "ben".
@@ -660,6 +661,9 @@ function Prepare({ games, me }: { games: RivalGame[]; me: RivalId }) {
               </Stack>
             )}
           </Paper>
+          <Unlockable feature="bot">
+            <RivalBotCard games={games} me={meP} opp={opp} color={color} />
+          </Unlockable>
         </Stack>
       </Group>
     </Stack>

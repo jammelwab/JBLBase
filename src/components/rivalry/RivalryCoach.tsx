@@ -314,7 +314,7 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
 }
 
 // Was der Rivalitäts-Coach schon kann, nach Coach-Level (1.2.50)
-const BUILT: RivalryFeature[] = ["prep", "stats", "review", "blindSpots"];
+const BUILT: RivalryFeature[] = ["prep", "stats", "review", "blindSpots", "bot"];
 
 function UnlockList() {
   const { t } = useTranslation();

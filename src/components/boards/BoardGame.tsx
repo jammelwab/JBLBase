@@ -107,6 +107,7 @@ import {
   levelProgress,
 } from "@/components/coach/coachState";
 import { useCoachCommentary } from "@/components/coach/useCoachCommentary";
+import { rivalBotAtom } from "@/components/rivalry/rivalryBot";
 import { coachDiaryAtom } from "@/components/coach/coachDiary";
 import { type CoachPlan, coachSparringAtom, prepareCoachGame } from "@/components/coach/coachPlan";
 
@@ -180,12 +181,35 @@ function BoardGame() {
   const bossPending = useAtomValue(coachBossAtom).pending;
   const bossBook = useAtomValue(coachBossBookAtom);
   const [coachGameBoss, setCoachGameBoss] = useState(false);
+  // Gegner-Bot aus der Rivalität (1.2.51): spielt die nächste Coach-Partie
+  const [rivalBot, setRivalBot] = useAtom(rivalBotAtom);
 
   function getPlayers() {
     let isPlayer1White = inputColor === "white";
 
     if (inputColor === "random") {
       isPlayer1White = Math.random() > 0.5;
+    }
+
+    if (isCoachGame && stockfish && rivalBot) {
+      const human: OpponentSettings = { type: "human", name: t("Coach.Game.You") };
+      const names = new Set([...rivalBot.options.map((o) => o.name), "MultiPV", "Skill Level"]);
+      const bot: OpponentSettings = {
+        type: "engine",
+        engine: {
+          ...stockfish,
+          name: t("Rivalry.Bot.EngineName", { name: rivalBot.name }),
+          elo: rivalBot.elo,
+        },
+        go: rivalBot.go,
+        engineSettings: [
+          ...(stockfish.settings ?? []).filter(
+            (s) => !names.has(s.name) && s.name !== "UCI_LimitStrength" && s.name !== "UCI_Elo",
+          ),
+          ...rivalBot.options,
+        ],
+      };
+      return isPlayer1White ? { white: human, black: bot } : { white: bot, black: human };
     }
 
     if (isCoachGame && stockfish) {
@@ -479,9 +503,13 @@ function BoardGame() {
 
   async function startGame() {
     const playerSettings = getPlayers();
-    setCoachGameStrength(isCoachGame && bossPending ? "fairlyHard" : coachStrength);
-    setCoachGameAttack(isCoachGame && attackNow && !bossPending);
-    setCoachGameBoss(isCoachGame && bossPending);
+    // Der Bot gilt nur für diese eine Partie
+    const bot = isCoachGame && stockfish ? rivalBot : null;
+    if (bot) setRivalBot(null);
+    const boss = isCoachGame && bossPending && !bot;
+    setCoachGameStrength(bot ? bot.strength : boss ? "fairlyHard" : coachStrength);
+    setCoachGameAttack(isCoachGame && attackNow && !boss && !bot);
+    setCoachGameBoss(boss);
     setCoachTakebacks(0);
     setPlayers(playerSettings);
 
@@ -500,9 +528,17 @@ function BoardGame() {
     let plan: CoachPlan | null = null;
     if (isCoachGame) {
       const humanColor = playerSettings.white.type === "human" ? "white" : "black";
-      plan = bossPending
-        ? { book: bossBook, announce: [], sparring: false, repertoire: null, index: null }
-        : await prepareCoachGame(humanColor, coachDiary, coachSparring);
+      // Gegen den Bot: das eigene Repertoire wie sonst, das Buch aber vom Rivalen
+      plan = bot
+        ? {
+            ...(await prepareCoachGame(humanColor, [], false)),
+            book: bot.book,
+            announce: [],
+            sparring: false,
+          }
+        : boss
+          ? { book: bossBook, announce: [], sparring: false, repertoire: null, index: null }
+          : await prepareCoachGame(humanColor, coachDiary, coachSparring);
     }
     setCoachPlan(plan);
 
@@ -529,7 +565,11 @@ function BoardGame() {
           : null,
       moveBook: plan?.book ?? [],
       // Die leichten Stufen machen echte Anfängerfehler (nicht der Boss)
-      randomMoveChance: isCoachGame && !bossPending ? jblRandomMoveChance(coachStrength) : null,
+      randomMoveChance: bot
+        ? bot.randomMoveChance || null
+        : isCoachGame && !boss
+          ? jblRandomMoveChance(coachStrength)
+          : null,
     } as GameConfig;
 
     try {
@@ -906,7 +946,9 @@ function BoardGame() {
                 <CoachGameSetup
                   hasEngine={stockfish !== null}
                   hasPatricia={patricia !== null}
-                  boss={bossPending}
+                  boss={bossPending && !rivalBot}
+                  rivalBot={rivalBot ? { name: rivalBot.name, elo: rivalBot.elo } : null}
+                  onCancelRivalBot={() => setRivalBot(null)}
                   canStart={error === null}
                   onStart={startGame}
                 />
