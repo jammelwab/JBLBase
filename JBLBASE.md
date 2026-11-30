@@ -1214,4 +1214,3 @@ Duelle beider) erst nach `firebase deploy --only firestore:rules`.
   grober Fehler; das Motiv der besten Antwort (`detectMotifs`: Matt, Gabel,
   Fesselung, Spieß, ungedeckte Figur) ist das, was übersehen wurde. Die
   Ergebnisse bleiben auf dem Gerät (`jbl-rivalry-scans`).
-
