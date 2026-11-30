@@ -284,7 +284,7 @@ function Overview({ games, me }: { games: RivalGame[]; me: RivalId }) {
           </Stack>
         )}
       </Paper>
-      <RivalryDuels me={me} />
+      <RivalryDuels />
     </Stack>
   );
 }

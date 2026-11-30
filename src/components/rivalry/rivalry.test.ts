@@ -208,3 +208,23 @@ describe("canSeeRivalry", () => {
         expect(canSeeRivalry(null)).toBe(false);
     });
 });
+
+describe("Coach-Level für Admins", () => {
+    it("erkennt Aaron und Ben am Chess.com-Namen vor dem Namen", async () => {
+        const { matchRivalAccounts } = await import("./rivalryLevels");
+        expect(
+            matchRivalAccounts([
+                { uid: "u1", name: "Aaron Test", email: null },
+                { uid: "u2", name: "A", email: "x@y.de", chesscom: "RagingForLife" },
+                { uid: "u3", name: null, email: "ben.m@mail.de" },
+            ]),
+        ).toEqual({ aaron: "u2", ben: "u3" });
+        expect(matchRivalAccounts([{ uid: "u1", name: "Jannick", email: "j@x.de" }])).toEqual({});
+    });
+
+    it("summiert die XP aller Rechner", async () => {
+        const { coachXpOf } = await import("./rivalryLevels");
+        expect(coachXpOf({ xpByDevice: { a: 120, b: 30, c: "x" } })).toBe(150);
+        expect(coachXpOf(null)).toBeNull();
+    });
+});

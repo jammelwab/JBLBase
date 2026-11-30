@@ -74,26 +74,3 @@ export async function updateDuel(
         updatedAt: fs.serverTimestamp(),
     });
 }
-
-// Rivalität unter Insights (1.2.45): Admins sehen Level und Duelle beider
-// Spieler. coachRivals/{uid} liest ein Admin vollständig (firestore.rules).
-export type RivalLevel = { uid: string; name: string; level: number; xp: number };
-
-export async function fetchRivalLevels({
-    db,
-    firestore: fs,
-}: DuelFirestore): Promise<RivalLevel[]> {
-    const snap = await fs.getDocs(fs.query(fs.collection(db, "coachRivals"), fs.limit(20)));
-    const out: RivalLevel[] = [];
-    for (const d of snap.docs) {
-        const data = d.data() as Record<string, unknown>;
-        if (typeof data.level !== "number" || typeof data.xp !== "number") continue;
-        out.push({
-            uid: d.id,
-            name: typeof data.name === "string" ? data.name : "?",
-            level: data.level,
-            xp: data.xp,
-        });
-    }
-    return out;
-}

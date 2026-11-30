@@ -6,80 +6,62 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import useSWR from "swr";
 import {
-  coachRivalAtom,
   type Duel,
   duelPosition,
   duelWinner,
   hasRivalAtom,
 } from "@/components/coach/coachDuelState";
-import { coachProfileAtom } from "@/components/coach/coachProfile";
-import { coachXpAtom, levelProgress } from "@/components/coach/coachState";
+import { levelProgress } from "@/components/coach/coachState";
 import { activeTabAtom, tabsAtom } from "@/state/atoms";
 import { cloudFirestoreLive } from "@/utils/cloud/auth";
-import { fetchRivalLevels, listenDuels } from "@/utils/cloud/duelCloud";
+import { listenDuels } from "@/utils/cloud/duelCloud";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import { createTab } from "@/utils/tabs";
 import { type RivalId, rivalPlayer, RIVAL_PLAYERS } from "./rivalryGames";
+import { fetchRivalLevels, type RivalLevel } from "./rivalryLevels";
 
-type Level = { id: RivalId; uid: string | null; level: number; xp: number };
-
-// Name im Coach-Profil -> Aaron oder Ben
+// Name im Duell -> Aaron oder Ben
 function rivalIdOf(name: string | undefined): RivalId | null {
   const n = (name ?? "").toLowerCase();
   return RIVAL_PLAYERS.find((p) => n.includes(p.id))?.id ?? null;
 }
 
 /**
- * Wo die beiden im Coach stehen und ihre Partien in der App (Duelle).
- * Aaron und Ben sehen sich gegenseitig über das Rivalen-Profil, ein Admin
- * sieht beide.
+ * Coach-Level (vorerst nur für Admins) und die Partien der beiden in der App
+ * (Duelle). Aaron und Ben sehen ihre Duelle über das Rivalen-Profil, ein Admin
+ * sieht Level und Duelle beider.
  */
-function useLevels(me: RivalId): {
-  levels: Level[];
+function useLevels(): {
+  isAdmin: boolean;
+  levels: RivalLevel[];
   duelUid: string | null;
   reason: string | null;
 } {
   const account = useAtomValue(cloudAccountAtom);
   const hasRival = useAtomValue(hasRivalAtom);
-  const rival = useAtomValue(coachRivalAtom);
-  const profile = useAtomValue(coachProfileAtom);
-  const xp = useAtomValue(coachXpAtom);
   const isAdmin = account?.role === "admin";
-  const { data: adminLevels } = useSWR(
-    isAdmin && !hasRival ? ["rivalry-levels", account?.uid] : null,
-    async () => fetchRivalLevels(await cloudFirestoreLive()),
+  const { data, error } = useSWR(
+    isAdmin ? ["rivalry-levels", account?.uid] : null,
+    fetchRivalLevels,
+    { revalidateOnFocus: false },
   );
-  if (!account) return { levels: [], duelUid: null, reason: "signedOut" };
-  if (hasRival && rival) {
-    const meId = rivalIdOf(profile.name) ?? me;
-    const rivalId = rivalIdOf(rival.name) ?? (meId === "aaron" ? "ben" : "aaron");
-    return {
-      levels: [
-        { id: meId, uid: account.uid, level: levelProgress(xp).level, xp },
-        { id: rivalId, uid: rival.uid, level: rival.level, xp: rival.xp },
-      ],
-      duelUid: account.uid,
-      reason: null,
-    };
-  }
+  if (!account) return { isAdmin, levels: [], duelUid: null, reason: "signedOut" };
   if (isAdmin) {
-    const levels: Level[] = [];
-    for (const p of RIVAL_PLAYERS) {
-      const l = adminLevels?.find((x) => rivalIdOf(x.name) === p.id);
-      if (l) levels.push({ id: p.id, uid: l.uid, level: l.level, xp: l.xp });
-    }
+    const levels = data ?? [];
     return {
+      isAdmin,
       levels,
-      duelUid: levels[0]?.uid ?? null,
-      reason: adminLevels && levels.length === 0 ? "noLevels" : null,
+      duelUid: levels[0]?.uid ?? (hasRival ? account.uid : null),
+      reason: error ? "loadError" : data && levels.length === 0 ? "noLevels" : null,
     };
   }
-  return { levels: [], duelUid: null, reason: "noRival" };
+  if (hasRival) return { isAdmin, levels: [], duelUid: account.uid, reason: null };
+  return { isAdmin, levels: [], duelUid: null, reason: "noRival" };
 }
 
-export default function RivalryDuels({ me }: { me: RivalId }) {
+export default function RivalryDuels() {
   const { t, i18n } = useTranslation();
-  const { levels, duelUid, reason } = useLevels(me);
+  const { isAdmin, levels, duelUid, reason } = useLevels();
   const [duels, setDuels] = useState<Duel[]>([]);
   const setTabs = useSetAtom(tabsAtom);
   const setActiveTab = useSetAtom(activeTabAtom);
@@ -129,43 +111,45 @@ export default function RivalryDuels({ me }: { me: RivalId }) {
   }
 
   return (
-    <SimpleGrid cols={{ base: 1, md: 2 }}>
-      <Paper withBorder p="md">
-        <Text fw={600} mb="xs">
-          {t("Rivalry.Levels.Title")}
-        </Text>
-        {levels.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            {t(`Rivalry.Levels.${reason ?? "noLevels"}`)}
+    <SimpleGrid cols={{ base: 1, md: isAdmin ? 2 : 1 }}>
+      {isAdmin && (
+        <Paper withBorder p="md">
+          <Text fw={600} mb="xs">
+            {t("Rivalry.Levels.Title")}
           </Text>
-        ) : (
-          <Stack gap="sm">
-            {[...levels]
-              .sort((a, b) => b.level - a.level || b.xp - a.xp)
-              .map((l) => {
-                const p = levelProgress(l.xp);
-                return (
-                  <div key={l.id}>
-                    <Group justify="space-between">
-                      <Text size="sm" fw={600}>
-                        {rivalPlayer(l.id).name}
-                      </Text>
-                      <Text size="sm">
-                        {t("Rivalry.Levels.Level", { level: l.level, xp: l.xp })}
-                      </Text>
-                    </Group>
-                    <Progress
-                      value={p.needed ? (p.intoLevel / p.needed) * 100 : 0}
-                      color={l.id === "aaron" ? "blue" : "orange"}
-                      size="sm"
-                      radius="xl"
-                    />
-                  </div>
-                );
-              })}
-          </Stack>
-        )}
-      </Paper>
+          {levels.length === 0 ? (
+            <Text size="sm" c="dimmed">
+              {t(`Rivalry.Levels.${reason ?? "noLevels"}`)}
+            </Text>
+          ) : (
+            <Stack gap="sm">
+              {[...levels]
+                .sort((a, b) => b.level - a.level || b.xp - a.xp)
+                .map((l) => {
+                  const p = levelProgress(l.xp);
+                  return (
+                    <div key={l.id}>
+                      <Group justify="space-between">
+                        <Text size="sm" fw={600}>
+                          {rivalPlayer(l.id).name}
+                        </Text>
+                        <Text size="sm">
+                          {t("Rivalry.Levels.Level", { level: l.level, xp: l.xp })}
+                        </Text>
+                      </Group>
+                      <Progress
+                        value={p.needed ? (p.intoLevel / p.needed) * 100 : 0}
+                        color={l.id === "aaron" ? "blue" : "orange"}
+                        size="sm"
+                        radius="xl"
+                      />
+                    </div>
+                  );
+                })}
+            </Stack>
+          )}
+        </Paper>
+      )}
       <Paper withBorder p="md">
         <Group justify="space-between" mb="xs">
           <Text fw={600}>{t("Rivalry.Duels.Title")}</Text>
