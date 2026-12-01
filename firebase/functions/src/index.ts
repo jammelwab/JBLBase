@@ -164,7 +164,8 @@ export const deleteAccount = onCall({ cors: true, timeoutSeconds: 120 }, async (
 
 /**
  * Removes everything of one account: users/{uid} with all subcollections,
- * its shared repertoires and invitations, and the Firebase account.
+ * its shared repertoires and invitations, its coach records and duels, and
+ * the Firebase account.
  */
 async function deleteUserEverywhere(uid: string, ids: { email?: string; lichess?: string }) {
     const db = getFirestore();
@@ -187,10 +188,17 @@ async function deleteUserEverywhere(uid: string, ids: { email?: string; lichess?
         .doc(`roles/${uid}`)
         .delete()
         .catch(() => {});
-    await db
-        .doc(`coachRivals/${uid}`)
-        .delete()
-        .catch(() => {});
+    // Coach: Profil, Rivalen-Stand, Tageszähler und Duellpartien
+    await Promise.all(
+        ["coachRivals", "coachProfiles", "coachExplainUsage", "coachSayUsage"].map((c) =>
+            db
+                .doc(`${c}/${uid}`)
+                .delete()
+                .catch(() => {}),
+        ),
+    );
+    const duels = await db.collection("duels").where("players", "array-contains", uid).get();
+    await Promise.all(duels.docs.map((d) => d.ref.delete()));
     try {
         await getAuth().deleteUser(uid);
     } catch (e) {

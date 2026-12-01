@@ -21,6 +21,7 @@ import { celebration, coachCelebrationAtom } from "./CoachCelebration";
 import CoachDeepDive from "./CoachDeepDive";
 import CoachReport, { type CoachReportData } from "./CoachReport";
 import { coachAnalyzeAtom, coachReportOpenAtom } from "./coachReportState";
+import AiLabel from "./AiLabel";
 import { askCoach, countReactions } from "./coachCloud";
 import { DEEP_REACTIONS, motifsFor, type ReportMove, reportMoments } from "./coachDeep";
 import { coachIntroAtom } from "./coachIntroState";
@@ -663,6 +664,13 @@ export default function CoachGamePanel({
       style={{ overflow: "visible", position: "relative" }}
       data-tour="coach-game"
     >
+      {/* Einmal pro Coach-Fenster statt an jeder Blase (EU AI Act, Art. 50):
+          angemeldet formuliert Claude einen Teil von JBLs Sätzen */}
+      {account && (
+        <Box pos="absolute" top={8} right={10} style={{ zIndex: 2 }}>
+          <AiLabel />
+        </Box>
+      )}
       {/* JBL groß im Vordergrund (1.2.22): die Figur steht auf einer Bühne und
           ragt weit aus dem Rahmen, daneben groß das Zeichen, darunter die
           Sprechblase über die ganze Breite */}

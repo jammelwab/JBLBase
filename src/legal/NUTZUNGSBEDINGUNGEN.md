@@ -1,6 +1,6 @@
 # Nutzungsbedingungen für JBLBase
 
-Stand: 10. November 2026 (Version 2026-11-10)
+Stand: 1. Dezember 2026 (Version 2026-12-01)
 
 ## 1. Worum es geht
 
@@ -48,8 +48,11 @@ Einverständnis deiner Eltern oder anderer Erziehungsberechtigter.
   wieder unter der GPL-3.0 mit Quellcode weitergeben. Der vollständige
   Lizenztext liegt der Software bei (Datei `LICENSE`) und steht unter
   <https://www.gnu.org/licenses/gpl-3.0.html>.
-- Schach-Engines wie Stockfish oder Patricia werden nicht mitgeliefert. Wenn du
-  sie selbst herunterlädst, gelten deren eigene Lizenzen.
+- Die Installationsdateien bringen die Schach-Engines **Stockfish**
+  (GPL-3.0, <https://stockfishchess.org>) und **Patricia** von Adam Kulju
+  (MIT-Lizenz, <https://github.com/Adam-Kulju/Patricia>) unverändert mit. Ihre
+  Lizenztexte liegen im Engine-Ordner bei. Für Engines, die du selbst
+  herunterlädst, gelten deren eigene Lizenzen.
 - Die GPL-3.0 betrifft die Software. Sie gibt keinen Anspruch darauf, den
   Cloud-Dienst zu nutzen. Wer eine veränderte Fassung von JBLBase mit dem
   Cloud-Dienst verbindet, muss sich an diese Nutzungsbedingungen halten.
@@ -62,6 +65,9 @@ Einverständnis deiner Eltern oder anderer Erziehungsberechtigter.
 - Verknüpfen eines Lichess-Kontos und eines Chess.com-Benutzernamens.
 - Abgleich deiner Repertoires (als PGN-Dateien) und deines Trainingsfortschritts
   zwischen deinen Geräten.
+- Repertoires mit anderen freigeschalteten Personen teilen.
+- Im JBL Coach: Erklärungen und Sprüche, die eine KI formuliert (Abschnitt 9),
+  und Duelle gegen einen Rivalen.
 
 Der Cloud-Dienst ist **kostenlos** und wird freiwillig in meiner Freizeit
 betrieben. Es gibt deshalb **keinen Anspruch** darauf, dass er jederzeit
@@ -118,6 +124,10 @@ PGN-Export.
 - Engine-Bewertungen, Zugbewertungen, Eröffnungsstatistiken und
   Trainingsvorschläge werden automatisch berechnet oder von Drittanbietern
   geladen. Sie können falsch oder unvollständig sein.
+- Manche Texte im JBL Coach formuliert eine **KI** (Claude von Anthropic). Darauf
+  weist das kleine Zeichen „KI“ im Coach-Fenster hin. Die KI formuliert nur Fakten, die
+  Stockfish berechnet hat, kann sich dabei aber irren. Ob ein Zug gut oder
+  schlecht war, entscheidet die Engine, nicht die KI.
 - Weil der Cloud-Dienst kostenlos ist, hafte ich nur für **Vorsatz und grobe
   Fahrlässigkeit**. Für einen Mangel hafte ich nur, wenn ich ihn arglistig
   verschwiegen habe.
