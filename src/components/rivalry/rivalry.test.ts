@@ -19,7 +19,7 @@ import {
     type RivalGame,
     treeMovesAt,
 } from "./rivalryGames";
-import { monthsToFetch } from "./rivalryStore";
+import { monthsToFetch, refreshDue, RETRY_FAILED_MS, RIVALRY_REFRESH_MS } from "./rivalryStore";
 
 const START = makeFen(Chess.default().toSetup());
 
@@ -199,6 +199,22 @@ describe("monthsToFetch", () => {
         };
         expect(monthsToFetch([a, b], fetched)).toEqual([b]);
         expect(monthsToFetch([a, b], {})).toEqual([a, b]);
+    });
+
+    it("versucht Monate, die nicht ankamen, erst nach einer Weile wieder", () => {
+        const a = "https://api.chess.com/pub/player/x/games/2026/10";
+        const now = Date.UTC(2026, 11, 1);
+        expect(monthsToFetch([a], {}, { [a]: now - 1000 }, now)).toEqual([]);
+        expect(monthsToFetch([a], {}, { [a]: now - RETRY_FAILED_MS }, now)).toEqual([a]);
+    });
+});
+
+describe("refreshDue", () => {
+    it("holt beim Öffnen nur, wenn die letzte Aktualisierung alt ist", () => {
+        const now = Date.UTC(2026, 11, 1);
+        expect(refreshDue(null, now)).toBe(true);
+        expect(refreshDue(now - 1000, now)).toBe(false);
+        expect(refreshDue(now - RIVALRY_REFRESH_MS, now)).toBe(true);
     });
 });
 
@@ -417,5 +433,95 @@ describe("Gegner-Bot", () => {
             humanColor: "black",
             strength: "medium",
         });
+    });
+});
+
+describe("Überraschung der Woche", () => {
+    const games = [
+        game("x", "b", "1-0", "e4 c5 Nf3 d6 d4"),
+        game("y", "b", "1-0", "e4 c5 Nf3 d6 d4"),
+        game("z", "b", "1-0", "e4 c5 Nf3 d6 Bb5+"),
+        game("a", "b", "1-0", "e4 c5 Nf3 d6 d4"),
+        game("b", "w", "1-0", "d4 d5"),
+    ];
+
+    it("kennt alle Züge einer Stellung, Rochade als O-O", async () => {
+        const { legalMoves } = await import("./rivalrySurprise");
+        expect(legalMoves(START)).toHaveLength(20);
+        const castle = legalMoves(fenAfter(["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"]));
+        expect(castle.find((m) => m.san === "O-O")?.uci).toBe("e1h1");
+    });
+
+    it("findet häufige Stellungen, in denen man selbst am Zug ist", async () => {
+        const { surpriseSpots, weeklySpot } = await import("./rivalrySurprise");
+        const spots = surpriseSpots(games, "b", "white");
+        expect(spots[0]).toMatchObject({ line: ["e4", "c5"], count: 4, faced: { Nf3: 4 } });
+        expect(spots[1]).toMatchObject({
+            line: ["e4", "c5", "Nf3", "d6"],
+            faced: { d4: 3, "Bb5+": 1 },
+        });
+        expect(weeklySpot(spots, "2026-W49")).toBe(weeklySpot(spots, "2026-W49"));
+        expect(weeklySpot([], "2026-W49")).toBeNull();
+    });
+
+    it("nimmt den seltensten guten Zug, nie den üblichen", async () => {
+        const { chooseSurprise, surpriseSpots } = await import("./rivalrySurprise");
+        const spot = surpriseSpots(games, "b", "white")[1];
+        const s = chooseSurprise(
+            spot,
+            [
+                { san: "d4", winChance: 56 },
+                { san: "c3", winChance: 54 },
+                { san: "Bb5+", winChance: 55 },
+                { san: "h4", winChance: 40 },
+            ],
+            "2026-W49",
+        );
+        expect(s).toMatchObject({ san: "c3", seen: 0, usual: "d4", usualSeen: 3 });
+        expect(chooseSurprise(spot, [{ san: "d4", winChance: 56 }], "w")).toBeNull();
+    });
+});
+
+describe("Wochen-Challenge", () => {
+    it("gleiche Kennung auf beiden Geräten, Leiter wird schwerer", async () => {
+        const { challengeId, ladderRating } = await import("./rivalryChallenge");
+        expect(challengeId("2026-W49", "Ragingforlife", "mistersina")).toBe(
+            challengeId("2026-W49", "mistersina", "ragingforlife"),
+        );
+        expect(ladderRating(1)).toBeGreaterThan(ladderRating(0));
+    });
+
+    it("prüft die Züge einer Aufgabe", async () => {
+        const { checkPuzzleMove, startPuzzle, boardUci } = await import("./rivalryChallenge");
+        // Gegner zieht h7h6, dann Matt mit der Dame
+        const p = {
+            fen: "6k1/5ppp/8/8/8/8/5PPP/3Q2K1 b - - 0 1",
+            moves: "h7h6 d1d8",
+            rating: 900,
+        };
+        const s = startPuzzle(p)!;
+        expect(s).toMatchObject({ step: 1, lastMove: "h7h6" });
+        expect(checkPuzzleMove(p, s, "d1d2").kind).toBe("wrong");
+        expect(checkPuzzleMove(p, s, "d1d8").kind).toBe("solved");
+        // Längere Aufgabe: nach dem richtigen Zug antwortet der Gegner
+        const q = { ...p, moves: "h7h6 d1d7 g8h7 d7f7" };
+        const r = checkPuzzleMove(q, startPuzzle(q)!, "d1d7");
+        expect(r).toMatchObject({ kind: "continue", state: { step: 3, lastMove: "g8h7" } });
+        expect(boardUci("e7", "e8", "e7e8n", true)).toBe("e7e8n");
+        expect(boardUci("e7", "e8", undefined, true)).toBe("e7e8q");
+    });
+
+    it("Stand: wer weiter kam, liegt vorn", async () => {
+        const { parseChallenge, standings } = await import("./rivalryChallenge");
+        const c = parseChallenge("id", {
+            puzzles: [{ fen: "f", moves: "a b", rating: 900 }],
+            results: {
+                u1: { name: "Aaron", reached: 3, done: true, at: 5 },
+                u2: { name: "Ben", reached: 5, done: false, at: 9 },
+                u3: { name: "kaputt" },
+            },
+        })!;
+        expect(standings(c).map((r) => r.name)).toEqual(["Ben", "Aaron"]);
+        expect(parseChallenge("id", { puzzles: [{ fen: 1 }] })).toBeNull();
     });
 });
