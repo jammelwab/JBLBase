@@ -2,8 +2,9 @@ import { Badge, Tooltip } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 
 // Hinweis auf KI-Text (EU AI Act, Art. 50): Wer liest, was JBL sagt, soll
-// sehen, dass Claude den Satz formuliert hat. Bewusst dezent: ein kleines
-// graues „KI“ am Ende des Textes, der ganze Satz als Tooltip und für
+// sehen, dass Claude mitformuliert. Bewusst dezent: ein kleines graues „KI“
+// einmal pro Fenster (Coach-Partie oben rechts, an Erklärung und Bericht),
+// nicht an jeder Sprechblase; der ganze Satz als Tooltip und für
 // Screenreader. Die Coach-Einführung erklärt das Zeichen einmal.
 // Nur ein Span, damit es mitten in einem Text-Absatz stehen darf.
 export default function AiLabel() {

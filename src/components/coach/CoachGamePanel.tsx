@@ -68,9 +68,8 @@ const SIGN_COLOR: Record<string, string> = {
   "??": "#cf3a33",
 };
 
-// ai: Claude hat den Satz formuliert (kleines „KI“ an der Blase)
-type Bubble = { sign: string | null; text: string; key: number; ai?: boolean };
-type Say = { anim: CoachAnimation | null; text: string; sign: string | null; ai?: boolean };
+type Bubble = { sign: string | null; text: string; key: number };
+type Say = { anim: CoachAnimation | null; text: string; sign: string | null };
 
 // So viele Sätze bleiben im Verlauf
 const LOG_MAX = 60;
@@ -212,12 +211,7 @@ export default function CoachGamePanel({
                 setLog((l) =>
                   [
                     ...l,
-                    {
-                      sign: item.sign,
-                      text: item.text,
-                      ai: item.ai,
-                      key: Date.now() + Math.random(),
-                    },
+                    { sign: item.sign, text: item.text, key: Date.now() + Math.random() },
                   ].slice(-LOG_MAX),
                 ),
               item.anim ? 300 : 0,
@@ -230,11 +224,8 @@ export default function CoachGamePanel({
   };
 
   // Satz zu Start und Ende von Claude, sonst der feste Spruch
-  const eventText = async (
-    event: "start" | "win" | "loss" | "draw",
-    fallback: string,
-  ): Promise<{ text: string; ai: boolean }> => {
-    if (!account) return { text: fallback, ai: false };
+  const eventText = async (event: "start" | "win" | "loss" | "draw", fallback: string) => {
+    if (!account) return fallback;
     const answer = await askCoach(
       {
         event,
@@ -244,7 +235,7 @@ export default function CoachGamePanel({
       },
       EVENT_TIMEOUT_MS,
     );
-    return answer ? { text: answer, ai: true } : { text: fallback, ai: false };
+    return answer ?? fallback;
   };
 
   const deliver = (anim: CoachAnimation | null, lineKey: string, sign: string | null, extra = "") =>
@@ -329,9 +320,7 @@ export default function CoachGamePanel({
     // Theorie und solide Züge: kurzer Kommentar, kein Zeichen, kein Ton
     if (comment.reaction === "book" || comment.reaction === "solid") {
       if (comment.text) {
-        speak([
-          { anim: REACTION_ANIMATION[comment.reaction], text: comment.text, sign: null, ai: true },
-        ]);
+        speak([{ anim: REACTION_ANIMATION[comment.reaction], text: comment.text, sign: null }]);
         return;
       }
       const extra =
@@ -370,7 +359,7 @@ export default function CoachGamePanel({
     // Claudes Satz, sonst der feste Spruch; auch dann, wenn Claude gerade
     // dasselbe schon gesagt hat
     if (comment.text && !saidRecently(comment.text))
-      speak([{ anim: REACTION_ANIMATION[comment.reaction], text: comment.text, sign, ai: true }]);
+      speak([{ anim: REACTION_ANIMATION[comment.reaction], text: comment.text, sign }]);
     else deliver(REACTION_ANIMATION[comment.reaction], comment.reaction, sign, better);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comment]);
@@ -472,8 +461,8 @@ export default function CoachGamePanel({
       ];
       if (boss) speak([{ anim: "think", text: line("bossStart"), sign: null }, ...rest]);
       else
-        void eventText("start", line("start")).then(({ text, ai }) => {
-          if (gen === speechGen.current) speak([{ anim: "hello", text, sign: null, ai }, ...rest]);
+        void eventText("start", line("start")).then((text) => {
+          if (gen === speechGen.current) speak([{ anim: "hello", text, sign: null }, ...rest]);
         });
     }
     // Eine Partie, die nicht aus der Grundstellung kam, zählt nicht
@@ -637,9 +626,9 @@ export default function CoachGamePanel({
       if (done.lines.some((l) => l.key === "tired"))
         after.push({ anim: "think", text: line("tired"), sign: null });
       const gen = ++speechGen.current;
-      void eventText(outcome, line(outcome)).then(({ text, ai }) => {
+      void eventText(outcome, line(outcome)).then((text) => {
         if (gen !== speechGen.current) return;
-        speak([{ anim: outcome === "draw" ? null : outcome, text, sign: null, ai }, ...after]);
+        speak([{ anim: outcome === "draw" ? null : outcome, text, sign: null }, ...after]);
       });
       timers.current.push(setTimeout(() => setReceipt({ lines: done.lines, lock }), 2400));
       // Der Partiebericht kommt von selbst, wenn JBL fertig gesprochen hat
@@ -675,6 +664,13 @@ export default function CoachGamePanel({
       style={{ overflow: "visible", position: "relative" }}
       data-tour="coach-game"
     >
+      {/* Einmal pro Coach-Fenster statt an jeder Blase (EU AI Act, Art. 50):
+          angemeldet formuliert Claude einen Teil von JBLs Sätzen */}
+      {account && (
+        <Box pos="absolute" top={8} right={10} style={{ zIndex: 2 }}>
+          <AiLabel />
+        </Box>
+      )}
       {/* JBL groß im Vordergrund (1.2.22): die Figur steht auf einer Bühne und
           ragt weit aus dem Rahmen, daneben groß das Zeichen, darunter die
           Sprechblase über die ganze Breite */}
@@ -725,12 +721,6 @@ export default function CoachGamePanel({
           >
             <Text size="lg" fw={600} lh={1.3}>
               {latest.text}
-              {latest.ai && (
-                <>
-                  {" "}
-                  <AiLabel />
-                </>
-              )}
             </Text>
           </Paper>
         ) : (
@@ -751,12 +741,6 @@ export default function CoachGamePanel({
                     </Text>
                   )}
                   {b.text}
-                  {b.ai && (
-                    <>
-                      {" "}
-                      <AiLabel />
-                    </>
-                  )}
                 </Text>
               ))}
             </Stack>

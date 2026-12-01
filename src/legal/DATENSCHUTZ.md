@@ -184,8 +184,8 @@ verschickt Firebase die Standard-Mails von Google.
 Einige Texte des JBL Coaches (die Antwort auf „Warum?“, die ausführliche
 Erklärung eines Fehlers, der Partiebericht und manche Sprüche während der
 Partie) formuliert die KI **Claude** von der **Anthropic PBC** (San Francisco,
-USA). Das passiert nur, wenn du angemeldet und freigeschaltet bist. Du
-erkennst diese Texte am kleinen Zeichen „KI“.
+USA). Das passiert nur, wenn du angemeldet und freigeschaltet bist. Darauf
+weist das kleine Zeichen „KI“ im Coach-Fenster hin.
 
 - **Was an Anthropic geht:** nur Schachdaten, also Stellung, Zug, die von
   Stockfish berechnete Bewertung und Folge, Motive, Ergebnis und Eröffnung

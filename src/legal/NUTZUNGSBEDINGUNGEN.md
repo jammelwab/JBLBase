@@ -124,8 +124,8 @@ PGN-Export.
 - Engine-Bewertungen, Zugbewertungen, Eröffnungsstatistiken und
   Trainingsvorschläge werden automatisch berechnet oder von Drittanbietern
   geladen. Sie können falsch oder unvollständig sein.
-- Manche Texte im JBL Coach formuliert eine **KI** (Claude von Anthropic). Du
-  erkennst sie am kleinen Zeichen „KI“. Die KI formuliert nur Fakten, die
+- Manche Texte im JBL Coach formuliert eine **KI** (Claude von Anthropic). Darauf
+  weist das kleine Zeichen „KI“ im Coach-Fenster hin. Die KI formuliert nur Fakten, die
   Stockfish berechnet hat, kann sich dabei aber irren. Ob ein Zug gut oder
   schlecht war, entscheidet die Engine, nicht die KI.
 - Weil der Cloud-Dienst kostenlos ist, hafte ich nur für **Vorsatz und grobe
