@@ -1222,8 +1222,8 @@ Duelle beider) erst nach `firebase deploy --only firestore:rules`.
 
 **Freischalten nach Coach-Level (ab 1.2.50):** `RIVALRY_UNLOCKS` in
 `rivalryStats.ts`: Vorbereitung ab Level 1, Statistik ab 3, Duell-Rückblick ab
-4, eigene schwache Stellen ab 5, Gegner-Bot ab 8 (geplant: Wochen-Challenge 6,
-Überraschung der Woche 10). Admins sehen alles. Gesperrtes zeigt eine Karte
+4, eigene schwache Stellen ab 5, Wochen-Challenge ab 6, Gegner-Bot ab 8,
+Überraschung der Woche ab 10. Admins sehen alles. Gesperrtes zeigt eine Karte
 mit den fehlenden XP; der Reiter „Coach“ listet, was schon frei ist.
 
 **Statistik (ab 1.2.50):** Reiter „Statistik“ mit Chess.com-Wertung beider je
@@ -1253,6 +1253,44 @@ der nächsten leichten Stufe). Das eigene Repertoire kommt wie sonst aus
 `prepareCoachGame`, der Coach meldet also, wenn man es verlässt. Der Bot gilt
 nur für die eine Partie (`rivalBotAtom` wird beim Start geleert); XP und
 Bericht laufen wie bei jeder Coach-Partie.
+
+**Wochen-Challenge (ab 1.2.51, ab Coach-Level 6):** Im Reiter „Coach“. Jede
+Woche bekommen beide Rivalen dieselbe Leiter aus `CHALLENGE_SIZE` (20)
+Puzzles, von Wertung 900 an je 80 schwerer (`rivalryChallenge.ts`). Wer die
+Woche zuerst öffnet, zieht die Puzzles aus der eigenen Puzzle-Datenbank und
+legt sie in Firestore ab (`rivalryChallenges/{Woche}_{a}_{b}`,
+`challengeCloud.ts`, per Transaktion, damit es nur eine Leiter gibt). Ein
+falscher Zug beendet den Lauf, jedes gelöste Puzzle gibt `CHALLENGE_XP` (5)
+Coach-XP, ein Matt zählt immer. Wer weiter kommt, gewinnt die Woche; bei
+Gleichstand wer früher fertig war (`standings`). Die Regeln erlauben Lesen und
+Anlegen mit dem Recht `rivalry`, beim Ändern nur den eigenen Eintrag in
+`results`, nur vorwärts und nicht mehr nach dem Ende. Braucht Anmeldung und
+`firebase deploy --only firestore:rules`.
+
+**Schneller laden (ab 1.2.51):** Beim Öffnen der Seite und nach einem
+Neustart zeigt die App sofort, was in `rivalry_games.json` liegt, und holt nur
+dann neu, wenn die letzte Aktualisierung länger als 5 Minuten her ist
+(`refreshDue`; der Knopf „Aktualisieren“ holt immer). Monate, die Chess.com nicht
+liefert, werden einmal nach 2 Sekunden und danach höchstens stündlich erneut
+versucht (`failed` in der Datei, `RETRY_FAILED_MS`). Die Ergebnisse des
+Fehler-Checks liegen nicht mehr im Browser-Speicher, sondern in
+`rivalry_scans.json` (höchstens 2000 Partien; alte Daten werden beim ersten
+Start übernommen). Eine Partie, die die Engine nicht prüfen kann, hält den Check
+nicht mehr an: Sie wird gemerkt und übersprungen. Scheitert der ganze Stapel,
+liegt es an der Engine, dann wird nichts gemerkt und der Fehler angezeigt.
+
+**Überraschung der Woche (ab 1.2.51, ab Coach-Level 10):** Im Reiter „Coach“,
+für beide Farben (`rivalrySurprise.ts`). Aus den Partien des Rivalen mit der
+anderen Farbe sucht `surpriseSpots` Stellungen der ersten 10 Halbzüge, in denen der
+Rivale mindestens dreimal war; `weeklySpot` wählt jede Woche eine andere.
+Stockfish bewertet jeden möglichen Zug einzeln (Tiefe 14, die
+Engine-Analyse liefert nur zwei Linien je Stellung);
+`chooseSurprise` nimmt den Zug,
+den der Rivale am seltensten gesehen hat und der höchstens
+`SURPRISE_TOLERANCE` (4) Prozentpunkte Gewinnchance schlechter ist als der
+beste. Ist das ohnehin sein üblicher Zug, wird die nächste Stellung versucht
+(höchstens drei). Das Ergebnis bleibt pro Woche auf dem Gerät
+(`jbl-rivalry-surprise`); „Zeig mir das“ springt in „Vorbereiten“.
 
 - **Konten:** `RIVAL_PLAYERS` in `src/components/rivalry/rivalryGames.ts`:
   Aaron = Ragingforlife, Ben = mistersina. „Ich bin“ oben auf der Seite legt

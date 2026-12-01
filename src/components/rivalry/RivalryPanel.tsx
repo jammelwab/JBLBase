@@ -61,6 +61,7 @@ import {
 import { headToHead } from "./rivalryTips";
 import {
   RIVALRY_REFRESH_MS,
+  loadRivalryScans,
   refreshRivalry,
   rivalryGamesAtom,
   rivalryPrepTargetAtom,
@@ -100,6 +101,8 @@ function useRivalryGames() {
   const status = useAtomValue(rivalryStatusAtom);
   // Live: beim Öffnen und dann alle paar Minuten nach neuen Partien schauen
   useEffect(() => {
+    // Gespeichertes sofort zeigen; neu geholt wird nur, wenn es länger her ist
+    void loadRivalryScans();
     void refreshRivalry();
     const id = setInterval(() => void refreshRivalry(), RIVALRY_REFRESH_MS);
     return () => clearInterval(id);
@@ -233,7 +236,7 @@ function UpdateStatus() {
         size="xs"
         leftSection={<IconRefresh size="0.9rem" />}
         loading={status.updating}
-        onClick={() => void refreshRivalry()}
+        onClick={() => void refreshRivalry({ force: true })}
       >
         {t("Rivalry.Refresh")}
       </Button>

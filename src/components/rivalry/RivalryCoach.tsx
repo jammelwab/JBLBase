@@ -36,7 +36,9 @@ import { lineText } from "@/utils/gamesTree";
 import { START_FEN } from "./RivalryBoard";
 import { useRivalRepertoire } from "./useRivalRepertoire";
 import { isUnlocked, RIVALRY_UNLOCKS, type RivalryFeature } from "./rivalryStats";
-import { useRivalryLevel } from "./RivalryStatsView";
+import { Unlockable, useRivalryLevel } from "./RivalryStatsView";
+import SurpriseCard from "./RivalrySurpriseCard";
+import ChallengeCard from "./RivalryChallengeCard";
 import {
   findMistakes,
   overlooked,
@@ -52,6 +54,7 @@ import {
 import {
   rivalryPlayersAtom,
   rivalryPrepTargetAtom,
+  rivalryScanFailedAtom,
   rivalryScansAtom,
   rivalryPrepXpDayAtom,
   rivalryTabAtom,
@@ -70,7 +73,8 @@ const SCAN_ID = "rivalry_scan";
 const SCAN_BATCH = 20;
 // Längere Partien werden nur bis hierhin geprüft
 const SCAN_PLIES = 100;
-const MAX_STORED = 600;
+// Seit 1.2.51 in einer Datei statt im Browser-Speicher, daher mehr Platz
+const MAX_STORED = 2000;
 
 function tipText(t: TFunction, tip: Tip, me: string, opp: string): string {
   switch (tip.kind) {
@@ -161,6 +165,12 @@ export default function RivalryCoach({ games, me }: { games: RivalGame[]; me: Ri
     <Stack>
       <Walkthrough tips={tips} me={meP.name} opp={opp.name} />
       <UnlockList />
+      <Unlockable feature="challenge">
+        <ChallengeCard me={meP} opp={opp} />
+      </Unlockable>
+      <Unlockable feature="surprise">
+        <SurpriseCard games={games} opp={opp} />
+      </Unlockable>
       <MistakeScan games={games} a={mine} b={theirs} scans={scans} setScans={setScans} />
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <OverlookCard
@@ -314,7 +324,15 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
 }
 
 // Was der Rivalitäts-Coach schon kann, nach Coach-Level (1.2.50)
-const BUILT: RivalryFeature[] = ["prep", "stats", "review", "blindSpots", "bot"];
+const BUILT: RivalryFeature[] = [
+  "prep",
+  "stats",
+  "review",
+  "blindSpots",
+  "challenge",
+  "bot",
+  "surprise",
+];
 
 function UnlockList() {
   const { t } = useTranslation();
@@ -402,10 +420,12 @@ function MistakeScan({
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [skipped, setSkipped] = useState(0);
+  const [failed, setFailed] = useAtom(rivalryScanFailedAtom);
   const stop = useRef(false);
   const queue = useMemo(
-    () => scanQueue(games, a, b, new Set(Object.keys(scans))),
-    [games, a, b, scans],
+    () => scanQueue(games, a, b, new Set([...Object.keys(scans), ...Object.keys(failed)])),
+    [games, a, b, scans, failed],
   );
   const batch = Math.min(queue.length, SCAN_BATCH);
 
@@ -423,8 +443,12 @@ function MistakeScan({
     setRunning(true);
     setError(null);
     setDone(0);
+    setSkipped(0);
     const options = checkEngineOptions(engineOptions(engine.settings ?? undefined, power));
     let result = { ...scans };
+    let failedNow = { ...failed };
+    let skips = 0;
+    let lastError: string | null = null;
     try {
       for (const [i, game] of queue.slice(0, SCAN_BATCH).entries()) {
         if (stop.current) break;
@@ -438,8 +462,15 @@ function MistakeScan({
         );
         if (stop.current) break;
         if (res.status !== "ok") {
-          setError(res.error);
-          break;
+          // Eine Partie, die die Engine nicht schafft, merken und weitermachen,
+          // statt den ganzen Check anzuhalten (sie käme sonst jedes Mal zuerst)
+          skips++;
+          lastError = res.error;
+          failedNow = { ...failedNow, [game.id]: Date.now() };
+          setFailed(failedNow);
+          setSkipped(skips);
+          setDone(i + 1);
+          continue;
         }
         const short = { ...game, moves: game.moves.slice(0, moves.length) };
         result = { ...result, [game.id]: findMistakes(short, res.data, [a, b]) };
@@ -449,6 +480,12 @@ function MistakeScan({
           for (const k of keys.slice(0, keys.length - MAX_STORED)) delete result[k];
         setScans(result);
         setDone(i + 1);
+      }
+      // Ging gar nichts, liegt es eher an der Engine als an den Partien
+      // (dann nichts als kaputt merken, damit es beim nächsten Mal wieder versucht wird)
+      if (skips > 0 && skips === Math.min(queue.length, SCAN_BATCH)) {
+        setFailed(failed);
+        setError(lastError);
       }
     } catch (e) {
       setError(String(e));
@@ -500,6 +537,11 @@ function MistakeScan({
             {t("Rivalry.Coach.Scan.Progress", { done, total: batch })}
           </Text>
         </Stack>
+      )}
+      {!running && skipped > 0 && !error && (
+        <Text size="xs" c="dimmed" mt="xs">
+          {t("Rivalry.Coach.Scan.Skipped", { count: skipped })}
+        </Text>
       )}
       {!running && queue.length > batch && (
         <Text size="xs" c="dimmed" mt="xs">

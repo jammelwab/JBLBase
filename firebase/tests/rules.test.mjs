@@ -717,3 +717,46 @@ describe("JBL Coach: Warum? (1.2.9)", () => {
     );
   });
 });
+
+describe("Rivalität: Wochen-Challenge (1.2.51)", () => {
+  const puzzles = [{ fen: "8/8/8/8/8/8/8/K6k w - - 0 1", moves: "a1a2 h1h2", rating: 900 }];
+  const ref = (db) => doc(db, "rivalryChallenges/2026-W49_a_b");
+  const entry = (extra = {}) => ({
+    name: "Aaron",
+    reached: 0,
+    done: false,
+    at: serverTimestamp(),
+    ...extra,
+  });
+
+  test("only accounts with the rivalry right create and read", async () => {
+    const data = { puzzles, results: {}, createdAt: serverTimestamp() };
+    await assertFails(setDoc(ref(user("alice")), data));
+    await assertSucceeds(setDoc(ref(withPerms({ rivalry: true })), data));
+    await assertSucceeds(getDoc(ref(withPerms({ rivalry: true }, "bob"))));
+    await assertFails(getDoc(ref(user("bob"))));
+    await assertFails(setDoc(ref(withPerms({ rivalry: true })), { ...data, results: { x: 1 } }));
+  });
+
+  test("everyone writes only their own result, only forward, and not after the end", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(ref(ctx.firestore()), { puzzles, results: {}, createdAt: new Date() });
+    });
+    const alice = withPerms({ rivalry: true });
+    const bob = withPerms({ rivalry: true }, "bob");
+    await assertSucceeds(updateDoc(ref(alice), { "results.alice": entry() }));
+    await assertFails(updateDoc(ref(alice), { "results.bob": entry() }));
+    await assertSucceeds(updateDoc(ref(alice), { "results.alice": entry({ reached: 1 }) }));
+    await assertFails(updateDoc(ref(alice), { "results.alice": entry({ reached: 0 }) }));
+    // mehr als die Leiter lang ist geht nicht
+    await assertFails(updateDoc(ref(alice), { "results.alice": entry({ reached: 2 }) }));
+    await assertSucceeds(
+      updateDoc(ref(alice), { "results.alice": entry({ reached: 1, done: true }) }),
+    );
+    await assertFails(
+      updateDoc(ref(alice), { "results.alice": entry({ reached: 1, done: false }) }),
+    );
+    await assertSucceeds(updateDoc(ref(bob), { "results.bob": entry({ name: "Ben" }) }));
+    await assertFails(updateDoc(ref(bob), { puzzles: [] }));
+  });
+});

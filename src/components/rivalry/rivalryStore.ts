@@ -2,6 +2,11 @@
 // Gerät behalten (App-Datenordner, rivalry_games.json). Ein Monat, der schon
 // vorbei war, als er geholt wurde, wird nie wieder geladen; nur der laufende
 // Monat kommt bei jeder Aktualisierung neu.
+//
+// 1.2.51: Beim Öffnen der Seite oder nach einem Neustart wird nur geholt, wenn
+// die letzte Aktualisierung länger als RIVALRY_REFRESH_MS her ist. Monate, die
+// Chess.com nicht liefert, werden höchstens stündlich erneut versucht statt bei
+// jedem Öffnen. Die Ergebnisse des Fehler-Checks liegen in rivalry_scans.json.
 
 import { BaseDirectory, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { fetch } from "@tauri-apps/plugin-http";
@@ -42,6 +47,8 @@ type StoredFile = {
     months: Record<string, number>;
     games: RivalGame[];
     updatedAt: number;
+    // Archiv-URL -> wann es zuletzt nicht geklappt hat (ms)
+    failed?: Record<string, number>;
 };
 
 export type RivalryStatus = {
@@ -65,6 +72,7 @@ export const rivalryStatusAtom = atom<RivalryStatus>({
 });
 
 let months: Record<string, number> = {};
+let failed: Record<string, number> = {};
 let loading: Promise<void> | null = null;
 
 function setStatus(patch: Partial<RivalryStatus>) {
@@ -78,6 +86,7 @@ export function loadRivalryGames(): Promise<void> {
             if (Array.isArray(data.games)) store.set(rivalryGamesAtom, data.games);
             if (data.months && typeof data.months === "object" && data.version === FILE_VERSION)
                 months = data.months;
+            if (data.failed && typeof data.failed === "object") failed = data.failed;
             setStatus({ updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : null });
         })
         .catch(() => {})
@@ -91,6 +100,7 @@ async function save(updatedAt: number) {
         months,
         games: store.get(rivalryGamesAtom),
         updatedAt,
+        failed,
     };
     await writeTextFile(RIVALRY_FILE, JSON.stringify(data), options).catch((e) =>
         warn(`Could not save ${RIVALRY_FILE}: ${e}`),
@@ -108,18 +118,44 @@ export function monthEnd(archive: string): number {
  * Holen noch nicht vorbei waren (eine Stunde Puffer, Chess.com legt Partien
  * kurz nach Mitternacht noch in den alten Monat).
  */
-export function monthsToFetch(archives: string[], fetched: Record<string, number>): string[] {
+export function monthsToFetch(
+    archives: string[],
+    fetched: Record<string, number>,
+    failedAt: Record<string, number> = {},
+    now = Date.now(),
+): string[] {
     const hour = 60 * 60 * 1000;
     return archives.filter((a) => {
+        // Kam der Monat vor Kurzem nicht an, erst später wieder versuchen
+        if (failedAt[a] !== undefined && now - failedAt[a] < RETRY_FAILED_MS) return false;
         const at = fetched[a];
         return at === undefined || at < monthEnd(a) + hour;
     });
 }
 
-async function getJson(url: string): Promise<unknown> {
+// Wann ein Monat, der nicht ankam, wieder versucht wird
+export const RETRY_FAILED_MS = 60 * 60 * 1000;
+
+/** Muss beim Öffnen neu geholt werden? Nur wenn die letzte Aktualisierung alt ist. */
+export function refreshDue(updatedAt: number | null, now = Date.now()): boolean {
+    return updatedAt === null || now - updatedAt >= RIVALRY_REFRESH_MS;
+}
+
+async function getJsonOnce(url: string): Promise<unknown> {
     const response = await fetch(url, { headers: apiHeaders(), method: "GET" });
     if (!response.ok) throw new Error(`${response.status} ${url}`);
     return response.json();
+}
+
+// Chess.com bremst manchmal kurz (429) oder antwortet nicht: einmal nach einer
+// Pause noch einmal versuchen
+async function getJson(url: string): Promise<unknown> {
+    try {
+        return await getJsonOnce(url);
+    } catch {
+        await new Promise((r) => setTimeout(r, 2000));
+        return getJsonOnce(url);
+    }
 }
 
 let running: Promise<number> | null = null;
@@ -136,8 +172,20 @@ export const rivalryPlayersAtom = atom(
         ),
 );
 
-/** Neue Partien beider Konten holen. Liefert, wie viele neu dazukamen. */
-export function refreshRivalry(): Promise<number> {
+/**
+ * Neue Partien beider Konten holen. Liefert, wie viele neu dazukamen. Ohne
+ * `force` nur, wenn die letzte Aktualisierung länger als RIVALRY_REFRESH_MS her ist.
+ */
+export function refreshRivalry({ force = false } = {}): Promise<number> {
+    if (running) return running;
+    if (!force) {
+        const due = loadRivalryGames().then(() =>
+            refreshDue(store.get(rivalryStatusAtom).updatedAt)
+                ? refreshRivalry({ force: true })
+                : 0,
+        );
+        return due;
+    }
     running ??= (async () => {
         await loadRivalryGames();
         setStatus({ updating: true, error: null, done: 0, total: 0 });
@@ -151,12 +199,12 @@ export function refreshRivalry(): Promise<number> {
                 const archives = Array.isArray(data.archives)
                     ? data.archives.filter((a): a is string => typeof a === "string")
                     : [];
-                todo.push(...monthsToFetch(archives, months));
+                todo.push(...monthsToFetch(archives, months, failed));
             }
             setStatus({ total: todo.length });
             // Neueste Monate zuerst, damit beim ersten Laden das Aktuelle schnell da ist
             todo.sort((a, b) => monthEnd(b) - monthEnd(a));
-            let failed = 0;
+            let failures = 0;
             for (const [i, archive] of todo.entries()) {
                 const at = Date.now();
                 try {
@@ -166,8 +214,13 @@ export function refreshRivalry(): Promise<number> {
                         .filter((g): g is RivalGame => g !== null);
                     store.set(rivalryGamesAtom, mergeGames(store.get(rivalryGamesAtom), games));
                     months = { ...months, [archive]: at };
+                    if (failed[archive] !== undefined) {
+                        const { [archive]: _, ...rest } = failed;
+                        failed = rest;
+                    }
                 } catch (e) {
-                    failed++;
+                    failures++;
+                    failed = { ...failed, [archive]: Date.now() };
                     warn(`Rivalry: ${e}`);
                 }
                 setStatus({ done: i + 1 });
@@ -178,7 +231,7 @@ export function refreshRivalry(): Promise<number> {
             await save(now);
             setStatus({
                 updatedAt: now,
-                error: failed > 0 ? `${failed}/${todo.length}` : null,
+                error: failures > 0 ? `${failures}/${todo.length}` : null,
             });
         } catch (e) {
             setStatus({ error: String(e) });
@@ -200,8 +253,69 @@ export const rivalryPrepTargetAtom = atom<{ color: "white" | "black"; line: stri
 // Tag, an dem es zuletzt XP für die Vorbereitung gab
 export const rivalryPrepXpDayAtom = atomWithStorage<string>("jbl-rivalry-prep-xp", "");
 
-// Ergebnisse des Fehler-Checks je Partie (Link -> Fehler), bleiben auf dem Gerät
-export const rivalryScansAtom = atomWithStorage<Record<string, ScanMistake[]>>(
-    "jbl-rivalry-scans",
-    {},
+// Ergebnisse des Fehler-Checks je Partie (Link -> Fehler). Bis 1.2.50 im
+// Browser-Speicher (der war schnell voll, dann ging alles verloren), ab 1.2.51
+// in rivalry_scans.json. Partien, die die Engine nicht prüfen konnte, stehen in
+// `failed` und kommen nicht wieder in die Warteschlange.
+export const RIVALRY_SCANS_FILE = "rivalry_scans.json";
+const LEGACY_SCANS_KEY = "jbl-rivalry-scans";
+
+type ScansState = { scans: Record<string, ScanMistake[]>; failed: Record<string, number> };
+const scansStateAtom = atom<ScansState>({ scans: {}, failed: {} });
+let scansLoading: Promise<void> | null = null;
+
+function readLegacyScans(): Record<string, ScanMistake[]> {
+    try {
+        const raw = localStorage.getItem(LEGACY_SCANS_KEY);
+        const data = raw ? (JSON.parse(raw) as unknown) : null;
+        return data && typeof data === "object" ? (data as Record<string, ScanMistake[]>) : {};
+    } catch {
+        return {};
+    }
+}
+
+/** Fehler-Check-Ergebnisse vom Gerät laden (einmal; alte Daten werden übernommen). */
+export function loadRivalryScans(): Promise<void> {
+    scansLoading ??= readTextFile(RIVALRY_SCANS_FILE, options)
+        .then((text) => {
+            const data = JSON.parse(text) as Partial<ScansState>;
+            store.set(scansStateAtom, {
+                scans: data.scans && typeof data.scans === "object" ? data.scans : {},
+                failed: data.failed && typeof data.failed === "object" ? data.failed : {},
+            });
+        })
+        .catch(async () => {
+            const legacy = readLegacyScans();
+            if (Object.keys(legacy).length === 0) return;
+            store.set(scansStateAtom, { scans: legacy, failed: {} });
+            await saveScans();
+        });
+    return scansLoading;
+}
+
+async function saveScans() {
+    await writeTextFile(RIVALRY_SCANS_FILE, JSON.stringify(store.get(scansStateAtom)), options)
+        .then(() => {
+            try {
+                localStorage.removeItem(LEGACY_SCANS_KEY);
+            } catch {}
+        })
+        .catch((e) => warn(`Could not save ${RIVALRY_SCANS_FILE}: ${e}`));
+}
+
+export const rivalryScansAtom = atom(
+    (get) => get(scansStateAtom).scans,
+    (get, set, scans: Record<string, ScanMistake[]>) => {
+        set(scansStateAtom, { ...get(scansStateAtom), scans });
+        void saveScans();
+    },
+);
+
+// Partien, die die Engine nicht prüfen konnte (Link -> wann)
+export const rivalryScanFailedAtom = atom(
+    (get) => get(scansStateAtom).failed,
+    (get, set, failed: Record<string, number>) => {
+        set(scansStateAtom, { ...get(scansStateAtom), failed });
+        void saveScans();
+    },
 );
