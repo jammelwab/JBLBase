@@ -147,6 +147,9 @@ export default function CoachIntro() {
         {step === 0 && (
           <>
             {say("Hello")}
+            <Text size="sm" c="dimmed">
+              {t("Coach.Ai.Intro")}
+            </Text>
             <Button color="orange" radius="md" onClick={() => setStep(1)}>
               {t("Coach.Intro.Next")}
             </Button>

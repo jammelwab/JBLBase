@@ -17,6 +17,7 @@ import { Chessground } from "@/chessground/Chessground";
 import { askCoachExplain } from "@/utils/cloud/auth";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import { sanToSquares } from "@/utils/gamesTree";
+import AiLabel from "./AiLabel";
 import type { CoachFigureHandle } from "./CoachFigure";
 import CoachStage from "./CoachStage";
 import {
@@ -161,6 +162,12 @@ function DeepView({ comment }: { comment: CoachComment }) {
         (quiet
           ? `${t("Coach.Deep.NoMotif", { before: comment.before, after: comment.after })}${comment.best ? ` ${t("Coach.Line.Better", { move: comment.best })}` : ""}`
           : local)}
+      {text && (
+        <>
+          {" "}
+          <AiLabel />
+        </>
+      )}
       {failed && !text && (
         <Text size="xs" c="dimmed" mt={6}>
           {failed}

@@ -4,6 +4,7 @@ import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { askCoachExplain } from "@/utils/cloud/auth";
+import AiLabel from "./AiLabel";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import { type ExplainError, type ExplainFacts, explainError } from "./coachExplain";
 import { REACTION_SIGN } from "./coachGame";
@@ -60,7 +61,9 @@ export default function CoachWhy({ comment }: { comment: CoachComment | null }) 
   if (text)
     return (
       <Paper radius="md" p="xs" mt={6} withBorder>
-        <Text size="sm">{text}</Text>
+        <Text size="sm">
+          {text} <AiLabel />
+        </Text>
       </Paper>
     );
 
