@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import CoachFigure, { type CoachFigureHandle } from "./CoachFigure";
+import AiLabel from "./AiLabel";
 import { askCoach, type CoachReportCounts } from "./coachCloud";
 import { moveNumber, type ReportMove } from "./coachDeep";
 import { coachIntroAtom } from "./coachIntroState";
@@ -143,6 +144,12 @@ function ReportView({
           ) : (
             <Text size="sm" lh={1.5} style={{ whiteSpace: "pre-line" }}>
               {text ?? local}
+              {text && (
+                <>
+                  {" "}
+                  <AiLabel />
+                </>
+              )}
             </Text>
           )}
         </Paper>
