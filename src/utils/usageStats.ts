@@ -36,6 +36,10 @@ export type UsageContext = {
     appVersion: string;
     os: string;
     language: string;
+    /** Major version of the system only, e.g. "11" or "15" (since 1.2.54). */
+    osVersion?: string | null;
+    /** Two-letter country from the time zone (see usageCountry.ts), never from the IP. */
+    country?: string | null;
 };
 
 /** Kind of account, sent as a user property: never which account. */
@@ -46,6 +50,15 @@ export type UsagePayload = {
     non_personalized_ads: true;
     consent: { ad_user_data: "DENIED"; ad_personalization: "DENIED" };
     user_properties: Record<string, { value: string }>;
+    /** Lets Analytics show countries without looking at the IP address. */
+    user_location?: { country_id: string };
+    /** Lets Analytics fill its own system and language reports. */
+    device: {
+        category: "desktop";
+        operating_system: string;
+        operating_system_version?: string;
+        language: string;
+    };
     events: UsageEvent[];
 };
 
@@ -116,6 +129,8 @@ export function buildPayload(
     events: UsageEvent[],
     account: UsageAccount = "none",
 ): UsagePayload {
+    const country = context.country && /^[A-Z]{2}$/.test(context.country) ? context.country : null;
+    const osVersion = context.osVersion ? majorVersion(context.osVersion) : null;
     return {
         client_id: clientId,
         non_personalized_ads: true,
@@ -125,9 +140,69 @@ export function buildPayload(
             os: { value: context.os },
             app_language: { value: context.language },
             account: { value: account },
+            ...(osVersion ? { os_version: { value: `${context.os} ${osVersion}` } } : {}),
+        },
+        ...(country ? { user_location: { country_id: country } } : {}),
+        device: {
+            category: "desktop",
+            operating_system: osLabel(context.os),
+            ...(osVersion ? { operating_system_version: osVersion } : {}),
+            language: context.language,
         },
         events,
     };
+}
+
+/** The system as Analytics names it in its own reports. */
+export function osLabel(os: string): string {
+    const labels: Record<string, string> = {
+        windows: "Windows",
+        macos: "Macintosh",
+        linux: "Linux",
+        ios: "iOS",
+        android: "Android",
+    };
+    return labels[os] ?? os;
+}
+
+/**
+ * Only the first part of a system version ("10.0.22631" → "10"), so that no
+ * exact build number leaves the device. Windows 11 still says "10.0.22000"
+ * and later: builds from 22000 on are sent as "11".
+ */
+export function majorVersion(version: string): string | null {
+    const parts = version.trim().split(".");
+    const major = parts[0];
+    if (!/^\d{1,3}$/.test(major)) return null;
+    if (major === "10" && Number(parts[2]) >= 22000) return "11";
+    return major;
+}
+
+/**
+ * The kind of a JavaScript error as one fixed word, for the stability
+ * figures. Never the message: it can contain a file or a name.
+ */
+export function errorName(e: unknown): string {
+    const known = [
+        "TypeError",
+        "RangeError",
+        "ReferenceError",
+        "SyntaxError",
+        "AbortError",
+        "NotFoundError",
+        "QuotaExceededError",
+        "SecurityError",
+        "FirebaseError",
+    ];
+    const name =
+        e instanceof Error
+            ? e.name
+            : e && typeof e === "object" && "name" in e
+              ? String((e as { name: unknown }).name)
+              : typeof e === "string"
+                ? "String"
+                : "Other";
+    return known.includes(name) || name === "Error" || name === "String" ? name : "Other";
 }
 
 /** A larger count as a rough size (positions in the store, chapters of many courses). */
