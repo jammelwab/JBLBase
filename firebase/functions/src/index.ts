@@ -26,6 +26,7 @@ import {
     nextUsage,
     parseEventRequest,
     parseExplainRequest,
+    restoreMoves,
     parseReportRequest,
     REPORT_MAX_TOKENS,
     REPORT_SYSTEM,
@@ -390,12 +391,21 @@ export const coachExplain = onCall(
         if (response.stop_reason === "refusal") {
             throw new HttpsError("unavailable", "No explanation");
         }
-        const text = trimAnswer(
+        const raw = trimAnswer(
             response.content
                 .filter((b) => b.type === "text")
                 .map((b) => b.text)
                 .join(" "),
             report ? 450 : short ? 160 : req!.mode === "deep" ? 700 : 300,
+        );
+        // Züge so schreiben wie in den Fakten (1.2.55), bevor es gespeichert wird
+        const text = restoreMoves(
+            raw,
+            report
+                ? report.moments.flatMap((m) => [m.move, m.best])
+                : req
+                  ? [req.move, req.best, ...req.line, ...req.bestLine]
+                  : [],
         );
         if (!text) throw new HttpsError("unavailable", "No explanation");
 

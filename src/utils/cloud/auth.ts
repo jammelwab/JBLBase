@@ -14,6 +14,7 @@
 import type { FirebaseApp } from "firebase/app";
 import type { Auth, User } from "firebase/auth";
 import i18n from "i18next";
+import { fixCoachNotation } from "../coachNotation";
 import { trackUsage } from "../usageStats";
 import { FIREBASE_REGION, firebaseConfig } from "./firebaseConfig";
 import { type AdminUser, type Perms, parseAdminUsers, parsePerms } from "./permissions";
@@ -402,5 +403,8 @@ export async function askCoachExplain(facts: Record<string, unknown>): Promise<s
         { timeout: 30_000 },
     );
     const { data } = await explain(facts);
-    return data.text;
+    // Züge im Text gegen die Stellung prüfen (1.2.55): „Dxc5“ am Satzanfang
+    // ist der Bauernschlag dxc5, „Lc3“ wird Bc3. Gilt auch für alte,
+    // in der Cloud gespeicherte Antworten.
+    return fixCoachNotation(data.text, facts);
 }

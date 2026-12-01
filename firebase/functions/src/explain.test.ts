@@ -14,6 +14,9 @@ import {
     parseExplainRequest,
     parseReportRequest,
     reportPrompt,
+    restoreMoves,
+    SAY_SYSTEM,
+    REPORT_SYSTEM,
     trimAnswer,
 } from "./explain.js";
 import { cacheKey, eventKey } from "./explainKey.js";
@@ -281,4 +284,25 @@ test("admins and noLimits have no daily limit (1.2.39)", () => {
         nextUsage({ day: "2026-11-21", count: 500 }, "2026-11-21", Infinity).allowed,
         true,
     );
+});
+
+test("restoreMoves keeps notation as in the facts, also at the start of a sentence", () => {
+    assert.equal(
+        restoreMoves("Dxc5 wäre hier klüger gewesen, aber d5 gibt dir Raum.", ["d5", "dxc5", "e6"]),
+        "dxc5 wäre hier klüger gewesen, aber d5 gibt dir Raum.",
+    );
+    assert.equal(restoreMoves("Bxc5 war besser.", ["bxc5"]), "bxc5 war besser.");
+    assert.equal(restoreMoves("Ld2 räumt die Stellung.", ["Bd2"]), "Bd2 räumt die Stellung.");
+    assert.equal(restoreMoves("Da5+ ist frech.", ["Qa5+"]), "Qa5+ ist frech.");
+    // Echte Figurenzüge und Felder bleiben
+    assert.equal(restoreMoves("Bxc5 war besser.", ["Bxc5", "bxc5"]), "Bxc5 war besser.");
+    assert.equal(restoreMoves("Der Bauer auf c5 hängt.", ["dxc5"]), "Der Bauer auf c5 hängt.");
+    assert.equal(restoreMoves("Dxc5 war gut.", []), "Dxc5 war gut.");
+});
+
+test("every system prompt carries the notation rule", () => {
+    for (const p of [EXPLAIN_SYSTEM, SAY_SYSTEM, REPORT_SYSTEM]) {
+        assert.match(p, /lower-case file letter/);
+        assert.match(p, /never use German piece letters/);
+    }
 });

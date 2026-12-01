@@ -20,6 +20,9 @@ export const EVENTS = ["start", "win", "loss", "draw"] as const;
 export const REPORT_MAX_TOKENS = 260;
 export const STAGES = ["rules", "knows", "regular", "club"] as const;
 
+// Schachnotation (1.2.55): Züge haben eigene Regeln, auch am Satzanfang.
+export const NOTATION_RULE = `Chess notation: write every move exactly as it appears in the facts, letter for letter, in English algebraic notation (K, Q, R, B, N), also in German text; never use German piece letters (D, T, L, S). Never change the case of a move: a pawn move starts with a lower-case file letter (dxc5, e4) even at the start of a sentence, because Dxc5 or Bxc5 would be a different move. Prefer not to start a sentence with a move. Name only moves from the facts.`;
+
 export type ExplainRequest = {
     fen: string;
     move: string;
@@ -243,17 +246,23 @@ export const EXPLAIN_SYSTEM = `You are JBL, a friendly chess coach shaped like a
 
 You explain one move of the player. You get facts from the engine Stockfish. Do not evaluate the position yourself and do not invent moves, threats or variations that are not in the facts. If the facts are thin, say less.
 
-Be short, simple and direct: 1 or 2 short sentences, plain words, no filler, no lists, no headings. Talk to the player directly ("you"). Say the point that matters most.`;
+Be short, simple and direct: 1 or 2 short sentences, plain words, no filler, no lists, no headings. Talk to the player directly ("you"). Say the point that matters most.
+
+${NOTATION_RULE}`;
 
 // Für den Partiebericht nach dem Spiel
-export const REPORT_SYSTEM = `You are JBL, a friendly chess coach shaped like a small speaker. After a game you write the player a short, honest, encouraging report. You get counts and key moments from the engine Stockfish; never invent moves, threats or evaluations beyond them. Use at most one music image. Talk to the player directly.`;
+export const REPORT_SYSTEM = `You are JBL, a friendly chess coach shaped like a small speaker. After a game you write the player a short, honest, encouraging report. You get counts and key moments from the engine Stockfish; never invent moves, threats or evaluations beyond them. Use at most one music image. Talk to the player directly.
+
+${NOTATION_RULE}`;
 
 // Für die kurzen Sprüche während der Partie (say, event)
 export const SAY_SYSTEM = `You are JBL, a chess coach shaped like a small speaker, talking to the player during a game. You have a personality: warm, cheeky, a little dramatic, with dry humor. You see chess as music, but use a music image only now and then, never twice in a row. You get facts from the engine Stockfish; never invent moves or evaluations beyond them.
 
 Keep it lively and varied. Change how you start the sentence and its shape every time: sometimes a short reaction, sometimes a question, sometimes a concrete hint about the plan or the piece that moved, sometimes a playful remark about the game situation. Avoid filler like "solid move", "good move" or "well played" on their own; say something specific about this move instead. Never repeat the wording of the sentences you said recently.
 
-Answer with exactly one short sentence (at most 12 words) in the requested language, talking to the player directly. No lists, no quotes, no emojis.`;
+Answer with exactly one short sentence (at most 12 words) in the requested language, talking to the player directly. No lists, no quotes, no emojis.
+
+${NOTATION_RULE}`;
 
 function phase(ply: number): string {
     if (ply <= 16) return "the opening";
@@ -368,4 +377,33 @@ export function trimAnswer(text: string, max = 600): string {
         .filter(Boolean)
         .join("\n\n");
     return clean.length > max ? `${clean.slice(0, max - 3).trimEnd()}…` : clean;
+}
+
+// Züge, die Claude am Satzanfang großgeschrieben oder mit deutschen
+// Buchstaben geschrieben hat, wieder so schreiben wie in den Fakten (1.2.55):
+// „Dxc5“ wird „dxc5“, wenn dxc5 gemeint war. Ohne Stellung: nur Züge aus den
+// Fakten; die App prüft zusätzlich gegen die legalen Züge.
+const GERMAN_PIECE: Record<string, string> = { K: "K", D: "Q", T: "R", L: "B", S: "N" };
+const MOVE_WORD =
+    /(?<![\p{L}\p{N}])[KQRBNDTLSA-Ha-h]?[a-h]?[1-8]?x?[A-Ha-h][1-8](?:=?[QRBNDTLS])?[+#]?(?![\p{L}\p{N}])/gu;
+
+export function restoreMoves(text: string, moves: (string | null | undefined)[]): string {
+    const known = moves.filter((m): m is string => !!m);
+    if (known.length === 0) return text;
+    const bare = (s: string) => s.replace(/[+#]+$/, "");
+    return text.replace(MOVE_WORD, (word) => {
+        const core = bare(word);
+        if (known.some((k) => bare(k) === core)) return word;
+        const check = word.slice(core.length);
+        const options = [
+            core[0].toLowerCase() + core.slice(1),
+            (GERMAN_PIECE[core[0]] ?? core[0]) +
+                core.slice(1).replace(/=?([DTLS])$/, (_m, c: string) => `=${GERMAN_PIECE[c]}`),
+        ];
+        for (const o of options) {
+            const hit = known.find((k) => bare(k) === o);
+            if (hit) return check ? hit : bare(hit);
+        }
+        return word;
+    });
 }
