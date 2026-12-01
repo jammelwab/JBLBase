@@ -306,3 +306,29 @@ test("every system prompt carries the notation rule", () => {
         assert.match(p, /never use German piece letters/);
     }
 });
+
+test("the coach motivates instead of nitpicking (1.2.55)", () => {
+    for (const p of [EXPLAIN_SYSTEM, SAY_SYSTEM, REPORT_SYSTEM]) {
+        assert.match(p, /motivate/);
+        assert.match(p, /do not mention that another move was slightly better/);
+        assert.match(p, /slang/);
+    }
+    const base = parseExplainRequest({
+        fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        move: "e5",
+        best: "c5",
+        line: [],
+        before: "0.3",
+        after: "0.2",
+        mark: "solid",
+        motifs: [],
+        stage: "knows",
+        lang: "de",
+        mode: "say",
+    })!;
+    assert.match(explainPrompt(base), /never mention a better move/);
+    assert.match(explainPrompt({ ...base, mark: "?!" }), /not a mistake: stay upbeat/);
+    assert.match(explainPrompt({ ...base, mark: "!" }), /Celebrate/);
+    // Neuer Ton: alte gespeicherte Sprüche gelten nicht mehr
+    assert.notEqual(cacheKey(base), cacheKey({ ...base, mode: "why" }));
+});

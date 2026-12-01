@@ -18,6 +18,7 @@ import {
     REACTION_SIGN,
     recentlySaid,
     reactionFor,
+    softenReaction,
 } from "./coachGame";
 import { coachIntroAtom } from "./coachIntroState";
 import { askCoachExplain } from "@/utils/cloud/auth";
@@ -199,11 +200,22 @@ export function useCoachCommentary(
                 ),
             });
             if (cancelled()) return;
-            if (sign) setSigns((m) => ({ ...m, [last.fen]: sign }));
+            // Eigene kleine Ungenauigkeit mit gehaltenem Vorteil: auch kein ?!
+            // in der Zugliste (1.2.55)
+            const quiet =
+                isHuman &&
+                softenReaction("dubious", normalizeScore(afterScore, mover)) === "solid" &&
+                sign === "?!";
+            if (sign && !quiet) setSigns((m) => ({ ...m, [last.fen]: sign }));
             if (!isHuman) return;
             const after = postBest.score.value;
             const allowsMateInOne = allowsNewMateInOne(preBest.score.value, after, humanColor);
-            const reaction = reactionFor(annotation, allowsMateInOne, opening !== null);
+            // Kleine Ungenauigkeit, Vorteil gehalten: kein Gemecker (1.2.55)
+            const reaction = softenReaction(
+                reactionFor(annotation, allowsMateInOne, opening !== null),
+                normalizeScore(afterScore, humanColor),
+            );
+            const softened = annotation === "?!" && reaction === "solid";
             const engineMove0 = preBest.sanMoves[0] ?? null;
             const beforeText = evalText(preBest.score.value, humanColor);
             const afterText = evalText(afterScore, humanColor);
@@ -224,7 +236,10 @@ export function useCoachCommentary(
                         mode: "say",
                         fen: before.fen,
                         move: last.san ?? "",
-                        best: engineMove0 && engineMove0 !== last.san ? engineMove0 : null,
+                        best:
+                            !softened && engineMove0 && engineMove0 !== last.san
+                                ? engineMove0
+                                : null,
                         line: followLine,
                         before: beforeText,
                         after: afterText,

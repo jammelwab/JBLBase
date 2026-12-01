@@ -8,7 +8,7 @@ export function cacheKey(r: ExplainRequest): string {
     const position = r.fen.split(" ").slice(0, 4).join(" ");
     return createHash("sha256")
         .update(
-            `${position}|${r.move}|${r.stage}|${r.lang}${r.mode === "why" ? "|short" : `|${r.mode}|${r.mark}`}${r.mode === "deep" ? "|short|v2" : ""}${r.mode === "say" && r.variant > 1 ? `|v${r.variant}` : ""}`,
+            `${position}|${r.move}|${r.stage}|${r.lang}${r.mode === "why" ? "|short" : `|${r.mode}|${r.mark}`}${r.mode === "deep" ? "|short|v2" : ""}${r.mode === "say" && r.variant > 1 ? `|v${r.variant}` : ""}${r.mode === "say" ? "|tone2" : ""}`,
         )
         .digest("hex")
         .slice(0, 40);
