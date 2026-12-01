@@ -30,7 +30,7 @@ export default function PlayersButton() {
   function save(pair: RivalPair | null) {
     setPlayers(pair);
     setOpen(false);
-    void refreshRivalry();
+    void refreshRivalry({ force: true });
   }
 
   const set = (i: number, key: "name" | "chesscom", value: string) =>

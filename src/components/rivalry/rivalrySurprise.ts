@@ -3,9 +3,10 @@
 // Stockfish trotzdem so gut findet wie den Hauptzug. Jede Woche eine andere
 // Stellung aus seinen häufigsten Linien.
 
+import { makeUci } from "chessops";
 import { Chess } from "chessops/chess";
-import { makeFen } from "chessops/fen";
-import { parseSan } from "chessops/san";
+import { makeFen, parseFen } from "chessops/fen";
+import { makeSan, parseSan } from "chessops/san";
 import { positionKey } from "@/utils/repertoireTree";
 import { colorOf, type RivalGame } from "./rivalryGames";
 
@@ -67,6 +68,28 @@ export function weeklySpot(spots: readonly SurpriseSpot[], week: string): Surpri
 }
 
 export type EngineChoice = { san: string; winChance: number };
+
+/** Alle Züge in der Stellung (Umwandlung nur zur Dame), als UCI und SAN. */
+export function legalMoves(fen: string): { uci: string; san: string }[] {
+    const setup = parseFen(fen);
+    if (setup.isErr) return [];
+    const pos = Chess.fromSetup(setup.value);
+    if (pos.isErr) return [];
+    const out: { uci: string; san: string }[] = [];
+    for (const [from, dests] of pos.value.allDests()) {
+        for (const to of dests) {
+            const piece = pos.value.board.get(from);
+            const last = to >> 3 === 0 || to >> 3 === 7;
+            const move = {
+                from,
+                to,
+                ...(piece?.role === "pawn" && last ? { promotion: "queen" as const } : {}),
+            };
+            out.push({ uci: makeUci(move), san: makeSan(pos.value, move) });
+        }
+    }
+    return out;
+}
 
 // So viel schlechter (Gewinnchance, Prozentpunkte) darf die Überraschung sein
 export const SURPRISE_TOLERANCE = 4;

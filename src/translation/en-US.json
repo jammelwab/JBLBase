@@ -2133,6 +2133,8 @@
     "Rivalry.Coach.Scan.More_other": "{{count}} more games wait after that.",
     "Rivalry.Coach.Scan.NoEngine": "The mistake check needs Stockfish under Engines.",
     "Rivalry.Coach.Scan.Progress": "{{done}} of {{total}} games checked",
+    "Rivalry.Coach.Scan.Skipped_one": "The engine could not check {{count}} game, it is skipped.",
+    "Rivalry.Coach.Scan.Skipped_other": "The engine could not check {{count}} games, they are skipped.",
     "Rivalry.Coach.Scan.Start_one": "Check {{count}} game",
     "Rivalry.Coach.Scan.Start_other": "Check {{count}} games",
     "Rivalry.Coach.Scan.Stop": "Stop",

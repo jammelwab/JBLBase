@@ -19,7 +19,7 @@ import {
     type RivalGame,
     treeMovesAt,
 } from "./rivalryGames";
-import { monthsToFetch } from "./rivalryStore";
+import { monthsToFetch, refreshDue, RETRY_FAILED_MS, RIVALRY_REFRESH_MS } from "./rivalryStore";
 
 const START = makeFen(Chess.default().toSetup());
 
@@ -199,6 +199,22 @@ describe("monthsToFetch", () => {
         };
         expect(monthsToFetch([a, b], fetched)).toEqual([b]);
         expect(monthsToFetch([a, b], {})).toEqual([a, b]);
+    });
+
+    it("versucht Monate, die nicht ankamen, erst nach einer Weile wieder", () => {
+        const a = "https://api.chess.com/pub/player/x/games/2026/10";
+        const now = Date.UTC(2026, 11, 1);
+        expect(monthsToFetch([a], {}, { [a]: now - 1000 }, now)).toEqual([]);
+        expect(monthsToFetch([a], {}, { [a]: now - RETRY_FAILED_MS }, now)).toEqual([a]);
+    });
+});
+
+describe("refreshDue", () => {
+    it("holt beim Öffnen nur, wenn die letzte Aktualisierung alt ist", () => {
+        const now = Date.UTC(2026, 11, 1);
+        expect(refreshDue(null, now)).toBe(true);
+        expect(refreshDue(now - 1000, now)).toBe(false);
+        expect(refreshDue(now - RIVALRY_REFRESH_MS, now)).toBe(true);
     });
 });
 
@@ -428,6 +444,13 @@ describe("Überraschung der Woche", () => {
         game("a", "b", "1-0", "e4 c5 Nf3 d6 d4"),
         game("b", "w", "1-0", "d4 d5"),
     ];
+
+    it("kennt alle Züge einer Stellung, Rochade als O-O", async () => {
+        const { legalMoves } = await import("./rivalrySurprise");
+        expect(legalMoves(START)).toHaveLength(20);
+        const castle = legalMoves(fenAfter(["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"]));
+        expect(castle.find((m) => m.san === "O-O")?.uci).toBe("e1h1");
+    });
 
     it("findet häufige Stellungen, in denen man selbst am Zug ist", async () => {
         const { surpriseSpots, weeklySpot } = await import("./rivalrySurprise");

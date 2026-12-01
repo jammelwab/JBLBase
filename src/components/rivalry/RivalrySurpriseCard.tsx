@@ -15,12 +15,21 @@ import { getWinChance, normalizeScore } from "@/utils/score";
 import type { RivalGame, RivalPlayer } from "./rivalryGames";
 import { moveLabel } from "./rivalryStats";
 import { rivalryPrepTargetAtom, rivalryTabAtom } from "./rivalryStore";
-import { chooseSurprise, type Surprise, surpriseSpots, weeklySpot } from "./rivalrySurprise";
+import {
+  chooseSurprise,
+  type EngineChoice,
+  legalMoves,
+  type Surprise,
+  surpriseSpots,
+  weeklySpot,
+} from "./rivalrySurprise";
 
 // Gefundene Überraschungen je Woche, Rivale und Farbe (null: keine gefunden)
 const surprisesAtom = atomWithStorage<Record<string, Surprise | null>>("jbl-rivalry-surprise", {});
 const SURPRISE_ID = "rivalry_surprise";
-const SURPRISE_DEPTH = 16;
+// Jeder mögliche Zug wird einzeln bewertet (die Engine-Analyse liefert nur
+// zwei Linien je Stellung), daher etwas weniger tief
+const SURPRISE_DEPTH = 14;
 // So viele Stellungen probiert die Suche höchstens
 const TRIES = 3;
 
@@ -52,29 +61,34 @@ export default function SurpriseCard({ games, opp }: { games: RivalGame[]; opp: 
     try {
       for (let i = 0; i < Math.min(TRIES, spots.length) && !result; i++) {
         const spot = spots[(first + i) % spots.length];
-        const res = await commands.analyzeGame(
-          SURPRISE_ID,
-          engine.path,
-          { t: "Depth", c: SURPRISE_DEPTH },
-          {
-            fen: spot.fen,
-            moves: [],
-            annotateNovelties: false,
-            referenceDb: null,
-            reversed: false,
-          },
-          [...options.filter((o) => o.name !== "MultiPV"), { name: "MultiPV", value: "5" }],
-        );
-        if (res.status !== "ok") {
-          setError(res.error);
-          return;
+        const choices: EngineChoice[] = [];
+        for (const { uci, san } of legalMoves(spot.fen)) {
+          const res = await commands.analyzeGame(
+            SURPRISE_ID,
+            engine.path,
+            { t: "Depth", c: SURPRISE_DEPTH },
+            {
+              fen: spot.fen,
+              moves: [uci],
+              annotateNovelties: false,
+              referenceDb: null,
+              reversed: false,
+            },
+            options,
+          );
+          if (res.status !== "ok") {
+            setError(res.error);
+            return;
+          }
+          // Bewertung der Stellung nach dem Zug (aus Sicht von Weiß)
+          const after = res.data[1]?.best[0];
+          if (after)
+            choices.push({
+              san,
+              winChance: getWinChance(normalizeScore(after.score.value, color)),
+            });
         }
-        const choices = (res.data[0]?.best ?? [])
-          .filter((b) => b.sanMoves[0])
-          .map((b) => ({
-            san: b.sanMoves[0],
-            winChance: getWinChance(normalizeScore(b.score.value, color)),
-          }));
+        choices.sort((x, y) => y.winChance - x.winChance);
         result = chooseSurprise(spot, choices, week);
       }
       setFound({ ...found, [key]: result });

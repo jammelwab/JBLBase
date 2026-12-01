@@ -1267,11 +1267,25 @@ Anlegen mit dem Recht `rivalry`, beim Ändern nur den eigenen Eintrag in
 `results`, nur vorwärts und nicht mehr nach dem Ende. Braucht Anmeldung und
 `firebase deploy --only firestore:rules`.
 
+**Schneller laden (ab 1.2.51):** Beim Öffnen der Seite und nach einem
+Neustart zeigt die App sofort, was in `rivalry_games.json` liegt, und holt nur
+dann neu, wenn die letzte Aktualisierung länger als 5 Minuten her ist
+(`refreshDue`; der Knopf „Aktualisieren“ holt immer). Monate, die Chess.com nicht
+liefert, werden einmal nach 2 Sekunden und danach höchstens stündlich erneut
+versucht (`failed` in der Datei, `RETRY_FAILED_MS`). Die Ergebnisse des
+Fehler-Checks liegen nicht mehr im Browser-Speicher, sondern in
+`rivalry_scans.json` (höchstens 2000 Partien; alte Daten werden beim ersten
+Start übernommen). Eine Partie, die die Engine nicht prüfen kann, hält den Check
+nicht mehr an: Sie wird gemerkt und übersprungen. Scheitert der ganze Stapel,
+liegt es an der Engine, dann wird nichts gemerkt und der Fehler angezeigt.
+
 **Überraschung der Woche (ab 1.2.51, ab Coach-Level 10):** Im Reiter „Coach“,
 für beide Farben (`rivalrySurprise.ts`). Aus den Partien des Rivalen mit der
 anderen Farbe sucht `surpriseSpots` Stellungen der ersten 10 Halbzüge, in denen der
 Rivale mindestens dreimal war; `weeklySpot` wählt jede Woche eine andere.
-Stockfish (Tiefe 16, 5 Linien) bewertet sie; `chooseSurprise` nimmt den Zug,
+Stockfish bewertet jeden möglichen Zug einzeln (Tiefe 14, die
+Engine-Analyse liefert nur zwei Linien je Stellung);
+`chooseSurprise` nimmt den Zug,
 den der Rivale am seltensten gesehen hat und der höchstens
 `SURPRISE_TOLERANCE` (4) Prozentpunkte Gewinnchance schlechter ist als der
 beste. Ist das ohnehin sein üblicher Zug, wird die nächste Stellung versucht

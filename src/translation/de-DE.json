@@ -2127,6 +2127,8 @@
     "Rivalry.Coach.Scan.More_other": "Danach warten noch {{count}} Partien.",
     "Rivalry.Coach.Scan.NoEngine": "Für den Fehler-Check brauchst du Stockfish unter Engines.",
     "Rivalry.Coach.Scan.Progress": "{{done}} von {{total}} Partien geprüft",
+    "Rivalry.Coach.Scan.Skipped_one": "{{count}} Partie konnte die Engine nicht prüfen, sie wird übersprungen.",
+    "Rivalry.Coach.Scan.Skipped_other": "{{count}} Partien konnte die Engine nicht prüfen, sie werden übersprungen.",
     "Rivalry.Coach.Scan.Start_one": "{{count}} Partie prüfen",
     "Rivalry.Coach.Scan.Start_other": "{{count}} Partien prüfen",
     "Rivalry.Coach.Scan.Stop": "Anhalten",
