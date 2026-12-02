@@ -1,6 +1,7 @@
 import {
   Alert,
   Anchor,
+  Badge,
   Button,
   Group,
   Progress,
@@ -22,9 +23,11 @@ import {
   OVERVIEW_DAYS,
   quotaPercent,
   summarizeUsage,
+  TABLE_DAYS,
 } from "@/utils/cloud/adminOverview";
 import { cloudFirestore } from "@/utils/cloud/auth";
 import BossBookAdmin from "@/components/coach/BossBookAdmin";
+import AdminAnalytics from "./AdminAnalytics";
 import AdminUsers from "./AdminUsers";
 import { parseLimits, usageDay, usageMeter } from "@/utils/cloud/usage";
 
@@ -107,6 +110,8 @@ export default function AdminOverview() {
     <Stack gap="lg">
       <AdminUsers />
 
+      <AdminAnalytics />
+
       <Group justify="space-between">
         <Text size="sm" c="dimmed">
           {t("Settings.Admin.Period", { days: OVERVIEW_DAYS })}
@@ -167,6 +172,34 @@ export default function AdminOverview() {
             />
           </SimpleGrid>
 
+          <SimpleGrid cols={{ base: 3 }}>
+            <Stat label={t("Settings.Admin.AccountsDay")} value={n(summary.accountsDay)} />
+            <Stat label={t("Settings.Admin.AccountsWeek")} value={n(summary.accountsWeek)} />
+            <Stat label={t("Settings.Admin.AccountsMonth")} value={n(summary.accountsMonth)} />
+          </SimpleGrid>
+
+          {summary.versions.length > 0 && (
+            <SimpleGrid cols={{ base: 1, md: 2 }}>
+              {[
+                { title: t("Settings.Admin.DeviceVersions"), items: summary.versions },
+                { title: t("Settings.Admin.DeviceSystems"), items: summary.systems },
+              ].map((block) => (
+                <Stack key={block.title} gap={4}>
+                  <Text fw={500} size="sm">
+                    {block.title}
+                  </Text>
+                  <Group gap={6}>
+                    {block.items.map((v) => (
+                      <Badge key={v.key} variant="light" color="gray">
+                        {v.key === "?" ? t("Settings.Admin.DeviceUnknown") : v.key} · {v.count}
+                      </Badge>
+                    ))}
+                  </Group>
+                </Stack>
+              ))}
+            </SimpleGrid>
+          )}
+
           <Stack gap="sm">
             <Text fw={500}>{t("Settings.Admin.Today")}</Text>
             <Quota
@@ -195,7 +228,7 @@ export default function AdminOverview() {
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {summary.days.map((d) => (
+                {summary.days.slice(0, TABLE_DAYS).map((d) => (
                   <Table.Tr key={d.day}>
                     <Table.Td>{d.day}</Table.Td>
                     <Table.Td ta="right">{n(d.accounts)}</Table.Td>

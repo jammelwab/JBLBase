@@ -1,4 +1,5 @@
 import { askCoachExplain } from "@/utils/cloud/auth";
+import { HOUR_MS, trackUsageThrottled } from "@/utils/usageStats";
 
 // Fragt Claude über die Cloud-Funktion; null bei Fehler oder Zeitüberschreitung,
 // dann gilt der feste Text der App.
@@ -7,6 +8,10 @@ export async function askCoach(
     timeoutMs: number,
 ): Promise<string | null> {
     const answer = askCoachExplain(facts).catch(() => null);
+    // Wie oft Claude im Coach antwortet: höchstens einmal pro Stunde gezählt
+    void answer.then((text) =>
+        trackUsageThrottled("coach_ai", { ok: text !== null }, String(text !== null), HOUR_MS),
+    );
     const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
     return Promise.race([answer, timeout]);
 }
