@@ -150,7 +150,7 @@ export default function RivalryPanel() {
   const meP = rivalPlayer(players, me);
   const opp = rivalPlayer(players, otherRival(me));
 
-  // Tutorial (1.2.59): beim ersten Öffnen führt der Coach durch die Seite. Jeder Schritt sagt,
+  // Tutorial (1.2.60): beim ersten Öffnen führt der Coach durch die Seite. Jeder Schritt sagt,
   // welcher Reiter dazu offen sein soll; die Namen landen in seinen Texten.
   useFirstTimeTutorial("Rivalry", status.loaded);
   const tourStep = useTutorialStep("Rivalry");

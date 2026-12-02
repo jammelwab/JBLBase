@@ -222,7 +222,7 @@ export const TUTORIALS: Tutorial[] = [
         ],
     },
     {
-        // Rivalität (1.2.59): beim ersten Öffnen führt der Coach durch die Vorbereitung auf den
+        // Rivalität (1.2.60): beim ersten Öffnen führt der Coach durch die Vorbereitung auf den
         // Gegner, Reiter für Reiter. Die Seite schaltet zum Reiter aus `view`.
         id: "Rivalry",
         route: "/rivalry",
