@@ -327,7 +327,7 @@ export function TryStep({
   start: string[];
   onBack: () => void;
   onNext: () => void;
-  // Eröffnung lernen (1.2.55): eigener Text von JBL und Tafeln über den Werkzeugen
+  // Eröffnung lernen (1.2.56): eigener Text von JBL und Tafeln über den Werkzeugen
   say?: React.ReactNode;
   aside?: React.ReactNode;
 }) {

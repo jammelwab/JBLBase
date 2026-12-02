@@ -7,7 +7,7 @@ import dTsv from "../../../src-tauri/data/d.tsv?raw";
 import eTsv from "../../../src-tauri/data/e.tsv?raw";
 import { type LineColor, playLine } from "./coachLines";
 
-// Eröffnung lernen (1.2.55): Man sagt JBL, welche Eröffnung einen interessiert,
+// Eröffnung lernen (1.2.56): Man sagt JBL, welche Eröffnung einen interessiert,
 // baut mit einer Referenz (Lichess-Spieler, eigene Datenbank, Meister- oder
 // Lichess-Partien) Schritt für Schritt ein eigenes Repertoire dazu auf.
 

@@ -670,7 +670,7 @@ Der Code: `coachExplain.ts`, `CoachWhy.tsx`, `coachSound.ts` und `firebase/funct
 
 Der Code liegt in `src/components/coach/`: `CoachFigure.tsx` (SVG und Animationen), `CoachCard.tsx` (Karte), `CoachPage.tsx` (Coach-Seite), `useCoach.ts` (Aufgaben und Aktionen) und `coachState.ts` (Stärkestufen, XP-Kurve, Titel, Tagesaufgaben).
 
-### Eröffnung lernen (ab 1.2.55)
+### Eröffnung lernen (ab 1.2.56)
 
 Auf der Coach-Seite steht unter „Als Nächstes“ die Karte **Eröffnung lernen**. Sie öffnet ein eigenes Fenster in drei Schritten:
 

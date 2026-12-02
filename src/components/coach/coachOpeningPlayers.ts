@@ -1,6 +1,6 @@
 import type { LineColor } from "./coachLines";
 
-// Kuratierte Referenzspieler (1.2.55): Lichess-Konten, die eine Eröffnung
+// Kuratierte Referenzspieler (1.2.56): Lichess-Konten, die eine Eröffnung
 // nachweislich spielen. Geprüft an ihren letzten Lichess-Partien (bis zu 400
 // je Farbe, Bullet bis Klassisch): `games` von `of` Partien in dieser Farbe
 // erreichten die Eröffnung. Große Eröffnungen haben mehrere Spieler, kleine

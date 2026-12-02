@@ -9,7 +9,7 @@ import { lichessMoveCounts, masterMoveCounts } from "@/utils/repertoireExplorer"
 import type { LineColor } from "./coachLines";
 import type { OpeningReference } from "./coachOpenings";
 
-// Referenz beim Aufbauen (1.2.55): welche Züge die Referenz in einer Stellung
+// Referenz beim Aufbauen (1.2.56): welche Züge die Referenz in einer Stellung
 // spielt. Ein Lichess-Spieler wird dafür einmal als Datenbank geladen (seine
 // letzten Partien in der gewählten Farbe), danach geht alles ohne Internet.
 

@@ -261,7 +261,7 @@ export default function CoachPage({ id }: { id: string }) {
           data-tour="coach-header"
           pos="relative"
         >
-          {/* Eröffnung lernen (1.2.55): die gewählte Eröffnung oben rechts */}
+          {/* Eröffnung lernen (1.2.56): die gewählte Eröffnung oben rechts */}
           <Box pos="absolute" top={12} right={12} style={{ zIndex: 3 }}>
             <OpeningBadge tabId={id} />
           </Box>
