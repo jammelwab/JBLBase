@@ -14,6 +14,9 @@ import {
     parseExplainRequest,
     parseReportRequest,
     reportPrompt,
+    restoreMoves,
+    SAY_SYSTEM,
+    REPORT_SYSTEM,
     trimAnswer,
 } from "./explain.js";
 import { cacheKey, eventKey } from "./explainKey.js";
@@ -281,4 +284,51 @@ test("admins and noLimits have no daily limit (1.2.39)", () => {
         nextUsage({ day: "2026-11-21", count: 500 }, "2026-11-21", Infinity).allowed,
         true,
     );
+});
+
+test("restoreMoves keeps notation as in the facts, also at the start of a sentence", () => {
+    assert.equal(
+        restoreMoves("Dxc5 wäre hier klüger gewesen, aber d5 gibt dir Raum.", ["d5", "dxc5", "e6"]),
+        "dxc5 wäre hier klüger gewesen, aber d5 gibt dir Raum.",
+    );
+    assert.equal(restoreMoves("Bxc5 war besser.", ["bxc5"]), "bxc5 war besser.");
+    assert.equal(restoreMoves("Ld2 räumt die Stellung.", ["Bd2"]), "Bd2 räumt die Stellung.");
+    assert.equal(restoreMoves("Da5+ ist frech.", ["Qa5+"]), "Qa5+ ist frech.");
+    // Echte Figurenzüge und Felder bleiben
+    assert.equal(restoreMoves("Bxc5 war besser.", ["Bxc5", "bxc5"]), "Bxc5 war besser.");
+    assert.equal(restoreMoves("Der Bauer auf c5 hängt.", ["dxc5"]), "Der Bauer auf c5 hängt.");
+    assert.equal(restoreMoves("Dxc5 war gut.", []), "Dxc5 war gut.");
+});
+
+test("every system prompt carries the notation rule", () => {
+    for (const p of [EXPLAIN_SYSTEM, SAY_SYSTEM, REPORT_SYSTEM]) {
+        assert.match(p, /lower-case file letter/);
+        assert.match(p, /never use German piece letters/);
+    }
+});
+
+test("the coach motivates instead of nitpicking (1.2.57)", () => {
+    for (const p of [EXPLAIN_SYSTEM, SAY_SYSTEM, REPORT_SYSTEM]) {
+        assert.match(p, /motivate/);
+        assert.match(p, /do not mention that another move was slightly better/);
+        assert.match(p, /slang/);
+    }
+    const base = parseExplainRequest({
+        fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        move: "e5",
+        best: "c5",
+        line: [],
+        before: "0.3",
+        after: "0.2",
+        mark: "solid",
+        motifs: [],
+        stage: "knows",
+        lang: "de",
+        mode: "say",
+    })!;
+    assert.match(explainPrompt(base), /never mention a better move/);
+    assert.match(explainPrompt({ ...base, mark: "?!" }), /not a mistake: stay upbeat/);
+    assert.match(explainPrompt({ ...base, mark: "!" }), /Celebrate/);
+    // Neuer Ton: alte gespeicherte Sprüche gelten nicht mehr
+    assert.notEqual(cacheKey(base), cacheKey({ ...base, mode: "why" }));
 });
