@@ -131,6 +131,18 @@ describe("Kuratierte Spieler", () => {
         expect(curatedPlayers("Sicilian Defenses", "black", list)).toBeNull();
     });
 
+    it("echte Liste: Stafford mit EricRosen, Leonhardt-Gambit mit einem Spieler", () => {
+        expect(curatedPlayers("Petrov's Defense: Stafford Gambit", "black")?.players[0].name).toBe(
+            "EricRosen",
+        );
+        expect(
+            curatedPlayers("Scandinavian Defense: Main Line, Leonhardt Gambit", "white")?.players,
+        ).toHaveLength(1);
+        expect(curatedPlayers("Sicilian Defense: Najdorf Variation", "black")?.opening).toBe(
+            "Sicilian Defense",
+        );
+    });
+
     it("jeder Eintrag gehört zu einer Eröffnung der Liste, Spieler mit Lichess-Namen", () => {
         const names = new Set(allOpenings().map((o) => o.name));
         for (const entry of OPENING_PLAYERS) {

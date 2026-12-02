@@ -679,7 +679,9 @@ function SetupStep({
               label={
                 <Group gap={6}>
                   <IconUser size={14} />
-                  <Text size="sm">{t("Coach.Opening.Ref.Player")}</Text>
+                  <Text size="sm">
+                    {t(curated ? "Coach.Opening.Ref.Player" : "Coach.Opening.Ref.PlayerOnly")}
+                  </Text>
                 </Group>
               }
             />
