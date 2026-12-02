@@ -644,7 +644,9 @@ function Prepare({ games, me }: { games: RivalGame[]; me: RivalId }) {
             </Text>
             {gaps.length === 0 ? (
               <Text size="sm" c="dimmed">
-                {repertoire ? t("Rivalry.Prepare.NoGaps") : t("Rivalry.Prepare.NoRepertoire")}
+                {repertoire
+                  ? t("Rivalry.Prepare.NoGaps", { name: opp.name })
+                  : t("Rivalry.Prepare.NoRepertoire")}
               </Text>
             ) : (
               <Stack gap={2}>

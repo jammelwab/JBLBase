@@ -169,8 +169,14 @@ describe("Tipps", () => {
             line: ["d4", "d5"],
         });
         expect(tips.find((t) => t.kind === "ending")).toMatchObject({ reason: "timeout" });
-        expect(tips.find((t) => t.kind === "weakLine")).toMatchObject({ games: 2, score: 0 });
-        expect(tips.find((t) => t.kind === "oppWeakLine")).toMatchObject({ games: 6 });
+        const weak = tips.find((t) => t.kind === "weakLine");
+        expect(weak).toMatchObject({ games: 2, score: 0, color: "white" });
+        const oppWeak = tips.find((t) => t.kind === "oppWeakLine");
+        expect(oppWeak).toMatchObject({ games: 6, color: "white" });
+        // „Zeig mir das“ gibt es auch hier (1.2.58): ich mit meiner Farbe, gegen
+        // die schwache Linie des Gegners mit der anderen
+        expect(prepTarget(weak!)).toEqual({ color: "white", line: ["e4", "c5", "Nf3", "d6"] });
+        expect(prepTarget(oppWeak!)).toEqual({ color: "black", line: ["d4", "d5", "c4", "e6"] });
     });
 
     it("was einer oft übersieht", () => {
@@ -454,19 +460,23 @@ describe("Überraschung der Woche", () => {
 
     it("findet häufige Stellungen, in denen man selbst am Zug ist", async () => {
         const { surpriseSpots, weeklySpot } = await import("./rivalrySurprise");
-        const spots = surpriseSpots(games, "b", "white");
-        expect(spots[0]).toMatchObject({ line: ["e4", "c5"], count: 4, faced: { Nf3: 4 } });
-        expect(spots[1]).toMatchObject({
+        const spots = surpriseSpots(games, "b", "white", { minPly: 2 });
+        // Gleich oft: die tiefere Stellung zuerst
+        expect(spots[1]).toMatchObject({ line: ["e4", "c5"], count: 4, faced: { Nf3: 4 } });
+        expect(spots[0]).toMatchObject({
             line: ["e4", "c5", "Nf3", "d6"],
             faced: { d4: 3, "Bb5+": 1 },
+            shares: [1, 1],
         });
+        // Ohne Angabe erst ab dem vierten Halbzug
+        expect(surpriseSpots(games, "b", "white")[0].line).toEqual(["e4", "c5", "Nf3", "d6"]);
         expect(weeklySpot(spots, "2026-W49")).toBe(weeklySpot(spots, "2026-W49"));
         expect(weeklySpot([], "2026-W49")).toBeNull();
     });
 
     it("nimmt den seltensten guten Zug, nie den üblichen", async () => {
         const { chooseSurprise, surpriseSpots } = await import("./rivalrySurprise");
-        const spot = surpriseSpots(games, "b", "white")[1];
+        const spot = surpriseSpots(games, "b", "white")[0];
         const s = chooseSurprise(
             spot,
             [
@@ -479,6 +489,22 @@ describe("Überraschung der Woche", () => {
         );
         expect(s).toMatchObject({ san: "c3", seen: 0, usual: "d4", usualSeen: 3 });
         expect(chooseSurprise(spot, [{ san: "d4", winChance: 56 }], "w")).toBeNull();
+    });
+
+    it("bleibt in den Linien, die der Rivale wirklich spielt (1.2.58)", async () => {
+        const { surpriseSpots } = await import("./rivalrySurprise");
+        // Gegen 1. e4 spielt b fast immer c5, Nc6 nur selten
+        const many = [
+            ...Array.from({ length: 8 }, (_, i) => game(`x${i}`, "b", "1-0", "e4 c5 Nf3 d6 d4")),
+            ...Array.from({ length: 3 }, (_, i) => game(`y${i}`, "b", "1-0", "e4 Nc6 d4 d5 e5")),
+        ];
+        const spots = surpriseSpots(many, "b", "white", { minPly: 2 });
+        expect(spots.map((s) => s.line[1])).not.toContain("Nc6");
+        expect(spots[0].shares[0]).toBeCloseTo(8 / 11);
+        // Mit kleinerer Schwelle wäre die Nebenlinie dabei
+        expect(
+            surpriseSpots(many, "b", "white", { minPly: 2, minShare: 0.2 }).map((s) => s.line[1]),
+        ).toContain("Nc6");
     });
 });
 

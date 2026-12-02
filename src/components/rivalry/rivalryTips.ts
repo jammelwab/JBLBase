@@ -119,8 +119,15 @@ export type Tip =
     | { kind: "record"; wins: number; draws: number; losses: number; streak: number }
     | { kind: "favorite"; color: "white" | "black"; line: string[]; count: number; total: number }
     | { kind: "gap"; line: string[]; san: string; count: number }
-    | { kind: "weakLine"; line: string[]; score: number; games: number }
-    | { kind: "oppWeakLine"; line: string[]; score: number; games: number }
+    // color: meine Farbe in diesen Partien (weakLine) bzw. die des Gegners (oppWeakLine), seit 1.2.58
+    | { kind: "weakLine"; color: "white" | "black"; line: string[]; score: number; games: number }
+    | {
+          kind: "oppWeakLine";
+          color: "white" | "black";
+          line: string[];
+          score: number;
+          games: number;
+      }
     | { kind: "ending"; reason: "timeout" | "checkmated" | "resigned"; share: number }
     | {
           kind: "overlooks";
@@ -205,16 +212,25 @@ export function rivalryTips(
     const mine = new Map<string, { score: number; games: number }>();
     for (const g of record.games) {
         const line = opening(g, 4);
-        if (!line) continue;
-        const key = line.join(" ");
+        const color = colorOf(g, meL);
+        if (!line || !color) continue;
+        const key = `${color}|${line.join(" ")}`;
         const e = mine.get(key) ?? { score: 0, games: 0 };
         e.score += scoreOf(g, meL);
         e.games++;
         mine.set(key, e);
     }
     for (const [key, e] of mine)
-        if (e.games >= 2 && e.score / e.games <= 0.35)
-            tips.push({ kind: "weakLine", line: key.split(" "), score: e.score, games: e.games });
+        if (e.games >= 2 && e.score / e.games <= 0.35) {
+            const [color, line] = key.split("|");
+            tips.push({
+                kind: "weakLine",
+                color: color as "white" | "black",
+                line: line.split(" "),
+                score: e.score,
+                games: e.games,
+            });
+        }
 
     // Eröffnungen, in denen der Gegner gegen alle schlecht abschneidet
     const theirs = new Map<string, { score: number; games: number }>();
@@ -235,6 +251,7 @@ export function rivalryTips(
     for (const [key, e] of weakTheirs)
         tips.push({
             kind: "oppWeakLine",
+            color: key.split("|")[0] as "white" | "black",
             line: key.split("|")[1].split(" "),
             score: e.score,
             games: e.games,
@@ -324,6 +341,10 @@ export function prepTarget(tip: Tip): { color: "white" | "black"; line: string[]
             const color = tip.line.length % 2 === 1 ? "white" : "black";
             return { color, line: [...tip.line, tip.san] };
         }
+        case "weakLine":
+            return { color: tip.color, line: tip.line };
+        case "oppWeakLine":
+            return { color: tip.color === "white" ? "black" : "white", line: tip.line };
         default:
             return null;
     }
