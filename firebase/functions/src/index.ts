@@ -669,8 +669,7 @@ export const adminAnalytics = onCall({ cors: true, timeoutSeconds: 60 }, async (
         await ref.set({ propertyId: id }, { merge: true });
         analyticsCache = null;
     }
-    const property =
-        parsePropertyId((await ref.get()).get("propertyId")) ?? DEFAULT_GA_PROPERTY_ID;
+    const property = parsePropertyId((await ref.get()).get("propertyId")) ?? DEFAULT_GA_PROPERTY_ID;
     if (!property) return { configured: false } satisfies AnalyticsNotConfigured;
     if (
         data.fresh !== true &&
