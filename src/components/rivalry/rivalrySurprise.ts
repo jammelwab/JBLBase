@@ -18,34 +18,79 @@ export type SurpriseSpot = {
     count: number;
     // Was seine Gegner hier gespielt haben: SAN -> Anzahl
     faced: Record<string, number>;
+    // Anteil, mit dem der Rivale jeden seiner Züge in `line` dort gespielt hat
+    // (1.2.57), in der Reihenfolge seiner Züge
+    shares: number[];
 };
+
+// So oft muss der Rivale einen Zug in seiner Stellung mindestens gespielt
+// haben (Anteil), damit die Linie als realistisch gilt (1.2.57)
+export const MIN_RIVAL_SHARE = 0.3;
 
 /**
  * Stellungen, in denen der Rivale oft war und man selbst (mit `myColor`) am
  * Zug ist, aus allen seinen Partien mit der anderen Farbe. Häufigste zuerst.
+ *
+ * Seit 1.2.57 nur Linien, die der Rivale wirklich spielt: jeder seiner Züge
+ * auf dem Weg dorthin muss in der Stellung davor mindestens MIN_RIVAL_SHARE
+ * seiner Partien ausmachen (gegen 1. e4 also seine echte Antwort, nicht ein
+ * Zug, den er zweimal probiert hat). Die Stellungen liegen tiefer (ab dem
+ * vierten Halbzug), damit die Überraschung mitten in seiner Theorie sitzt.
  */
 export function surpriseSpots(
     games: readonly RivalGame[],
     rival: string,
     myColor: "white" | "black",
-    { maxPly = 10, minPly = 2, minCount = 3, limit = 6 } = {},
+    { maxPly = 16, minPly = 4, minCount = 3, limit = 6, minShare = MIN_RIVAL_SHARE } = {},
 ): SurpriseSpot[] {
     const rivalColor = myColor === "white" ? "black" : "white";
-    const spots = new Map<string, SurpriseSpot>();
-    for (const g of games) {
-        if (colorOf(g, rival) !== rivalColor) continue;
+    const mine = games.filter((g) => colorOf(g, rival) === rivalColor);
+
+    // 1. Was der Rivale in jeder seiner Stellungen spielt
+    const rivalMoves = new Map<string, { total: number; moves: Record<string, number> }>();
+    for (const g of mine) {
         const pos = Chess.default();
+        for (const san of g.moves.slice(0, maxPly)) {
+            const move = parseSan(pos, san);
+            if (!move) break;
+            if (pos.turn === rivalColor) {
+                const key = positionKey(makeFen(pos.toSetup()));
+                const e = rivalMoves.get(key) ?? { total: 0, moves: {} };
+                e.total++;
+                e.moves[san] = (e.moves[san] ?? 0) + 1;
+                rivalMoves.set(key, e);
+            }
+            pos.play(move);
+        }
+    }
+
+    // 2. Eigene Stellungen, solange der Rivale auf seinen Hauptlinien bleibt
+    const spots = new Map<string, SurpriseSpot>();
+    for (const g of mine) {
+        const pos = Chess.default();
+        const shares: number[] = [];
         for (const [ply, san] of g.moves.slice(0, maxPly).entries()) {
             const move = parseSan(pos, san);
             if (!move) break;
-            if (pos.turn === myColor && ply >= minPly) {
-                const fen = makeFen(pos.toSetup());
-                const key = positionKey(fen);
+            const fen = makeFen(pos.toSetup());
+            const key = positionKey(fen);
+            if (pos.turn === rivalColor) {
+                const e = rivalMoves.get(key);
+                const share = e ? (e.moves[san] ?? 0) / e.total : 0;
+                if (share < minShare) break;
+                shares.push(share);
+            } else if (ply >= minPly) {
                 let spot = spots.get(key);
                 if (!spot)
                     spots.set(
                         key,
-                        (spot = { line: g.moves.slice(0, ply), fen, count: 0, faced: {} }),
+                        (spot = {
+                            line: g.moves.slice(0, ply),
+                            fen,
+                            count: 0,
+                            faced: {},
+                            shares: [...shares],
+                        }),
                     );
                 spot.count++;
                 spot.faced[san] = (spot.faced[san] ?? 0) + 1;
@@ -55,7 +100,7 @@ export function surpriseSpots(
     }
     return [...spots.values()]
         .filter((s) => s.count >= minCount)
-        .sort((a, b) => b.count - a.count || a.line.length - b.line.length)
+        .sort((a, b) => b.count - a.count || b.line.length - a.line.length)
         .slice(0, limit);
 }
 
@@ -105,6 +150,8 @@ export type Surprise = {
     usual: string | null;
     usualSeen: number;
     count: number;
+    // Anteil seiner Partien je eigenem Zug in `line` (1.2.57)
+    shares: number[];
     // Gewinnchance nach dem Zug und nach dem besten Zug, aus eigener Sicht
     winChance: number;
     bestWinChance: number;
@@ -136,6 +183,7 @@ export function chooseSurprise(
         usual: usual?.[0] ?? null,
         usualSeen: usual?.[1] ?? 0,
         count: spot.count,
+        shares: spot.shares,
         winChance: Math.round(pick.winChance),
         bestWinChance: Math.round(best.winChance),
     };

@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Loader, Paper, SegmentedControl, Text } from "@mantine/core";
+import { Alert, Button, Group, Loader, Paper, SegmentedControl, Stack, Text } from "@mantine/core";
 import { IconAlertCircle, IconGift, IconTarget } from "@tabler/icons-react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
@@ -25,13 +25,24 @@ import {
 } from "./rivalrySurprise";
 
 // Gefundene Überraschungen je Woche, Rivale und Farbe (null: keine gefunden)
-const surprisesAtom = atomWithStorage<Record<string, Surprise | null>>("jbl-rivalry-surprise", {});
+// 1.2.57: neuer Schlüssel, die alten Funde lagen oft abseits der echten Linien des Rivalen
+const surprisesAtom = atomWithStorage<Record<string, Surprise | null>>(
+  "jbl-rivalry-surprise-2",
+  {},
+);
 const SURPRISE_ID = "rivalry_surprise";
 // Jeder mögliche Zug wird einzeln bewertet (die Engine-Analyse liefert nur
-// zwei Linien je Stellung), daher etwas weniger tief
-const SURPRISE_DEPTH = 14;
-// So viele Stellungen probiert die Suche höchstens
-const TRIES = 3;
+// zwei Linien je Stellung). 1.2.57: tiefer gerechnet (vorher 14), die Suche
+// darf etwas länger dauern
+const SURPRISE_DEPTH = 18;
+// So viele Stellungen probiert die Suche höchstens (vorher 3)
+const TRIES = 5;
+
+// Die Halbzüge des Rivalen in der Zugfolge: man selbst ist am Ende am Zug,
+// also gehört ihm jeder zweite Halbzug rückwärts vom letzten
+function rivalPlies(line: readonly string[]): number[] {
+  return line.map((_, i) => i).filter((i) => (line.length - i) % 2 === 1);
+}
 
 /** Überraschung der Woche (1.2.51): ein seltener, aber guter Zug gegen den Rivalen. */
 export default function SurpriseCard({ games, opp }: { games: RivalGame[]; opp: RivalPlayer }) {
@@ -146,19 +157,39 @@ export default function SurpriseCard({ games, opp }: { games: RivalGame[]; opp: 
         </Text>
       ) : (
         <Group justify="space-between" align="flex-end" wrap="nowrap">
-          <Text size="sm">
-            {t("Rivalry.Surprise.Text", {
-              name: opp.name,
-              line: lineText(surprise.line, 0, "..."),
-              move: moveLabel(surprise.line.length, surprise.san),
-              count: surprise.count,
-              seen: surprise.seen,
-              usual: surprise.usual ? moveLabel(surprise.line.length, surprise.usual) : "?",
-              usualSeen: surprise.usualSeen,
-              win: surprise.winChance,
-              best: surprise.bestWinChance,
-            })}
-          </Text>
+          <Stack gap={4}>
+            <Text size="sm">
+              {t("Rivalry.Surprise.Text", {
+                name: opp.name,
+                line: lineText(surprise.line, 0, "..."),
+                move: moveLabel(surprise.line.length, surprise.san),
+                count: surprise.count,
+                seen: surprise.seen,
+                usual: surprise.usual ? moveLabel(surprise.line.length, surprise.usual) : "?",
+                usualSeen: surprise.usualSeen,
+                win: surprise.winChance,
+                best: surprise.bestWinChance,
+              })}
+            </Text>
+            <Text size="sm" ff="monospace">
+              {t("Rivalry.Surprise.Line", {
+                line: `${lineText(surprise.line, 0, "...")} ${moveLabel(surprise.line.length, surprise.san)}!?`,
+              })}
+            </Text>
+            {surprise.shares.length > 0 && (
+              <Text size="xs" c="dimmed">
+                {t("Rivalry.Surprise.RivalMoves", {
+                  name: opp.name,
+                  moves: rivalPlies(surprise.line)
+                    .map(
+                      (ply, i) =>
+                        `${moveLabel(ply, surprise.line[ply])} (${Math.round((surprise.shares[i] ?? 0) * 100)} %)`,
+                    )
+                    .join(", "),
+                })}
+              </Text>
+            )}
+          </Stack>
           <Button
             size="xs"
             variant="light"
