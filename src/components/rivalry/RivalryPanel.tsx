@@ -34,6 +34,11 @@ import { atomWithStorage } from "jotai/utils";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { coachProfileAtom } from "@/components/coach/coachProfile";
+import {
+  tutorialVarsAtom,
+  useFirstTimeTutorial,
+  useTutorialStep,
+} from "@/components/tutorial/tutorialState";
 import { activeTabAtom, tabsAtom } from "@/state/atoms";
 import { lineText, playLine } from "@/utils/gamesTree";
 import { createTab } from "@/utils/tabs";
@@ -145,6 +150,18 @@ export default function RivalryPanel() {
   const meP = rivalPlayer(players, me);
   const opp = rivalPlayer(players, otherRival(me));
 
+  // Tutorial (1.2.59): beim ersten Öffnen führt der Coach durch die Seite. Jeder Schritt sagt,
+  // welcher Reiter dazu offen sein soll; die Namen landen in seinen Texten.
+  useFirstTimeTutorial("Rivalry", status.loaded);
+  const tourStep = useTutorialStep("Rivalry");
+  useEffect(() => {
+    if (tourStep?.view) setTab(tourStep.view);
+  }, [tourStep, setTab]);
+  const setTourVars = useSetAtom(tutorialVarsAtom);
+  useEffect(() => {
+    setTourVars({ me: meP.name, opp: opp.name });
+  }, [meP.name, opp.name, setTourVars]);
+
   return (
     <Stack>
       <Group justify="space-between" align="flex-end">
@@ -153,17 +170,19 @@ export default function RivalryPanel() {
           <Title order={3}>{t("Rivalry.Title", { a: players[0].name, b: players[1].name })}</Title>
         </Group>
         <Group align="flex-end">
-          <Select
-            w={200}
-            allowDeselect={false}
-            label={t("Rivalry.Me")}
-            data={players.map((p) => ({
-              value: p.id,
-              label: `${p.name} (${p.chesscom})`,
-            }))}
-            value={me}
-            onChange={(v) => v && setMe(v as RivalId)}
-          />
+          <Box data-tour="riv-me">
+            <Select
+              w={200}
+              allowDeselect={false}
+              label={t("Rivalry.Me")}
+              data={players.map((p) => ({
+                value: p.id,
+                label: `${p.name} (${p.chesscom})`,
+              }))}
+              value={me}
+              onChange={(v) => v && setMe(v as RivalId)}
+            />
+          </Box>
           <PlayersButton />
           <UpdateStatus />
         </Group>
@@ -184,19 +203,31 @@ export default function RivalryPanel() {
 
       <Tabs value={tab} onChange={(v) => setTab(v ?? "overview")} keepMounted={false}>
         <Tabs.List>
-          <Tabs.Tab value="overview" leftSection={<IconSwords size="1rem" />}>
+          <Tabs.Tab
+            value="overview"
+            data-tour="riv-tab-overview"
+            leftSection={<IconSwords size="1rem" />}
+          >
             {t("Rivalry.Tab.Overview")}
           </Tabs.Tab>
-          <Tabs.Tab value="tree" leftSection={<IconTrees size="1rem" />}>
+          <Tabs.Tab value="tree" data-tour="riv-tab-tree" leftSection={<IconTrees size="1rem" />}>
             {t("Rivalry.Tab.Tree")}
           </Tabs.Tab>
-          <Tabs.Tab value="prepare" leftSection={<IconTarget size="1rem" />}>
+          <Tabs.Tab
+            value="prepare"
+            data-tour="riv-tab-prepare"
+            leftSection={<IconTarget size="1rem" />}
+          >
             {t("Rivalry.Tab.Prepare", { name: opp.name })}
           </Tabs.Tab>
-          <Tabs.Tab value="coach" leftSection={<IconBulb size="1rem" />}>
+          <Tabs.Tab value="coach" data-tour="riv-tab-coach" leftSection={<IconBulb size="1rem" />}>
             {t("Rivalry.Tab.Coach")}
           </Tabs.Tab>
-          <Tabs.Tab value="stats" leftSection={<IconChartLine size="1rem" />}>
+          <Tabs.Tab
+            value="stats"
+            data-tour="riv-tab-stats"
+            leftSection={<IconChartLine size="1rem" />}
+          >
             {t("Rivalry.Tab.Stats")}
           </Tabs.Tab>
         </Tabs.List>
@@ -205,7 +236,11 @@ export default function RivalryPanel() {
           {tab === "tree" && <HeadToHeadTree games={games} />}
           {tab === "prepare" && <Prepare games={games} me={me} />}
           {tab === "coach" && <RivalryCoach games={games} me={me} />}
-          {tab === "stats" && <RivalryStatsView games={games} me={me} />}
+          {tab === "stats" && (
+            <Box data-tour="riv-stats">
+              <RivalryStatsView games={games} me={me} />
+            </Box>
+          )}
         </Box>
       </Tabs>
       {games.length === 0 && status.loaded && !status.updating && (
@@ -227,7 +262,7 @@ function UpdateStatus() {
       })
     : null;
   return (
-    <Group gap="xs" align="center">
+    <Group gap="xs" align="center" data-tour="riv-refresh">
       <Text size="xs" c="dimmed">
         {time ? t("Rivalry.UpdatedAt", { time }) : t("Rivalry.NeverUpdated")}
       </Text>
@@ -273,7 +308,7 @@ function Overview({ games, me }: { games: RivalGame[]; me: RivalId }) {
   const black = byColor("black");
   return (
     <Stack>
-      <Paper withBorder p="md">
+      <Paper withBorder p="md" data-tour="riv-overview">
         <Text fw={600} mb="xs">
           {t("Rivalry.Overview.ChessCom", { me: meP.name, opp: opp.name })}
         </Text>
@@ -309,7 +344,9 @@ function Overview({ games, me }: { games: RivalGame[]; me: RivalId }) {
           </Stack>
         )}
       </Paper>
-      <RivalryDuels />
+      <Box data-tour="riv-duels">
+        <RivalryDuels />
+      </Box>
     </Stack>
   );
 }
@@ -392,7 +429,7 @@ function HeadToHeadTree({ games }: { games: RivalGame[] }) {
           ))}
         </Group>
       </Group>
-      <Group align="flex-start" wrap="wrap" gap="lg">
+      <Group align="flex-start" wrap="wrap" gap="lg" data-tour="riv-tree">
         <RivalryBoard line={line} orientation="white" arrows={arrows} onLine={setLine} />
         <Stack style={{ flex: 1, minWidth: 320 }} gap="sm">
           <Paper withBorder p="sm">
@@ -573,7 +610,7 @@ function Prepare({ games, me }: { games: RivalGame[]; me: RivalId }) {
       <Text size="sm" c="dimmed">
         {t("Rivalry.Prepare.Desc", { me: meP.name, opp: opp.name })}
       </Text>
-      <Group>
+      <Group data-tour="riv-prep-color">
         <SegmentedControl
           value={color}
           onChange={(v) => {
@@ -594,7 +631,7 @@ function Prepare({ games, me }: { games: RivalGame[]; me: RivalId }) {
       <Group align="flex-start" wrap="wrap" gap="lg">
         <RivalryBoard line={line} orientation={color} arrows={boardArrows} onLine={setLine} />
         <Stack style={{ flex: 1, minWidth: 320 }} gap="sm">
-          <Paper withBorder p="sm">
+          <Paper withBorder p="sm" data-tour="riv-prep-arrows">
             <Text fw={600} size="sm" mb={6}>
               {turn === color
                 ? t("Rivalry.Prepare.YourMove")
@@ -638,7 +675,7 @@ function Prepare({ games, me }: { games: RivalGame[]; me: RivalId }) {
               </Alert>
             )}
           </Paper>
-          <Paper withBorder p="sm">
+          <Paper withBorder p="sm" data-tour="riv-prep-gaps">
             <Text fw={600} size="sm" mb={4}>
               {t("Rivalry.Prepare.Gaps", { name: opp.name })}
             </Text>
@@ -666,9 +703,11 @@ function Prepare({ games, me }: { games: RivalGame[]; me: RivalId }) {
               </Stack>
             )}
           </Paper>
-          <Unlockable feature="bot">
-            <RivalBotCard games={games} me={meP} opp={opp} color={color} />
-          </Unlockable>
+          <Box data-tour="riv-bot">
+            <Unlockable feature="bot">
+              <RivalBotCard games={games} me={meP} opp={opp} color={color} />
+            </Unlockable>
+          </Box>
         </Stack>
       </Group>
     </Stack>
