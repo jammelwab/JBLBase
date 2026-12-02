@@ -627,7 +627,7 @@ export const LESSONS: Lesson[] = [
             arrows: [["h7", "g8"]],
         },
         tasks: [
-            // Aus echten Partien (Kursdateien), 1.2.53: die Dame stellt sich
+            // Aus echten Partien (Kursdateien), 1.2.55: die Dame stellt sich
             // hin, der Gegner muss sie nehmen, dann folgt Matt. Die alten
             // Aufgaben waren Matt in zwei ohne echtes Opfer.
             // Wang Chen - Xiong 2014: Dxh5+ Kxh5 Th7#

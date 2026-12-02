@@ -1,4 +1,5 @@
 import { CloudBillingClient } from "@google-cloud/billing";
+import { GoogleAuth } from "google-auth-library";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { logger } from "firebase-functions/v2";
 import { createHash } from "node:crypto";
@@ -47,6 +48,17 @@ import {
     summarizeActivity,
     type UserExtras,
 } from "./adminUsers.js";
+import {
+    type AnalyticsNotConfigured,
+    type AnalyticsResult,
+    availableDimensions,
+    batches,
+    buildReports,
+    missingDimensions,
+    parsePropertyId,
+    type Report,
+    summarize,
+} from "./analytics.js";
 
 // All functions run in Frankfurt with at most one instance, so a bug or an
 // attack can never scale up costs.
@@ -610,4 +622,79 @@ export const adminSetPermissions = onCall({ cors: true, timeoutSeconds: 15 }, as
         by: caller,
     });
     return { admin: change.admin, perms: permsOf({ perms: change.perms }) };
+});
+
+// Nutzungsstatistik im Admin-Fenster (1.2.54). Liest Google Analytics über
+// die Data API mit dem Dienstkonto der Functions; dieses braucht in GA4 die
+// Rolle "Betrachter" (siehe firebase/SETUP.md). Die Property-ID steht in
+// config/analytics und lässt sich im Admin-Fenster eintragen.
+
+const ANALYTICS_API = "https://analyticsdata.googleapis.com/v1beta";
+/** GA4-Property "jblbase"; config/analytics kann eine andere eintragen. Keine Geheiminfo. */
+const DEFAULT_GA_PROPERTY_ID = "563428797";
+const ANALYTICS_CACHE_MS = 10 * 60 * 1000;
+const analyticsAuth = new GoogleAuth({
+    scopes: ["https://www.googleapis.com/auth/analytics.readonly"],
+});
+let analyticsCache: { at: number; property: string; result: AnalyticsResult } | null = null;
+
+async function analyticsRequest<T>(url: string, data?: unknown): Promise<T> {
+    const client = await analyticsAuth.getClient();
+    const res = await client.request<T>({ url, method: data ? "POST" : "GET", data });
+    return res.data;
+}
+
+/** Fehler der Data API als verständlicher Code für das Admin-Fenster. */
+function analyticsError(e: unknown): HttpsError {
+    const status =
+        (e as { status?: number; response?: { status?: number } })?.response?.status ??
+        (e as { status?: number })?.status;
+    logger.warn("Analytics Data API failed", { status, error: String(e).slice(0, 300) });
+    if (status === 403) {
+        return new HttpsError("permission-denied", "analytics-no-access");
+    }
+    if (status === 404) return new HttpsError("not-found", "analytics-no-property");
+    if (status === 429) return new HttpsError("resource-exhausted", "analytics-quota");
+    return new HttpsError("unavailable", "analytics-failed");
+}
+
+export const adminAnalytics = onCall({ cors: true, timeoutSeconds: 60 }, async (request) => {
+    requireAdmin(request);
+    const db = getFirestore();
+    const data = (request.data ?? {}) as { propertyId?: unknown; fresh?: unknown };
+    const ref = db.doc("config/analytics");
+    if (data.propertyId !== undefined) {
+        const id = parsePropertyId(data.propertyId);
+        if (!id) throw new HttpsError("invalid-argument", "Bad property id");
+        await ref.set({ propertyId: id }, { merge: true });
+        analyticsCache = null;
+    }
+    const property = parsePropertyId((await ref.get()).get("propertyId")) ?? DEFAULT_GA_PROPERTY_ID;
+    if (!property) return { configured: false } satisfies AnalyticsNotConfigured;
+    if (
+        data.fresh !== true &&
+        analyticsCache &&
+        analyticsCache.property === property &&
+        Date.now() - analyticsCache.at < ANALYTICS_CACHE_MS
+    ) {
+        return analyticsCache.result;
+    }
+    const base = `${ANALYTICS_API}/properties/${property}`;
+    try {
+        const available = availableDimensions(await analyticsRequest(`${base}/metadata`));
+        const reports = buildReports(available);
+        const names = Object.keys(reports);
+        const answers = await Promise.all(
+            batches(names).map((group) =>
+                analyticsRequest<{ reports?: Report[] }>(`${base}:batchRunReports`, {
+                    requests: group.map((n) => reports[n]),
+                }).then((res) => group.map((n, i) => [n, res.reports?.[i]] as const)),
+            ),
+        );
+        const result = summarize(Object.fromEntries(answers.flat()), missingDimensions(available));
+        analyticsCache = { at: Date.now(), property, result };
+        return result;
+    } catch (e) {
+        throw analyticsError(e);
+    }
 });

@@ -223,19 +223,27 @@ App-Versionen im Umlauf sind. Du kannst JBLBase ohne sie vollständig nutzen.
 - eine zufällige Kennung dieser Installation, die nur dafür erzeugt wird. Sie
   ist nicht mit deinem Konto, deiner E-Mail-Adresse oder deinen
   Schach-Benutzernamen verbunden,
-- App-Version, Betriebssystem (z. B. „windows“) und Sprache der App,
+- App-Version, Betriebssystem mit Hauptversion (z. B. „windows 11“, ohne
+  Build-Nummer) und Sprache der App,
+- das Land, in dem du die App nutzt, als Ländercode (z. B. „DE“). Die App
+  leitet es auf deinem Gerät aus der eingestellten Zeitzone ab (ersatzweise
+  aus der Region der Systemsprache); deine IP-Adresse wird dafür nicht
+  verwendet,
 - ob du ohne Konto, mit normalem Konto oder als Admin angemeldet bist (nicht
   welches Konto),
 - welche Seite der App geöffnet wird (z. B. „insight“ oder „repertoires“)
   und dass eine Funktion benutzt wurde: App-Start, neuer Tab, Download von
   Partien, Import einer Datenbank, Insight-Analyse, Taktiksuche, Start eines
   Trainings, Anmeldung oder Registrierung, Partiebericht, „Lücken finden“,
-  Teilen eines Repertoires, Kurs-Import,
+  Teilen eines Repertoires, Kurs-Import, Partie oder Lektion im Coach (mit
+  Ergebnis und Stärkestufe) und ob eine KI-Erklärung im Coach geklappt hat,
 - wie gut die Technik läuft: ob ein Abgleich mit der Cloud geklappt hat oder
   an einer Verbrauchsgrenze pausiert, ob der Download von Partien
   fehlgeschlagen ist, welche Art von Engine läuft („stockfish“, „patricia“
-  oder „other“) und ob sie abgestürzt ist, sowie einmal am Tag die
-  Trefferquote und Größe des Positionsspeichers,
+  oder „other“) und ob sie abgestürzt ist, ob eine Seite der App abgestürzt
+  ist oder ein unbehandelter Fehler auftrat (nur die Art des Fehlers, z. B.
+  „TypeError“, und die Seite), sowie einmal am Tag die Trefferquote und
+  Größe des Positionsspeichers,
 - dazu höchstens grobe Angaben wie die Suchtiefe, die Quelle („lichess“ oder
   „chesscom“), die Art eines Fehlers („network“) oder eine Größenordnung
   („10-49“). Fehlermeldungen selbst und selbst vergebene Engine-Namen werden
@@ -252,6 +260,10 @@ bedingt erhält Google bei der Übertragung deine IP-Adresse; Google Analytics
 speichert sie nicht. Werbefunktionen und Google-Signale sind ausgeschaltet.
 Google kann die Daten auch in den USA verarbeiten; dafür gilt das zu
 Firebase Authentication in Abschnitt 5 Gesagte.
+
+Ich sehe die Statistik nur zusammengefasst, als Anzahlen je Tag, Land,
+Version, Funktion und Ähnlichem, in der Konsole von Google Analytics und im
+Admin-Bereich der App. Einzelne Installationen werte ich nicht aus.
 
 Rechtsgrundlage ist deine **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO, § 25
 Abs. 1 TDDDG). Du kannst sie jederzeit unter Einstellungen → Privatsphäre

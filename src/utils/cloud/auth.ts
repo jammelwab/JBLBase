@@ -17,6 +17,7 @@ import i18n from "i18next";
 import { trackUsage } from "../usageStats";
 import { FIREBASE_REGION, firebaseConfig } from "./firebaseConfig";
 import { type AdminUser, type Perms, parseAdminUsers, parsePerms } from "./permissions";
+import { type AdminAnalytics, parseAdminAnalytics } from "./adminAnalytics";
 
 export type CloudRole = "admin" | "user";
 
@@ -242,6 +243,22 @@ export async function adminListUsers(): Promise<AdminUser[]> {
         timeout: 60_000,
     })();
     return parseAdminUsers(data);
+}
+
+/**
+ * Admin-Fenster (1.2.54): Nutzungsstatistik aus Google Analytics. Mit
+ * `propertyId` wird zuerst die GA4-Property gespeichert; `fresh` umgeht den
+ * Zwischenspeicher der Function (10 Minuten).
+ */
+export async function fetchAdminAnalytics(
+    opts: { propertyId?: string; fresh?: boolean } = {},
+): Promise<AdminAnalytics> {
+    const app = await firebaseApp();
+    const { getFunctions, httpsCallable } = await import("firebase/functions");
+    const { data } = await httpsCallable(getFunctions(app, FIREBASE_REGION), "adminAnalytics", {
+        timeout: 60_000,
+    })(opts);
+    return parseAdminAnalytics(data);
 }
 
 /** Admin-Fenster: Admin-Rolle und Einzelrechte eines Kontos setzen. */

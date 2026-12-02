@@ -59,6 +59,13 @@ export default defineConfig({
             "Settings.Cloud.*",
             // Filter im Admin-Fenster, nach id gewählt (1.2.49)
             "Settings.Admin.UsersFilter.*",
+            // Nutzungsstatistik (1.2.54): Ereignisse, Seiten, Stufen nach Namen
+            "Settings.Analytics.Event.*",
+            "Settings.Analytics.Page.*",
+            "Settings.Analytics.Account.*",
+            "Settings.Analytics.Scope.*",
+            "Settings.Analytics.Health.*",
+            "Settings.Analytics.Error.*",
             "Login.*",
             // Tutorial texts, named by the tutorial and step ids in tutorials.ts
             "Tutorial.*",

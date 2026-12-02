@@ -168,7 +168,7 @@ function motif(lesson: Lesson, task: LessonTask, san: string): boolean {
 }
 
 // Lektionen mit gleicher Prüfung (z. B. "mateIn2") zeigen verschiedene
-// Ideen; hier wird die Idee selbst geprüft, nicht nur das Matt (1.2.53)
+// Ideen; hier wird die Idee selbst geprüft, nicht nur das Matt (1.2.55)
 function theme(lesson: Lesson, task: LessonTask, san: string): boolean {
     const pos = taskPosition(task.fen);
     const move = parseSan(pos, san) as NormalMove;

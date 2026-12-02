@@ -1,6 +1,8 @@
 import { Anchor, Button, Code, CopyButton, Group, Stack, Text, Title } from "@mantine/core";
 import { useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { errorName, pageName, trackUsage } from "@/utils/usageStats";
 
 function formatDetail(detail: unknown): string {
   if (detail === null || detail === undefined) {
@@ -20,6 +22,15 @@ export default function ErrorComponent({ error }: { error: unknown }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const cause = error instanceof Error ? formatDetail(error.cause) : null;
+
+  // A page that crashed, for the stability figures (only with the statistics
+  // switched on): the kind of error and the page, never the message.
+  useEffect(() => {
+    trackUsage("app_crash", {
+      error_name: errorName(error),
+      page: pageName(window.location.pathname),
+    });
+  }, [error]);
 
   return (
     <Stack p="md">

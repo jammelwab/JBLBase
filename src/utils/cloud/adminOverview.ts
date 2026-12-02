@@ -17,8 +17,10 @@ import {
 /** Free Firestore operations per day for the whole project (Spark/Blaze free tier). */
 export const FREE_READS_PER_DAY = 50_000;
 export const FREE_WRITES_PER_DAY = 20_000;
-/** How many days the overview looks back. */
-export const OVERVIEW_DAYS = 7;
+/** How many days the overview looks back (30 since 1.2.54, for active accounts per month). */
+export const OVERVIEW_DAYS = 30;
+/** Days shown in the table of daily usage. */
+export const TABLE_DAYS = 14;
 
 /** One usage document: an account's counts per device on one day. */
 export type UsageDoc = { uid: string; day: string; devices: Record<string, unknown> };
@@ -37,7 +39,37 @@ export type AdminSummary = {
     /** Accounts that reached a limit today: the position store or the whole sync paused. */
     evalsPausedToday: number;
     syncPausedToday: number;
+    /** Accounts with usage today, in the last 7 and the last 30 days. */
+    accountsDay: number;
+    accountsWeek: number;
+    accountsMonth: number;
+    /** Devices per app version and per system (newest entry of each device). */
+    versions: { key: string; count: number }[];
+    systems: { key: string; count: number }[];
 };
+
+/** YYYY-MM-DD `days` before `day` (both local dates as the app names them). */
+export function dayBefore(day: string, days: number): string {
+    const [y, m, d] = day.split("-").map(Number);
+    const date = new Date(y, m - 1, d - days);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function appOf(value: unknown): { version: string | null; os: string | null } {
+    const app = value && typeof value === "object" ? (value as { app?: unknown }).app : null;
+    if (!app || typeof app !== "object") return { version: null, os: null };
+    const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 32) : null);
+    const a = app as { version?: unknown; os?: unknown };
+    return { version: str(a.version), os: str(a.os) };
+}
+
+function tally(values: Iterable<string>): { key: string; count: number }[] {
+    const counts = new Map<string, number>();
+    for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+    return [...counts.entries()]
+        .map(([key, count]) => ({ key, count }))
+        .sort((a, b) => b.count - a.count || b.key.localeCompare(a.key, "en", { numeric: true }));
+}
 
 /** The counts of all devices in one usage document. */
 function docCounts(devices: Record<string, unknown>): UsageCounts {
@@ -68,11 +100,32 @@ export function summarizeUsage(docs: UsageDoc[], limits: UsageLimits, today: str
     const devices = new Set<string>();
     let evalsPausedToday = 0;
     let syncPausedToday = 0;
+    const weekStart = dayBefore(today, 6);
+    const monthStart = dayBefore(today, 29);
+    const accountsDay = new Set<string>();
+    const accountsWeek = new Set<string>();
+    const accountsMonth = new Set<string>();
+    /** Newest app version and system per device. */
+    const deviceApps = new Map<
+        string,
+        { day: string; version: string | null; os: string | null }
+    >();
     for (const doc of docs) {
         const counts = docCounts(doc.devices);
         const total = totalOf(counts);
         if (total.reads + total.writes === 0) continue;
         accounts.add(doc.uid);
+        if (doc.day === today) accountsDay.add(doc.uid);
+        if (doc.day >= weekStart && doc.day <= today) accountsWeek.add(doc.uid);
+        if (doc.day >= monthStart && doc.day <= today) accountsMonth.add(doc.uid);
+        for (const d of deviceKeys(doc.devices)) {
+            const app = appOf(doc.devices[d]);
+            const key = `${doc.uid}/${d}`;
+            const before = deviceApps.get(key);
+            if (!before || doc.day > before.day || (doc.day === before.day && !before.version)) {
+                deviceApps.set(key, { day: doc.day, ...app });
+            }
+        }
         const entry = byDay.get(doc.day) ?? {
             counts: { reads: 0, writes: 0 },
             accounts: new Set<string>(),
@@ -110,6 +163,11 @@ export function summarizeUsage(docs: UsageDoc[], limits: UsageLimits, today: str
         today: todayEntry ? todayEntry.counts : { reads: 0, writes: 0 },
         evalsPausedToday,
         syncPausedToday,
+        accountsDay: accountsDay.size,
+        accountsWeek: accountsWeek.size,
+        accountsMonth: accountsMonth.size,
+        versions: tally([...deviceApps.values()].map((a) => a.version ?? "?")),
+        systems: tally([...deviceApps.values()].map((a) => a.os ?? "?")),
     };
 }
 
