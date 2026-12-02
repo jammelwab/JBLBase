@@ -114,9 +114,9 @@ export const TASK_LINES: Record<string, string[][]> = {
         ["d5", "Ba5#"],
     ],
     queenSac: [
-        ["Kg8", "Qxg7#"],
-        ["Kc8", "Qxc7#"],
-        ["Kh7", "Qg7#"],
+        ["Kxh5", "Rh7#"],
+        ["Kxh8", "Rxf8#"],
+        ["Rxg7", "R1xg7#"],
     ],
     mateInTwo: [
         ["Ne8", "Qh8#"],
