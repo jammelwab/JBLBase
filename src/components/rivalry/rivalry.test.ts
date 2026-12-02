@@ -169,8 +169,14 @@ describe("Tipps", () => {
             line: ["d4", "d5"],
         });
         expect(tips.find((t) => t.kind === "ending")).toMatchObject({ reason: "timeout" });
-        expect(tips.find((t) => t.kind === "weakLine")).toMatchObject({ games: 2, score: 0 });
-        expect(tips.find((t) => t.kind === "oppWeakLine")).toMatchObject({ games: 6 });
+        const weak = tips.find((t) => t.kind === "weakLine");
+        expect(weak).toMatchObject({ games: 2, score: 0, color: "white" });
+        const oppWeak = tips.find((t) => t.kind === "oppWeakLine");
+        expect(oppWeak).toMatchObject({ games: 6, color: "white" });
+        // „Zeig mir das“ gibt es auch hier (1.2.57): ich mit meiner Farbe, gegen
+        // die schwache Linie des Gegners mit der anderen
+        expect(prepTarget(weak!)).toEqual({ color: "white", line: ["e4", "c5", "Nf3", "d6"] });
+        expect(prepTarget(oppWeak!)).toEqual({ color: "black", line: ["d4", "d5", "c4", "e6"] });
     });
 
     it("was einer oft übersieht", () => {

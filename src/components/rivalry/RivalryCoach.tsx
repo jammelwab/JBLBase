@@ -210,6 +210,11 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
   const current = step >= 0 && step < steps.length ? steps[step] : null;
   const target = current ? prepTarget(current) : null;
 
+  function show(to: NonNullable<ReturnType<typeof prepTarget>>) {
+    setTarget(to);
+    setTab("prepare");
+  }
+
   function finish() {
     setStep(steps.length);
     if (xpDay !== today()) {
@@ -276,10 +281,7 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
                       size="xs"
                       variant="light"
                       leftSection={<IconTarget size="0.9rem" />}
-                      onClick={() => {
-                        setTarget(target);
-                        setTab("prepare");
-                      }}
+                      onClick={() => show(target)}
                     >
                       {t("Rivalry.Coach.Walk.Show")}
                     </Button>
@@ -315,12 +317,25 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
               </Anchor>
               <Collapse expanded={showAll}>
                 <Stack gap={6}>
-                  {tips.map((tip, i) => (
-                    <Group key={i} gap={8} wrap="nowrap" align="flex-start">
-                      <IconBulb size="1rem" style={{ flexShrink: 0, marginTop: 3 }} />
-                      <Text size="sm">{tipText(t, tip, me, opp)}</Text>
-                    </Group>
-                  ))}
+                  {tips.map((tip, i) => {
+                    const to = prepTarget(tip);
+                    return (
+                      <Group key={i} gap={8} wrap="nowrap" align="flex-start">
+                        <IconBulb size="1rem" style={{ flexShrink: 0, marginTop: 3 }} />
+                        <Text size="sm">
+                          {tipText(t, tip, me, opp)}
+                          {to && (
+                            <>
+                              {" "}
+                              <Anchor size="sm" onClick={() => show(to)}>
+                                {t("Rivalry.Coach.Walk.Show")}
+                              </Anchor>
+                            </>
+                          )}
+                        </Text>
+                      </Group>
+                    );
+                  })}
                 </Stack>
               </Collapse>
             </>
