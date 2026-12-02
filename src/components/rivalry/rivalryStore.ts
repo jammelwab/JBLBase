@@ -250,6 +250,13 @@ export const rivalryTabAtom = atomWithStorage<string>("jbl-rivalry-tab", "overvi
 export const rivalryPrepTargetAtom = atom<{ color: "white" | "black"; line: string[] } | null>(
     null,
 );
+// Schritt der geführten Vorbereitung je Rivalität (1.2.58): „Zeig mir das“
+// wechselt den Tab, der Coach-Tab wird dabei abgebaut. Ohne diesen Speicher
+// begann die Vorbereitung beim Zurückkommen wieder bei Schritt 1.
+export const rivalryWalkStepAtom = atomWithStorage<Record<string, number>>(
+    "jbl-rivalry-walk-step",
+    {},
+);
 // Tag, an dem es zuletzt XP für die Vorbereitung gab
 export const rivalryPrepXpDayAtom = atomWithStorage<string>("jbl-rivalry-prep-xp", "");
 

@@ -58,6 +58,7 @@ import {
   rivalryScansAtom,
   rivalryPrepXpDayAtom,
   rivalryTabAtom,
+  rivalryWalkStepAtom,
 } from "./rivalryStore";
 import {
   otherRival,
@@ -80,13 +81,15 @@ function tipText(t: TFunction, tip: Tip, me: string, opp: string): string {
   switch (tip.kind) {
     case "record":
       return (
-        t("Rivalry.Coach.Tip.record", {
-          me,
-          opp,
-          wins: tip.wins,
-          draws: tip.draws,
-          losses: tip.losses,
-        }) +
+        // Der Führende steht immer vorne (1.2.58): „11 : 5 für Aaron“, nie „5 : 11 für Ben“
+        (tip.wins === tip.losses
+          ? t("Rivalry.Coach.Tip.recordEven", { score: tip.wins, draws: tip.draws })
+          : t("Rivalry.Coach.Tip.record", {
+              leader: tip.wins > tip.losses ? me : opp,
+              high: Math.max(tip.wins, tip.losses),
+              low: Math.min(tip.wins, tip.losses),
+              draws: tip.draws,
+            })) +
         (tip.streak >= 2
           ? ` ${t("Rivalry.Coach.Tip.streakWin", { count: tip.streak })}`
           : tip.streak <= -2
@@ -191,8 +194,13 @@ export default function RivalryCoach({ games, me }: { games: RivalGame[]; me: Ri
 function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }) {
   const { t } = useTranslation();
   const steps = useMemo(() => walkthroughSteps(tips), [tips]);
-  // -1: Start, steps.length: geschafft
-  const [step, setStep] = useState(-1);
+  // -1: Start, steps.length: geschafft. Bleibt je Rivalität gespeichert, damit
+  // „Zeig mir das“ und der Weg zurück nicht wieder bei Schritt 1 beginnen.
+  const [stepByRival, setStepByRival] = useAtom(rivalryWalkStepAtom);
+  const walkKey = `${me}|${opp}`;
+  const saved = stepByRival[walkKey] ?? -1;
+  const step = Math.min(Math.max(saved, -1), steps.length);
+  const setStep = (next: number) => setStepByRival((m) => ({ ...m, [walkKey]: next }));
   const [showAll, setShowAll] = useState(false);
   const [xp, setXp] = useAtom(coachXpAtom);
   const [xpDay, setXpDay] = useAtom(rivalryPrepXpDayAtom);
@@ -201,6 +209,11 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
   const setTarget = useSetAtom(rivalryPrepTargetAtom);
   const current = step >= 0 && step < steps.length ? steps[step] : null;
   const target = current ? prepTarget(current) : null;
+
+  function show(to: NonNullable<ReturnType<typeof prepTarget>>) {
+    setTarget(to);
+    setTab("prepare");
+  }
 
   function finish() {
     setStep(steps.length);
@@ -268,10 +281,7 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
                       size="xs"
                       variant="light"
                       leftSection={<IconTarget size="0.9rem" />}
-                      onClick={() => {
-                        setTarget(target);
-                        setTab("prepare");
-                      }}
+                      onClick={() => show(target)}
                     >
                       {t("Rivalry.Coach.Walk.Show")}
                     </Button>
@@ -307,12 +317,25 @@ function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }
               </Anchor>
               <Collapse expanded={showAll}>
                 <Stack gap={6}>
-                  {tips.map((tip, i) => (
-                    <Group key={i} gap={8} wrap="nowrap" align="flex-start">
-                      <IconBulb size="1rem" style={{ flexShrink: 0, marginTop: 3 }} />
-                      <Text size="sm">{tipText(t, tip, me, opp)}</Text>
-                    </Group>
-                  ))}
+                  {tips.map((tip, i) => {
+                    const to = prepTarget(tip);
+                    return (
+                      <Group key={i} gap={8} wrap="nowrap" align="flex-start">
+                        <IconBulb size="1rem" style={{ flexShrink: 0, marginTop: 3 }} />
+                        <Text size="sm">
+                          {tipText(t, tip, me, opp)}
+                          {to && (
+                            <>
+                              {" "}
+                              <Anchor size="sm" onClick={() => show(to)}>
+                                {t("Rivalry.Coach.Walk.Show")}
+                              </Anchor>
+                            </>
+                          )}
+                        </Text>
+                      </Group>
+                    );
+                  })}
                 </Stack>
               </Collapse>
             </>
