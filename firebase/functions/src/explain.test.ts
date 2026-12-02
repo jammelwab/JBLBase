@@ -307,7 +307,7 @@ test("every system prompt carries the notation rule", () => {
     }
 });
 
-test("the coach motivates instead of nitpicking (1.2.58)", () => {
+test("the coach motivates instead of nitpicking (1.2.57)", () => {
     for (const p of [EXPLAIN_SYSTEM, SAY_SYSTEM, REPORT_SYSTEM]) {
         assert.match(p, /motivate/);
         assert.match(p, /do not mention that another move was slightly better/);

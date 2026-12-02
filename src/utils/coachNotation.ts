@@ -3,7 +3,7 @@ import { Chess as ChessPos } from "chessops/chess";
 import { parseFen } from "chessops/fen";
 import { makeSan, parseSan } from "chessops/san";
 
-// Schachnotation in den Texten der KI (1.2.58): Züge haben eigene Regeln,
+// Schachnotation in den Texten der KI (1.2.57): Züge haben eigene Regeln,
 // auch am Satzanfang. „dxc5“ ist ein Bauernschlag, „Dxc5“ wäre die Dame.
 // Claude soll Züge genau so schreiben, wie sie in den Fakten stehen, mit den
 // englischen Figurenbuchstaben (K, Q, R, B, N) wie überall im Coach. Was

@@ -201,7 +201,7 @@ export function useCoachCommentary(
             });
             if (cancelled()) return;
             // Eigene kleine Ungenauigkeit mit gehaltenem Vorteil: auch kein ?!
-            // in der Zugliste (1.2.58)
+            // in der Zugliste (1.2.57)
             const quiet =
                 isHuman &&
                 softenReaction("dubious", normalizeScore(afterScore, mover)) === "solid" &&
@@ -210,7 +210,7 @@ export function useCoachCommentary(
             if (!isHuman) return;
             const after = postBest.score.value;
             const allowsMateInOne = allowsNewMateInOne(preBest.score.value, after, humanColor);
-            // Kleine Ungenauigkeit, Vorteil gehalten: kein Gemecker (1.2.58)
+            // Kleine Ungenauigkeit, Vorteil gehalten: kein Gemecker (1.2.57)
             const reaction = softenReaction(
                 reactionFor(annotation, allowsMateInOne, opening !== null),
                 normalizeScore(afterScore, humanColor),
