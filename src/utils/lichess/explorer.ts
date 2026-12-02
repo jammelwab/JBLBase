@@ -118,3 +118,31 @@ export function getMasterGamesQueryParams(
     }
     return queryParams.join("&");
 }
+
+export const lichessPlayerOptionsSchema = z.object({
+    //https://lichess.org/api#tag/Opening-Explorer/operation/openingExplorerPlayer
+    player: z.string(),
+    color: z.enum(["white", "black"]),
+    speeds: z.array(lichessGameSpeed).optional(),
+    modes: z.array(z.enum(["casual", "rated"])).optional(),
+    since: z.coerce.date().optional(),
+    until: z.coerce.date().optional(),
+});
+
+export type LichessPlayerOptions = z.infer<typeof lichessPlayerOptionsSchema>;
+
+export function getLichessPlayerQueryParams(fen: string, options: LichessPlayerOptions): string {
+    const getDateQueryString = (date: Date) =>
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const params = new URLSearchParams();
+    params.append("fen", fen);
+    params.append("player", options.player.trim());
+    params.append("color", options.color);
+    if (options.speeds && options.speeds.length > 0)
+        params.append("speeds", options.speeds.join(","));
+    if (options.modes && options.modes.length > 0) params.append("modes", options.modes.join(","));
+    if (options.since) params.append("since", getDateQueryString(options.since));
+    if (options.until) params.append("until", getDateQueryString(options.until));
+    params.append("recentGames", "8");
+    return params.toString();
+}

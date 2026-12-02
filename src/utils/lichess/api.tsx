@@ -9,7 +9,6 @@ import { parseUci } from "chessops";
 import { makeFen } from "chessops/fen";
 import { makeSan } from "chessops/san";
 import i18n from "i18next";
-import { match, P } from "ts-pattern";
 import {
   type BestMoves,
   commands,
@@ -23,8 +22,10 @@ import { positionFromFen } from "@/utils/chessops";
 import { apiHeaders } from "@/utils/http";
 import {
   getLichessGamesQueryParams,
+  getLichessPlayerQueryParams,
   getMasterGamesQueryParams,
   type LichessGamesOptions,
+  type LichessPlayerOptions,
   type MasterGamesOptions,
 } from "@/utils/lichess/explorer";
 import { countMainPly } from "@/utils/treeReducer";
@@ -188,7 +189,7 @@ export async function convertToNormalized(data: PositionGames): Promise<Normaliz
     .map((r) => (r as PromiseFulfilledResult<NormalizedGame>).value);
 }
 
-type PositionData = {
+export type PositionData = {
   white: number;
   black: number;
   draws: number;
@@ -327,12 +328,8 @@ export async function getLichessGames(
   options: LichessGamesOptions,
   token?: string,
 ): Promise<PositionData> {
-  const url = match(options.player)
-    .with(
-      P.union(undefined, ""),
-      () => `${explorerURL}/lichess?${getLichessGamesQueryParams(fen, options)}`,
-    )
-    .otherwise(() => `${explorerURL}/player?${getLichessGamesQueryParams(fen, options)}`);
+  // Always the whole Lichess database: one player's games are getLichessPlayerGames
+  const url = `${explorerURL}/lichess?${getLichessGamesQueryParams(fen, { ...options, player: undefined })}`;
   const res = await fetch(url, {
     headers: apiHeaders(
       token
@@ -346,6 +343,54 @@ export async function getLichessGames(
     throw new Error(`Failed to fetch Lichess games: ${res.status} ${res.statusText}`);
   }
   return await res.json();
+}
+
+/**
+ * One Lichess player's games in a position, from the player explorer. Lichess answers with
+ * newline separated JSON: while it indexes the player's games, every line is a newer, fuller
+ * count of the same position. `onProgress` gets each of them, the last one is returned.
+ */
+export async function getLichessPlayerGames(
+  fen: string,
+  options: LichessPlayerOptions,
+  token?: string,
+  onProgress?: (data: PositionData) => void,
+): Promise<PositionData> {
+  const url = `${explorerURL}/player?${getLichessPlayerQueryParams(fen, options)}`;
+  const res = await fetch(url, {
+    headers: apiHeaders(token ? { Authorization: `Bearer ${token}` } : undefined),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch player games: ${res.status} ${res.statusText}`);
+  }
+  let last: PositionData | null = null;
+  const take = (line: string) => {
+    if (!line.trim()) return;
+    try {
+      last = JSON.parse(line) as PositionData;
+      onProgress?.(last);
+    } catch {
+      // a line cut off by the end of the stream; the one before it stays
+    }
+  };
+  const reader = res.body?.getReader();
+  if (reader) {
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (value) buffer += decoder.decode(value, { stream: !done });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      lines.forEach(take);
+      if (done) break;
+    }
+    take(buffer);
+  } else {
+    (await res.text()).split("\n").forEach(take);
+  }
+  if (!last) throw new Error("Lichess: empty answer from the player explorer");
+  return last;
 }
 
 export async function getMasterGames(

@@ -27,6 +27,8 @@ import { type Engine, type EngineSettings, engineSchema } from "@/utils/engines"
 import {
     type LichessGamesOptions,
     lichessGamesOptionsSchema,
+    type LichessPlayerOptions,
+    lichessPlayerOptionsSchema,
     type MasterGamesOptions,
     masterOptionsSchema,
 } from "@/utils/lichess/explorer";
@@ -581,8 +583,32 @@ export const masterOptionsAtom = atomWithStorage<MasterGamesOptions>(
     },
 );
 
+// One Lichess player's games (player explorer): name, colour and filters
+export const lichessPlayerOptionsAtom = atomWithStorage<LichessPlayerOptions>(
+    "lichess-player-options",
+    {
+        player: "",
+        color: "white",
+        speeds: ["bullet", "blitz", "rapid", "classical", "correspondence"],
+        modes: ["casual", "rated"],
+    },
+    createZodStorage(lichessPlayerOptionsSchema, localStorage),
+    {
+        getOnInit: true,
+    },
+);
+
+// Lichess players looked up in the database panel, newest first
+export const recentLichessPlayersAtom = atomWithStorage<string[]>(
+    "recent-lichess-players",
+    [],
+    createJSONStorage(() => localStorage),
+    { getOnInit: true },
+);
+
 // "rep": your repertoires as a source, their moves in the current position
-export type DbType = "local" | "lch_all" | "lch_master" | "rep";
+// "lch_player": the games of one Lichess player
+export type DbType = "local" | "lch_all" | "lch_master" | "lch_player" | "rep";
 const dbTypeFamily = atomFamily((_tab: string) => atom<DbType>("local"));
 export const currentDbTypeAtom = tabValue(dbTypeFamily);
 
