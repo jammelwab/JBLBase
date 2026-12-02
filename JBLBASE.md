@@ -247,6 +247,18 @@ welchen Repertoires der Zug vorkommt. Ein Klick auf eine Zeile spielt den Zug. O
 „Alle meine Repertoires“ oder ein bestimmtes Repertoire (auch das eines anderen
 Spielers).
 
+### Lichess Spieler im Datenbank-Bereich (ab 1.2.59)
+
+Die Quelle **Lichess Spieler** zeigt nur die Partien eines Lichess-Kontos in der aktuellen
+Stellung (Lichess-Spieler-Explorer). Unter der Auswahl gibst du den Namen ein (Vorschläge:
+deine eigenen Lichess-Konten und zuletzt gesuchte Spieler) und wählst **Als Weiß** oder
+**Als Schwarz**. Der Name wird erst auf Lichess geprüft, dann zeigt die Zeile Titel und
+Partienzahl. Beim ersten Aufruf liest Lichess die Partien des Spielers ein; die Zahlen
+wachsen dabei sichtbar mit. Unter **Optionen**: Bedenkzeiten, gewertet/ungewertet und
+Zeitraum. **Spiele** zeigt bis zu 8 aktuelle Partien des Spielers aus der Stellung. Wie
+die anderen Lichess-Quellen braucht sie ein verbundenes Lichess-Konto. Die frühere,
+versteckte Spieler-Eingabe in den Optionen von Lichess Alle ist entfallen.
+
 ### Import-Historie
 
 Vor jedem Import in ein Repertoire (Kurs importieren oder Zeile aus einer Partie

@@ -1,4 +1,4 @@
-import { Group, Select, Stack, TextInput } from "@mantine/core";
+import { Group, Stack } from "@mantine/core";
 import { MonthPickerInput } from "@mantine/dates";
 import {
   IconChevronRight,
@@ -133,25 +133,6 @@ const LichessOptionsPanel = () => {
             })
           }
           clearable
-        />
-      </Group>
-      <Group grow>
-        <TextInput
-          label={t("Board.Database.Local.Player")}
-          placeholder={t("Board.Database.Lichess.PlayerPlaceholder")}
-          value={options.player ?? ""}
-          onChange={(e) => setOptions({ ...options, player: e.currentTarget.value })}
-        />
-        <Select
-          label={t("Board.Database.Lichess.Color")}
-          placeholder={t("Board.Database.Lichess.SelectColor")}
-          data={[
-            { label: t("Fen.White"), value: "white" },
-            { label: t("Fen.Black"), value: "black" },
-          ]}
-          value={options.color}
-          onChange={(v) => setOptions({ ...options, color: v as "white" | "black" })}
-          clearable={false}
         />
       </Group>
     </Stack>

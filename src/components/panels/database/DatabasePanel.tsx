@@ -1,5 +1,6 @@
 import {
   Alert,
+  Autocomplete,
   Group,
   ScrollArea,
   SegmentedControl,
@@ -24,16 +25,29 @@ import {
   currentLocalOptionsAtom,
   currentTabAtom,
   lichessOptionsAtom,
+  lichessPlayerOptionsAtom,
   masterOptionsAtom,
   type OwnGamesFilter,
   ownGamesFilterAtom,
+  recentLichessPlayersAtom,
   referenceDbAtom,
   sessionsAtom,
 } from "@/state/atoms";
 import { getDatabases, type Opening, query_games, searchPosition } from "@/utils/db";
 import { formatNumber } from "@/utils/format";
-import { convertToNormalized, getLichessGames, getMasterGames } from "@/utils/lichess/api";
-import type { LichessGamesOptions, MasterGamesOptions } from "@/utils/lichess/explorer";
+import {
+  convertToNormalized,
+  getLichessGames,
+  getLichessPlayerGames,
+  getMasterGames,
+  type PositionData,
+} from "@/utils/lichess/api";
+import type {
+  LichessGamesOptions,
+  LichessPlayerOptions,
+  MasterGamesOptions,
+} from "@/utils/lichess/explorer";
+import { findLichessPlayer } from "@/components/coach/coachOpeningReference";
 import type { GameQuery } from "@/bindings";
 import { useAccountPlayer } from "@/components/databases/useAccountPlayer";
 import { ownGamesOptions } from "@/utils/ownGames";
@@ -59,6 +73,7 @@ function RepertoireMatches({ fen }: { fen: string }) {
   );
 }
 import LichessOptionsPanel from "./options/LichessOptionsPanel";
+import LichessPlayerOptionsPanel from "./options/LichessPlayerOptionsPanel";
 import LocalOptionsPanel from "./options/LocalOptionsPanel";
 import MasterOptionsPanel from "./options/MastersOptionsPanel";
 
@@ -75,6 +90,12 @@ type DBType =
       options: MasterGamesOptions;
       fen: string;
       token: string;
+    }
+  | {
+      type: "lch_player";
+      options: LichessPlayerOptions;
+      fen: string;
+      token: string;
     };
 
 export type LocalOptions = Omit<GameQuery, "options"> & {
@@ -85,8 +106,27 @@ function sortOpenings(openings: Opening[]) {
   return openings.sort((a, b) => b.total - a.total);
 }
 
-async function fetchOpening(db: DBType, tab: string) {
+function explorerMoves(data: PositionData) {
+  return data.moves.map((move) => ({
+    move: move.san,
+    total: move.white + move.black + move.draws,
+    white: move.white,
+    black: move.black,
+    draw: move.draws,
+  }));
+}
+
+async function fetchOpening(db: DBType, tab: string, onProgress?: (openings: Opening[]) => void) {
   return match(db)
+    .with({ type: "lch_player" }, async ({ fen, options, token }) => {
+      const data = await getLichessPlayerGames(fen, options, token, (partial) =>
+        onProgress?.(explorerMoves(partial)),
+      );
+      return {
+        openings: explorerMoves(data),
+        games: await convertToNormalized(data.recentGames || []),
+      };
+    })
     .with({ type: "lch_all" }, async ({ fen, options, token }) => {
       const data = await getLichessGames(fen, options, token);
       return {
@@ -139,7 +179,45 @@ function DatabasePanel() {
   const explorerToken = sessions.find((session) => session.lichess?.accessToken)?.lichess
     ?.accessToken;
   const isRep = db === "rep";
-  const missingExplorerToken = (db === "lch_all" || db === "lch_master") && !explorerToken;
+  const missingExplorerToken =
+    (db === "lch_all" || db === "lch_master" || db === "lch_player") && !explorerToken;
+
+  // One Lichess player: the name is checked on Lichess before the explorer is asked
+  const [playerOptions, setPlayerOptions] = useAtom(lichessPlayerOptionsAtom);
+  const [recentPlayers, setRecentPlayers] = useAtom(recentLichessPlayersAtom);
+  const [playerInput, setPlayerInput] = useState(playerOptions.player);
+  const [debouncedPlayer] = useDebouncedValue(playerInput.trim(), 600);
+  const {
+    data: lichessPlayer,
+    isLoading: playerChecking,
+    error: playerError,
+  } = useSWR(
+    db === "lch_player" && debouncedPlayer ? ["lichess-player", debouncedPlayer] : null,
+    ([, name]) => findLichessPlayer(name),
+  );
+  useEffect(() => {
+    if (db !== "lch_player") return;
+    const name = lichessPlayer?.username ?? (debouncedPlayer ? null : "");
+    if (name === null || name === playerOptions.player) return;
+    setPlayerOptions((o) => ({ ...o, player: name }));
+  }, [db, lichessPlayer, debouncedPlayer, playerOptions.player, setPlayerOptions]);
+  useEffect(() => {
+    const name = lichessPlayer?.username;
+    if (!name) return;
+    setRecentPlayers((list) =>
+      list[0] === name
+        ? list
+        : [name, ...list.filter((n) => n.toLowerCase() !== name.toLowerCase())].slice(0, 10),
+    );
+  }, [lichessPlayer, setRecentPlayers]);
+  const ownLichessNames = sessions
+    .map((s) => s.lichess?.account?.username ?? s.lichess?.username)
+    .filter((n): n is string => Boolean(n));
+  const playerSuggestions = [...new Set([...ownLichessNames, ...recentPlayers])];
+  const playerReady =
+    Boolean(playerOptions.player) &&
+    lichessPlayer?.username === playerOptions.player &&
+    debouncedPlayer === playerInput.trim();
 
   const { data: databases } = useSWR(db === "local" ? "databases" : null, () => getDatabases());
 
@@ -196,7 +274,16 @@ function DatabasePanel() {
       fen: debouncedFen,
       token: explorerToken ?? "",
     }))
+    .with("lch_player", (v) => ({
+      type: v,
+      options: playerOptions,
+      fen: debouncedFen,
+      token: explorerToken ?? "",
+    }))
     .exhaustive();
+  // While Lichess still reads in a player's games, the counts so far
+  const [progress, setProgress] = useState<{ key: string; openings: Opening[] } | null>(null);
+  const dbKey = JSON.stringify(dbType);
 
   const tab = useAtomValue(currentTabAtom);
   const [tabType, setTabType] = useAtom(currentDbTabAtom);
@@ -228,15 +315,20 @@ function DatabasePanel() {
       tabType !== "options" &&
       (db !== "local" || tabType === "stats") &&
       !missingExplorerToken &&
+      (dbType.type !== "lch_player" || playerReady) &&
       (dbType.type !== "local" || Boolean(dbType.options.path && dbType.options.position?.fen))
       ? dbType
       : null,
     async (dbType: DBType) => {
-      return fetchOpening(dbType, tab?.value || "");
+      const key = JSON.stringify(dbType);
+      return fetchOpening(dbType, tab?.value || "", (openings) => setProgress({ key, openings }));
     },
   );
+  const partialOpenings =
+    isLoading && progress?.key === dbKey && progress.openings.length > 0 ? progress.openings : null;
+  const shownOpenings = openingData?.openings ?? partialOpenings ?? [];
 
-  const grandTotal = openingData?.openings?.reduce((acc, curr) => acc + curr.total, 0);
+  const grandTotal = shownOpenings.reduce((acc, curr) => acc + curr.total, 0);
 
   const header = (
     <>
@@ -247,6 +339,7 @@ function DatabasePanel() {
               { label: t("Board.Database.Local"), value: "local" },
               { label: t("Board.Database.LichessAll"), value: "lch_all" },
               { label: t("Board.Database.LichessMaster"), value: "lch_master" },
+              { label: t("Board.Database.LichessPlayer"), value: "lch_player" },
               { label: t("Board.Database.Repertoire.Label"), value: "rep" },
             ]}
             value={db}
@@ -302,6 +395,48 @@ function DatabasePanel() {
           />
         </Group>
       )}
+      {db === "lch_player" && (
+        <Group gap="xs" mt={6} wrap="nowrap" align="center">
+          <Autocomplete
+            size="xs"
+            w={200}
+            data={playerSuggestions}
+            value={playerInput}
+            onChange={setPlayerInput}
+            placeholder={t("Board.Database.Player.Placeholder")}
+            aria-label={t("Board.Database.Player.Placeholder")}
+          />
+          <SegmentedControl
+            size="xs"
+            data={[
+              { label: t("Board.Database.OwnGames.White"), value: "white" },
+              { label: t("Board.Database.OwnGames.Black"), value: "black" },
+            ]}
+            value={playerOptions.color}
+            onChange={(value) =>
+              setPlayerOptions((o) => ({ ...o, color: value as "white" | "black" }))
+            }
+          />
+          <Text size="xs" c={debouncedPlayer && lichessPlayer === null ? "red" : "dimmed"} truncate>
+            {!playerInput.trim()
+              ? t("Board.Database.Player.Hint")
+              : playerChecking || debouncedPlayer !== playerInput.trim()
+                ? t("Board.Database.Player.Checking")
+                : playerError
+                  ? t("Board.Database.Player.CheckFailed")
+                  : lichessPlayer === null
+                    ? t("Board.Database.Player.NotFound", { player: debouncedPlayer })
+                    : lichessPlayer
+                      ? isLoading
+                        ? t("Board.Database.Player.Loading", { player: lichessPlayer.username })
+                        : t("Board.Database.Player.Found", {
+                            player: `${lichessPlayer.title ? `${lichessPlayer.title} ` : ""}${lichessPlayer.username}`,
+                            games: formatNumber(lichessPlayer.games),
+                          })
+                      : null}
+          </Text>
+        </Group>
+      )}
       <DatabaseLoader isLoading={isLoading || gamesLoading} tab={tab?.value ?? null} />
     </>
   );
@@ -334,7 +469,11 @@ function DatabasePanel() {
           {isRep ? (
             <RepertoireMovesTable fen={fen} />
           ) : (
-            <OpeningsTable openings={openingData?.openings || []} loading={isLoading} fen={fen} />
+            <OpeningsTable
+              openings={shownOpenings}
+              loading={isLoading && !partialOpenings}
+              fen={fen}
+            />
           )}
         </PanelWithError>
         <PanelWithError
@@ -375,6 +514,7 @@ function DatabasePanel() {
               .with("local", () => <LocalOptionsPanel />)
               .with("lch_all", () => <LichessOptionsPanel />)
               .with("lch_master", () => <MasterOptionsPanel />)
+              .with("lch_player", () => <LichessPlayerOptionsPanel />)
               .with("rep", () => null)
               .exhaustive()}
           </ScrollArea>
