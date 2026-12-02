@@ -670,6 +670,24 @@ Der Code: `coachExplain.ts`, `CoachWhy.tsx`, `coachSound.ts` und `firebase/funct
 
 Der Code liegt in `src/components/coach/`: `CoachFigure.tsx` (SVG und Animationen), `CoachCard.tsx` (Karte), `CoachPage.tsx` (Coach-Seite), `useCoach.ts` (Aufgaben und Aktionen) und `coachState.ts` (Stärkestufen, XP-Kurve, Titel, Tagesaufgaben).
 
+### Eröffnung lernen (ab 1.2.56)
+
+Auf der Coach-Seite steht unter „Als Nächstes“ die Karte **Eröffnung lernen**. Sie öffnet ein eigenes Fenster in drei Schritten:
+
+1. **Eröffnung:** Suche in den rund 3.600 benannten Eröffnungen und Varianten der Lichess-Liste (`src-tauri/data/*.tsv`, dieselbe Liste wie für die Eröffnungsnamen im Programm). Gesucht wird nach allen Wörtern, ohne Akzente, auch mit deutschen Namen („sizilianisch najdorf“, „londoner“, „königsgambit“). Ohne Suche stehen die angefangenen und beliebte Eröffnungen da.
+2. **Farbe und Referenz:** Vorgeschlagen ist die Farbe, die den letzten Zug der Eröffnung macht (Stafford: Schwarz, London: Weiß). Das Repertoire ist neu (Name der Variante) oder ein vorhandenes dieser Farbe; die Hauptlinie der Eröffnung kommt gleich hinein. Als Referenz gibt es:
+   - **Von JBL empfohlene Spieler** (`coachOpeningPlayers.ts`): Lichess-Konten, die die Eröffnung nachweislich spielen, siehe unten.
+   - **Anderer Lichess-Spieler:** Die App prüft, ob es das Konto gibt, lädt seine letzten 2.000 Partien in dieser Farbe als Datenbank „Referenz Name Schwarz/Weiss“ und sagt, in wie vielen davon die Eröffnung vorkam. Danach geht alles ohne Internet, und die Datenbank steht auch unter Datenbanken.
+   - **Eigene Datenbank oder PGN-Datei:** jede Datenbank, oder eine PGN-Datei, die dafür importiert wird.
+   - **Meisterpartien** und **alle Lichess-Partien** (brauchen ein verbundenes Lichess-Konto, wie Lichess Top 3).
+3. **Aufbauen:** Das Brett aus dem Linien-Assistenten, dazu die Tafel der Referenz (ihre häufigsten Züge in der Stellung, mit Anteil, Partien und Ergebnis aus deiner Sicht; ein Klick spielt den Zug) und das **Eröffnungsbuch**: Hauptlinie und die benannten Fortsetzungen der Eröffnung aus der Liste. JBL sagt dazu, was die Referenz hier spielt bzw. was gegen sie kam. Wie im Linien-Assistenten wird nur ausprobiert; erst „In … übernehmen“ schreibt die Linie ins Repertoire. Wo man zuletzt war, bleibt gespeichert.
+
+Die gewählte Eröffnung steht oben rechts auf der Coach-Seite und im Fenster („Stafford Gambit · Schwarz · EricRosen“); ein Klick darauf öffnet das Aufbauen. Gespeichert in `jbl-coach-opening-studies` (die letzten 12, die aktive zuerst).
+
+**Empfohlene Spieler:** Die KI rät Lichess-Namen nur ungenau. Deshalb ist die Liste mit echten Daten gebaut: Für 43 starke und bekannte Lichess-Spieler (Stand Dezember 2026) wurden ihre letzten bis zu 400 Partien je Farbe (Bullet bis Klassisch) mit Eröffnungsnamen geladen und gezählt. Ein Spieler steht bei einer Eröffnung (141 Einträge), wenn er sie in genug dieser Partien gespielt hat (Eröffnung mindestens 20-mal und 10 %, Variante mindestens 8-mal und 3 %, Wertung ab 2000); angezeigt wird „in n der letzten m Partien“. Große Eröffnungen bekommen bis zu drei Spieler, kleine Varianten einen. Gesucht wird der genaueste Eintrag: „Sicilian Defense“ gilt auch für die Najdorf, wenn es für sie nichts Eigenes gibt. Für Eröffnungen ohne Eintrag gibt man selbst einen Namen ein; die Prüfung beim Laden zeigt dann, ob er passt.
+
+Der Code: `coachOpenings.ts` (Liste, Suche, Lernprojekt), `coachOpeningReference.ts` (Referenzzüge, Spieler laden und prüfen), `coachOpeningPlayers.ts` (empfohlene Spieler), `CoachOpeningStudy.tsx` (Fenster, Karte, Abzeichen). `TryStep` im Linien-Assistenten nimmt dafür einen eigenen Text von JBL und Tafeln über den Werkzeugen.
+
 ## Pfeile und Kreise löschen (ab 1.2.38)
 
 Ein einfacher Rechtsklick aufs Brett, ohne zu ziehen, entfernt alle gezeichneten Pfeile und Kreise. Das gilt für jedes Brett der App, weil es zentral in `src/chessground/Chessground.tsx` sitzt: ein `mouseup`-Listener im Capture am `window` läuft vor dem von Chessground, bricht das Zeichnen ab, leert die Formen (`api.setShapes([])`) und ruft `drawable.onChange([])`, damit Bretter mit eigener Speicherung (Analyse, Puzzles) die Formen am Zug ebenfalls leeren. Ein Rechtsklick mit Ziehen malt weiter einen Pfeil. Kreise gibt es mit Umschalt + Klick (grün) oder Rechtsklick mit Umschalt, Alt oder Strg (andere Farben). Abschalten lässt es sich unter Einstellungen > Brett > Pfeile („Rechtsklick löscht Zeichnungen“, `rightClickClearsDrawingsAtom`), dann malt ein Rechtsklick wieder einen Kreis.
