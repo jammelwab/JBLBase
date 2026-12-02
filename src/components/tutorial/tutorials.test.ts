@@ -60,5 +60,19 @@ describe("tutorials", () => {
         expect(ids("/settings")).toEqual(["Account", "Settings"]);
         expect(ids("/settings", true)).toEqual(["Account", "Settings", "Admin"]);
         expect(availableTutorials(false).some((t) => t.adminOnly)).toBe(false);
+        // Rivalität nur mit dem Recht dazu (Admins haben alle)
+        expect(ids("/rivalry")).toEqual([]);
+        expect(ids("/rivalry", true)).toEqual(["Rivalry"]);
+        expect(
+            tutorialsForPage("/rivalry", false, (p) => p === "rivalry").map((t) => t.id),
+        ).toEqual(["Rivalry"]);
+    });
+
+    it("name a view only on pages that switch to it", () => {
+        // Die Rivalitäts-Seite kennt diese Reiter
+        const tabs = ["overview", "tree", "prepare", "coach", "stats"];
+        for (const step of TUTORIALS.find((t) => t.id === "Rivalry")!.steps) {
+            expect(tabs, step.id).toContain(step.view);
+        }
     });
 });

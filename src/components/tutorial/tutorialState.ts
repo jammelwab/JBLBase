@@ -8,7 +8,7 @@ import { activeTabAtom, tabsAtom } from "@/state/atoms";
 import { can, type Permission } from "@/utils/cloud/permissions";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import { createTab } from "@/utils/tabs";
-import { findTutorial } from "./tutorials";
+import { findTutorial, type Tutorial } from "./tutorials";
 
 // Tutorials the user finished or skipped; they don't start by themselves again
 export const tutorialsSeenAtom = atomWithStorage<string[]>("tutorials-seen", [], undefined, {
@@ -25,6 +25,26 @@ export function useIsAdmin(): boolean {
 /** Hat das angemeldete Konto dieses Recht? Admins haben alle (1.2.35). */
 export function useCan(perm: Permission): boolean {
     return can(useAtomValue(cloudAccountAtom), perm);
+}
+
+/** Welche Tutorials dieses Konto starten darf: Admin-Tutorials und solche, die ein Recht brauchen. */
+export function useTutorialAccess(): { isAdmin: boolean; has: (perm: Permission) => boolean } {
+    const account = useAtomValue(cloudAccountAtom);
+    return {
+        isAdmin: account?.role === "admin",
+        has: (perm: Permission) => can(account, perm),
+    };
+}
+
+// Werte für die Texte des laufenden Tutorials, z. B. {{opp}} für den Namen des Gegners. Die
+// Seite, die das Tutorial zeigt, setzt sie.
+export const tutorialVarsAtom = atom<Record<string, string>>({});
+
+// Der Schritt des laufenden Tutorials, wenn er zu `tutorialId` gehört
+export function useTutorialStep(tutorialId: string): Tutorial["steps"][number] | undefined {
+    const active = useAtomValue(activeTutorialAtom);
+    if (!active || active.id !== tutorialId) return undefined;
+    return findTutorial(tutorialId)?.steps[active.step];
 }
 
 export function useStartTutorial() {
