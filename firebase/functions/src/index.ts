@@ -630,6 +630,8 @@ export const adminSetPermissions = onCall({ cors: true, timeoutSeconds: 15 }, as
 // config/analytics und lässt sich im Admin-Fenster eintragen.
 
 const ANALYTICS_API = "https://analyticsdata.googleapis.com/v1beta";
+/** GA4-Property "jblbase"; config/analytics kann eine andere eintragen. Keine Geheiminfo. */
+const DEFAULT_GA_PROPERTY_ID = "563428797";
 const ANALYTICS_CACHE_MS = 10 * 60 * 1000;
 const analyticsAuth = new GoogleAuth({
     scopes: ["https://www.googleapis.com/auth/analytics.readonly"],
@@ -667,7 +669,8 @@ export const adminAnalytics = onCall({ cors: true, timeoutSeconds: 60 }, async (
         await ref.set({ propertyId: id }, { merge: true });
         analyticsCache = null;
     }
-    const property = parsePropertyId((await ref.get()).get("propertyId"));
+    const property =
+        parsePropertyId((await ref.get()).get("propertyId")) ?? DEFAULT_GA_PROPERTY_ID;
     if (!property) return { configured: false } satisfies AnalyticsNotConfigured;
     if (
         data.fresh !== true &&
