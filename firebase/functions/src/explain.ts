@@ -20,8 +20,8 @@ export const EVENTS = ["start", "win", "loss", "draw"] as const;
 export const REPORT_MAX_TOKENS = 260;
 export const STAGES = ["rules", "knows", "regular", "club"] as const;
 
-// Schachnotation (1.2.55): Züge haben eigene Regeln, auch am Satzanfang.
-// Ton des Coaches (1.2.55): motivieren statt meckern, locker, mit Witz
+// Schachnotation (1.2.58): Züge haben eigene Regeln, auch am Satzanfang.
+// Ton des Coaches (1.2.58): motivieren statt meckern, locker, mit Witz
 export const COACH_TONE = `You are a coach, not a critic: your job is to motivate. Praise good and sound moves honestly and concretely. Do not nitpick: if the move keeps the player's position or advantage, do not mention that another move was slightly better. Only point to a better move when the move was a real mistake (? or ??), and even then stay kind, keep it light and show the way forward. Talk casually, like a buddy at the board, with relaxed everyday slang and now and then a small joke (never at the player's expense).`;
 
 export const NOTATION_RULE = `Chess notation: write every move exactly as it appears in the facts, letter for letter, in English algebraic notation (K, Q, R, B, N), also in German text; never use German piece letters (D, T, L, S). Never change the case of a move: a pawn move starts with a lower-case file letter (dxc5, e4) even at the start of a sentence, because Dxc5 or Bxc5 would be a different move. Prefer not to start a sentence with a move. Name only moves from the facts.`;
@@ -389,7 +389,7 @@ export function trimAnswer(text: string, max = 600): string {
 }
 
 // Züge, die Claude am Satzanfang großgeschrieben oder mit deutschen
-// Buchstaben geschrieben hat, wieder so schreiben wie in den Fakten (1.2.55):
+// Buchstaben geschrieben hat, wieder so schreiben wie in den Fakten (1.2.58):
 // „Dxc5“ wird „dxc5“, wenn dxc5 gemeint war. Ohne Stellung: nur Züge aus den
 // Fakten; die App prüft zusätzlich gegen die legalen Züge.
 const GERMAN_PIECE: Record<string, string> = { K: "K", D: "Q", T: "R", L: "B", S: "N" };

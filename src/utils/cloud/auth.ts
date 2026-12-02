@@ -420,7 +420,7 @@ export async function askCoachExplain(facts: Record<string, unknown>): Promise<s
         { timeout: 30_000 },
     );
     const { data } = await explain(facts);
-    // Züge im Text gegen die Stellung prüfen (1.2.55): „Dxc5“ am Satzanfang
+    // Züge im Text gegen die Stellung prüfen (1.2.58): „Dxc5“ am Satzanfang
     // ist der Bauernschlag dxc5, „Lc3“ wird Bc3. Gilt auch für alte,
     // in der Cloud gespeicherte Antworten.
     return fixCoachNotation(data.text, facts);

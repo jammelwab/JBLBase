@@ -410,7 +410,7 @@ export const coachExplain = onCall(
                 .join(" "),
             report ? 450 : short ? 160 : req!.mode === "deep" ? 700 : 300,
         );
-        // Züge so schreiben wie in den Fakten (1.2.55), bevor es gespeichert wird
+        // Züge so schreiben wie in den Fakten (1.2.58), bevor es gespeichert wird
         const text = restoreMoves(
             raw,
             report

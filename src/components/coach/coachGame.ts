@@ -94,11 +94,11 @@ export function reactionFor(
 }
 
 // Ab diesem Vorteil (Bauerneinheiten aus Sicht des Spielers, nach dem Zug)
-// ist eine kleine Ungenauigkeit kein Thema für den Coach (1.2.55)
+// ist eine kleine Ungenauigkeit kein Thema für den Coach (1.2.58)
 export const KEEP_ADVANTAGE_CP = 50;
 
 /**
- * Der Coach soll motivieren (1.2.55): ein ?! ist nur eine Ungenauigkeit.
+ * Der Coach soll motivieren (1.2.58): ein ?! ist nur eine Ungenauigkeit.
  * Hält der Spieler damit seinen Vorteil, zählt der Zug als solide, und JBL
  * erwähnt den minimal besseren Zug nicht.
  */
