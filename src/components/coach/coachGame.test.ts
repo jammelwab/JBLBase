@@ -12,6 +12,7 @@ import {
     pickLine,
     reactionFor,
     readingTime,
+    softenReaction,
 } from "./coachGame";
 import { COACH_STRENGTHS } from "./coachState";
 
@@ -140,5 +141,20 @@ describe("Matt in 1 zugelassen (1.2.34)", () => {
     it("zählt nicht ohne Matt für den Gegner", () => {
         expect(allowsNewMateInOne(cp(0), m(1), "white")).toBe(false);
         expect(allowsNewMateInOne(cp(0), cp(-900), "white")).toBe(false);
+    });
+});
+
+describe("softenReaction", () => {
+    it("lets a small inaccuracy pass while the player keeps an advantage", () => {
+        expect(softenReaction("dubious", 120)).toBe("solid");
+        expect(softenReaction("dubious", 50)).toBe("solid");
+    });
+
+    it("still speaks up when the advantage is gone or it was a real mistake", () => {
+        expect(softenReaction("dubious", 20)).toBe("dubious");
+        expect(softenReaction("dubious", -80)).toBe("dubious");
+        expect(softenReaction("mistake", 300)).toBe("mistake");
+        expect(softenReaction("blunder", 300)).toBe("blunder");
+        expect(softenReaction("good", 300)).toBe("good");
     });
 });

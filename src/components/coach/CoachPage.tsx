@@ -39,6 +39,7 @@ import {
   REPS_PER_DAY,
 } from "./coachState";
 import CoachLineWizard from "./CoachLineWizard";
+import CoachOpeningStudy, { OpeningBadge, OpeningStudyCard } from "./CoachOpeningStudy";
 import CoachNextStep from "./CoachNextStep";
 import { coachMistakeAtom } from "./coachProgress";
 import {
@@ -251,7 +252,19 @@ export default function CoachPage({ id }: { id: string }) {
   return (
     <ScrollArea h="100%" type="auto">
       <Stack gap="lg" p="md" maw={1100} mx="auto">
-        <Card withBorder radius="md" px="xl" pt="xl" pb="lg" data-tour="coach-header">
+        <Card
+          withBorder
+          radius="md"
+          px="xl"
+          pt="xl"
+          pb="lg"
+          data-tour="coach-header"
+          pos="relative"
+        >
+          {/* Eröffnung lernen (1.2.56): die gewählte Eröffnung oben rechts */}
+          <Box pos="absolute" top={12} right={12} style={{ zIndex: 3 }}>
+            <OpeningBadge tabId={id} />
+          </Box>
           <Group wrap="wrap" align="flex-start" gap={40}>
             <Stack align="center" gap={6} style={{ flexShrink: 0 }}>
               <Box
@@ -308,6 +321,8 @@ export default function CoachPage({ id }: { id: string }) {
 
         <CoachNextStep coach={coach} mistake={mistake} />
         <CoachLineWizard tabId={id} />
+        <OpeningStudyCard tabId={id} />
+        <CoachOpeningStudy tabId={id} />
 
         <Card withBorder radius="md" p={0}>
           <Group justify="space-between" px="lg" pt="md" pb="xs">
