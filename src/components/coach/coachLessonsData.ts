@@ -627,9 +627,15 @@ export const LESSONS: Lesson[] = [
             arrows: [["h7", "g8"]],
         },
         tasks: [
-            { fen: "5k1n/3Rp1p1/3Q1p2/8/8/5PP1/5K1P/8 w - - 0 1", solutions: ["Qxe7+"] },
-            { fen: "1k6/p1p5/1p2N3/Q4r2/R7/P2P2P1/6K1/8 w - - 0 1", solutions: ["Qxa7+"] },
-            { fen: "6k1/5p2/4N2p/8/8/Q2P4/1P2P3/5K2 w - - 0 1", solutions: ["Qf8+"] },
+            // Aus echten Partien (Kursdateien), 1.2.55: die Dame stellt sich
+            // hin, der Gegner muss sie nehmen, dann folgt Matt. Die alten
+            // Aufgaben waren Matt in zwei ohne echtes Opfer.
+            // Wang Chen - Xiong 2014: Dxh5+ Kxh5 Th7#
+            { fen: "8/R7/5b1k/2p2P1p/1p1q3P/1P3QPK/P1Pr4/8 w - - 0 1", solutions: ["Qxh5+"] },
+            // Basman - Balshan 1980: Dh8+ Kxh8 Txf8#
+            { fen: "5rk1/pppq3p/3n2pP/2P3P1/3Qr3/P2P4/8/5RK1 w - - 0 1", solutions: ["Qh8+"] },
+            // Marjanovic - Berg 2018: Dg7+ Txg7 T1xg7#
+            { fen: "6R1/r6k/7p/2p2p1P/N1qp1n2/P2b1P2/1P4Q1/K5R1 w - - 0 1", solutions: ["Qg7+"] },
         ],
     },
     {

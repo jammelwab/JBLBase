@@ -167,6 +167,31 @@ function motif(lesson: Lesson, task: LessonTask, san: string): boolean {
     }
 }
 
+// Lektionen mit gleicher Prüfung (z. B. "mateIn2") zeigen verschiedene
+// Ideen; hier wird die Idee selbst geprüft, nicht nur das Matt (1.2.55)
+function theme(lesson: Lesson, task: LessonTask, san: string): boolean {
+    const pos = taskPosition(task.fen);
+    const move = parseSan(pos, san) as NormalMove;
+    const piece = pos.board.get(move.from)!;
+    const after = pos.clone();
+    after.play(move);
+    const replies = [...after.allDests()].filter(([, dests]) => dests.has(move.to));
+    switch (lesson.id) {
+        // Die Dame stellt sich hin und der Gegner muss sie nehmen
+        case "queenSac":
+            return (
+                piece.role === "queen" &&
+                replies.length > 0 &&
+                [...after.allDests()].every(([, dests]) => [...dests].every((to) => to === move.to))
+            );
+        // Stiller Zug: kein Schach, nichts geschlagen
+        case "quietMove":
+            return !after.isCheck() && !pos.board.get(move.to);
+        default:
+            return true;
+    }
+}
+
 describe("Lektionen", () => {
     it("zwölf Pfade mit je drei Lektionen und drei Aufgaben", () => {
         expect(LESSONS).toHaveLength(36);
@@ -191,7 +216,10 @@ describe("Lektionen", () => {
         for (const [i, task] of lesson.tasks.entries())
             it(`${lesson.id} ${i + 1}: Lösung zeigt das Motiv (${lesson.check})`, () => {
                 expect(sanToSquares(task.fen, task.solutions[0])).not.toBeNull();
-                for (const san of task.solutions) expect(motif(lesson, task, san)).toBe(true);
+                for (const san of task.solutions) {
+                    expect(motif(lesson, task, san)).toBe(true);
+                    expect(theme(lesson, task, san)).toBe(true);
+                }
             });
 
     it("bewertet Züge; Rochade auch als Königszug", () => {
