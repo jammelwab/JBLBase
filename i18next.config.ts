@@ -79,6 +79,8 @@ export default defineConfig({
             "Coach.Path.*",
             "Coach.FreePlay.*",
             "Coach.NewLine.*",
+            // Eröffnung lernen (1.2.55)
+            "Coach.Opening.*",
             "Coach.Intro.*",
             "Coach.Why.*",
             "Coach.Deep.*",

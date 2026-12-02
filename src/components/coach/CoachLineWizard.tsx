@@ -57,10 +57,10 @@ import {
 import { coachPathEventAtom } from "./coachPath";
 import CoachBoard from "./CoachBoard";
 
-type Target = { file: FileMetadata; name: string; color: LineColor; root: TreeNode };
+export type Target = { file: FileMetadata; name: string; color: LineColor; root: TreeNode };
 
 // JBL spricht: kleine Figur mit Sprechblase
-function Say({ children }: { children: React.ReactNode }) {
+export function Say({ children }: { children: React.ReactNode }) {
   return (
     <Group gap="sm" wrap="nowrap" align="flex-start">
       <Box style={{ flexShrink: 0 }}>
@@ -318,6 +318,8 @@ export function TryStep({
   start,
   onBack,
   onNext,
+  say,
+  aside,
 }: {
   target: Target;
   moves: string[];
@@ -325,6 +327,9 @@ export function TryStep({
   start: string[];
   onBack: () => void;
   onNext: () => void;
+  // Eröffnung lernen (1.2.55): eigener Text von JBL und Tafeln über den Werkzeugen
+  say?: React.ReactNode;
+  aside?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const played = playLine(moves);
@@ -345,11 +350,12 @@ export function TryStep({
   return (
     <Stack gap="md" mt="md">
       <Say>
-        {mine
-          ? inRepertoire.length
-            ? t("Coach.NewLine.Say.YourMoveKnown")
-            : t("Coach.NewLine.Say.YourMove")
-          : t("Coach.NewLine.Say.TheirMove")}
+        {say ??
+          (mine
+            ? inRepertoire.length
+              ? t("Coach.NewLine.Say.YourMoveKnown")
+              : t("Coach.NewLine.Say.YourMove")
+            : t("Coach.NewLine.Say.TheirMove"))}
       </Say>
       <Group align="flex-start" wrap="wrap" gap="lg">
         <Stack gap="xs" style={{ flexShrink: 0 }}>
@@ -434,6 +440,7 @@ export function TryStep({
               </Group>
             )}
           </Paper>
+          {aside}
           <Chip.Group multiple value={tools} onChange={(v) => setTools(v as LineTool[])}>
             <Group gap={6}>
               <Chip size="xs" value="tree" color="orange">
