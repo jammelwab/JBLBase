@@ -1,7 +1,7 @@
 import { Button, Dialog, Group, Stack, Text } from "@mantine/core";
 import { useRouterState } from "@tanstack/react-router";
 import { getVersion } from "@tauri-apps/api/app";
-import { platform } from "@tauri-apps/plugin-os";
+import { platform, version as osVersion } from "@tauri-apps/plugin-os";
 import { useAtom, useAtomValue } from "jotai";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,7 @@ import { usageStatsAskedAtom, usageStatsAtom } from "@/state/atoms";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import {
   bigBucket,
+  errorName,
   forgetUsageStats,
   HOUR_MS,
   initUsageStats,
@@ -19,9 +20,11 @@ import {
   setUsageAccount,
   shareBucket,
   trackUsage,
+  trackUsageThrottled,
   usageStatsConfigured,
   usageStatsEnabled,
 } from "@/utils/usageStats";
+import { deviceCountry } from "@/utils/usageCountry";
 
 /** Day (YYYY-MM-DD) the position store was last summed up for the statistics. */
 const EVAL_DAY_KEY = "usage-stats-eval-day";
@@ -52,6 +55,14 @@ async function countEvalCacheDay() {
   try {
     localStorage.setItem(EVAL_DAY_KEY, day);
   } catch {}
+}
+
+function safe(read: () => string): string | null {
+  try {
+    return read();
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -89,7 +100,13 @@ export default function UsageStats() {
     void getVersion()
       .catch(() => "unknown")
       .then((appVersion) =>
-        initUsageStats({ appVersion, os: platform(), language: i18n.language.slice(0, 2) }),
+        initUsageStats({
+          appVersion,
+          os: platform(),
+          osVersion: safe(osVersion),
+          language: i18n.language.slice(0, 2),
+          country: deviceCountry(),
+        }),
       );
   }, [configured, i18n.language]);
 
@@ -101,6 +118,29 @@ export default function UsageStats() {
       forgetUsageStats();
     }
   }, [enabled, setAsked]);
+
+  // Stability (1.2.54): errors nobody caught, as a kind and a page only. One
+  // event per kind and hour is enough to see whether a version has a problem.
+  useEffect(() => {
+    if (!enabled) return;
+    const report = (e: unknown) => {
+      const name = errorName(e);
+      trackUsageThrottled(
+        "app_error",
+        { error_name: name, page: pageName(window.location.pathname) },
+        name,
+        HOUR_MS,
+      );
+    };
+    const onError = (event: ErrorEvent) => report(event.error ?? event.message);
+    const onRejection = (event: PromiseRejectionEvent) => report(event.reason);
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return;

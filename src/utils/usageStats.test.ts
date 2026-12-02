@@ -8,10 +8,12 @@ import {
     DAY_MS,
     engineFamily,
     errorKind,
+    errorName,
     HOUR_MS,
     flushUsageStats,
     forgetUsageStats,
     initUsageStats,
+    majorVersion,
     pageName,
     resetUsageStatsForTest,
     setUsageAccount,
@@ -24,6 +26,7 @@ import {
     usageStatsConfigured,
     usageStatsEnabled,
 } from "./usageStats";
+import { countryOf } from "./usageCountry";
 
 const context = { appVersion: "1.2.3", os: "windows", language: "de" };
 
@@ -89,6 +92,52 @@ describe("usage statistics helpers", () => {
         expect(payload.user_properties.app_version.value).toBe("1.2.3");
         expect(payload).not.toHaveProperty("user_id");
         expect(payload.user_properties.account.value).toBe("none");
+    });
+
+    it("sends country and system without the IP address or exact builds (1.2.54)", () => {
+        const payload = buildPayload(
+            "id-1",
+            { ...context, osVersion: "10.0.22631", country: "DE" },
+            [],
+        );
+        expect(payload.user_location).toEqual({ country_id: "DE" });
+        expect(payload.device).toEqual({
+            category: "desktop",
+            operating_system: "Windows",
+            operating_system_version: "11",
+            language: "de",
+        });
+        expect(payload.user_properties.os_version.value).toBe("windows 11");
+        expect(payload).not.toHaveProperty("ip_override");
+        const bare = buildPayload("id-1", { ...context, country: "Germany" }, []);
+        expect(bare).not.toHaveProperty("user_location");
+        expect(bare.device).not.toHaveProperty("operating_system_version");
+    });
+
+    it("keeps only the major system version", () => {
+        expect(majorVersion("10.0.19045")).toBe("10");
+        expect(majorVersion("10.0.22000")).toBe("11");
+        expect(majorVersion("15.1.1")).toBe("15");
+        expect(majorVersion("Ubuntu 24.04")).toBeNull();
+    });
+
+    it("names errors by kind only", () => {
+        expect(errorName(new TypeError("C:\\Users\\name\\file.pgn"))).toBe("TypeError");
+        expect(errorName(new Error("x"))).toBe("Error");
+        expect(errorName({ name: "FirebaseError" })).toBe("FirebaseError");
+        expect(errorName(Object.assign(new Error("x"), { name: "Secret name" }))).toBe("Other");
+        expect(errorName("boom")).toBe("String");
+        expect(errorName(undefined)).toBe("Other");
+    });
+
+    it("finds the country from the time zone, then the language", () => {
+        expect(countryOf("Europe/Berlin")).toBe("DE");
+        expect(countryOf("Europe/Kiev")).toBe("UA");
+        expect(countryOf("America/New_York")).toBe("US");
+        expect(countryOf("UTC", "de-AT")).toBe("AT");
+        expect(countryOf("UTC", "zh-Hant-TW")).toBe("TW");
+        expect(countryOf("UTC", "de")).toBeNull();
+        expect(countryOf(null, null)).toBeNull();
     });
 
     it("rounds large counts and shares (#115)", () => {

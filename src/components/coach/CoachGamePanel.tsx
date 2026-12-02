@@ -58,6 +58,7 @@ import {
 import { BunnyBlast, CoachDog, LambruscoCart, PenaltyTicket } from "./CoachEggArt";
 import { coachProfileAtom } from "./coachProfile";
 import { useCan } from "@/components/tutorial/tutorialState";
+import { trackUsage } from "@/utils/usageStats";
 
 const SIGN_COLOR: Record<string, string> = {
   "!!": "#1baca6",
@@ -487,6 +488,7 @@ export default function CoachGamePanel({
       const worst = worstMistake(lastNode.halfMoves);
       // Zählt für den weiteren Pfad, bevor die Partie den Tag verändert
       pathEvent("game");
+      trackUsage("coach_game", { result: outcome, strength, boss: !!boss });
       const done = finishGame({
         result: outcome,
         strength,

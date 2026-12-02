@@ -282,6 +282,11 @@ erstellen_. Der Name ist frei, der Parameter muss genau stimmen.
 | `hit_rate`     | Ereignis | Trefferquote des Positionsspeichers in Vierteln                                       |
 | `positions`    | Ereignis | Größenordnung des Positionsspeichers                                                  |
 | `found`        | Ereignis | Größenordnung der gefundenen Lücken                                                   |
+| `os_version`   | Nutzer   | System mit Hauptversion, z. B. `windows 11` (ab 1.2.54)                               |
+| `error_name`   | Ereignis | Art eines App-Fehlers, z. B. `TypeError` (ab 1.2.54)                                  |
+| `page`         | Ereignis | Seite, auf der ein App-Fehler auftrat (ab 1.2.54)                                     |
+| `result`       | Ereignis | Coach-Partie: `win`, `draw` oder `loss` (ab 1.2.54)                                   |
+| `strength`     | Ereignis | Stärkestufe der Coach-Partie (ab 1.2.54)                                              |
 
 ### Was gezählt wird
 
@@ -309,6 +314,11 @@ erstellen_. Der Name ist frei, der Parameter muss genau stimmen.
 | `repertoire_share` | Repertoire mit einem Konto geteilt                                         |                         |
 | `course_import`    | Kurs ins Repertoire importiert                                             | `chapters`              |
 | `download_error`   | Laden der Partien eines Kontos fehlgeschlagen                              | `source`, `kind`        |
+| `app_crash`        | eine Seite der App ist abgestürzt (Fehlerseite erscheint)                  | `error_name`, `page`    |
+| `app_error`        | unbehandelter Fehler, höchstens 1× pro Stunde je Art                       | `error_name`, `page`    |
+| `coach_game`       | Coach-Partie zu Ende                                                       | `result`, `strength`    |
+| `coach_lesson`     | Coach-Lektion abgeschlossen                                                |                         |
+| `coach_ai`         | KI-Antwort im Coach, höchstens 1× pro Stunde je Ausgang                    | `ok`                    |
 
 Die Ereignisse ab `sync_run` kamen mit 1.1.10 (#115). Neue Dimensionen
 füllen sich erst ab dem Anlegen, deshalb vor dem Update anlegen.
@@ -333,6 +343,38 @@ Firebase-Konsole → **Analytics**:
 
 Bei wenigen Nutzern blendet Analytics manche Zahlen aus (Schwellenwerte).
 Die Ereigniszahlen stimmen trotzdem.
+
+Seit 1.2.54 schickt die App außerdem das **Land** (Ländercode aus der
+Zeitzone des Geräts, als `user_location`, nie aus der IP-Adresse) und das
+**System** als Gerätedaten mit. Dadurch füllen sich die Standardberichte
+„Land“ und „Betriebssystem“, die vorher „(not set)“ zeigten.
+
+### Im Admin-Fenster ansehen (ab 1.2.54)
+
+Die App zeigt die Statistik unter **Einstellungen → Admin →
+Nutzungsstatistik**: aktive Nutzer (Tag, 7 und 28 Tage), neue und
+wiederkehrende Installationen, Stabilität (Anteil ohne Absturz, Fehler je
+Version), Länder, Versionen, Systeme, Sprachen, Funktionen und Seiten. Die
+Function `adminAnalytics` liest dafür die Google Analytics Data API. Einmalig:
+
+1. <https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com?project=jblbase>
+   → **Google Analytics Data API** → _Aktivieren_.
+2. Functions deployen: `firebase deploy --only functions`.
+3. Dienstkonto der Functions herausfinden: Google Cloud Console → **Cloud
+   Run** → Dienst `adminanalytics` → _Sicherheit_ → Dienstkonto (meist
+   `1007986885209-compute@developer.gserviceaccount.com`).
+4. analytics.google.com → **Verwaltung** → _Property-Zugriffsverwaltung_ →
+   **+** → _Nutzer hinzufügen_ → diese Adresse, Rolle **Betrachter**,
+   ohne Benachrichtigung.
+5. analytics.google.com → **Verwaltung** → _Property-Details_ → die
+   **Property-ID** (eine reine Zahl) kopieren und in der App unter
+   Einstellungen → Admin → Nutzungsstatistik eintragen. Sie landet in
+   `config/analytics`.
+6. Fehlen eigene Dimensionen (siehe Tabelle oben), nennt das Admin-Fenster
+   sie. Ohne sie fehlen nur Versionen, Sprachen, Kontoarten und Fehlerarten.
+
+Die Function hält das Ergebnis 10 Minuten vor; „Neu laden“ holt frische
+Zahlen. Eine Abfrage kostet wenige der 200.000 täglichen Abfragepunkte.
 
 ## JBL Coach: Sync und Coach-Profile (1.2.4)
 

@@ -45,6 +45,7 @@ import {
   visibleLessons,
 } from "./coachLessonsData";
 import { coachXpAtom, levelProgress } from "./coachState";
+import { trackUsage } from "@/utils/usageStats";
 
 const arrowShapes = (arrows: [string, string][], brush = "green") =>
   arrows.map(([a, b]) => ({ orig: a as Key, dest: b as Key, brush }));
@@ -246,6 +247,7 @@ function LessonView({ lesson, onClose }: { lesson: Lesson; onClose: () => void }
     if (step + 1 >= lesson.tasks.length) {
       setXp(complete(lesson.id));
       playCoachTone("lesson");
+      trackUsage("coach_lesson");
     }
     setStep(step + 1);
   };
