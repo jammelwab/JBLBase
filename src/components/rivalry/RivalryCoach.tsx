@@ -58,6 +58,7 @@ import {
   rivalryScansAtom,
   rivalryPrepXpDayAtom,
   rivalryTabAtom,
+  rivalryWalkStepAtom,
 } from "./rivalryStore";
 import {
   otherRival,
@@ -191,8 +192,13 @@ export default function RivalryCoach({ games, me }: { games: RivalGame[]; me: Ri
 function Walkthrough({ tips, me, opp }: { tips: Tip[]; me: string; opp: string }) {
   const { t } = useTranslation();
   const steps = useMemo(() => walkthroughSteps(tips), [tips]);
-  // -1: Start, steps.length: geschafft
-  const [step, setStep] = useState(-1);
+  // -1: Start, steps.length: geschafft. Bleibt je Rivalität gespeichert, damit
+  // „Zeig mir das“ und der Weg zurück nicht wieder bei Schritt 1 beginnen.
+  const [stepByRival, setStepByRival] = useAtom(rivalryWalkStepAtom);
+  const walkKey = `${me}|${opp}`;
+  const saved = stepByRival[walkKey] ?? -1;
+  const step = Math.min(Math.max(saved, -1), steps.length);
+  const setStep = (next: number) => setStepByRival((m) => ({ ...m, [walkKey]: next }));
   const [showAll, setShowAll] = useState(false);
   const [xp, setXp] = useAtom(coachXpAtom);
   const [xpDay, setXpDay] = useAtom(rivalryPrepXpDayAtom);
