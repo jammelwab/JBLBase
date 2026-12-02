@@ -81,7 +81,7 @@ function tipText(t: TFunction, tip: Tip, me: string, opp: string): string {
   switch (tip.kind) {
     case "record":
       return (
-        // Der Führende steht immer vorne (1.2.57): „11 : 5 für Aaron“, nie „5 : 11 für Ben“
+        // Der Führende steht immer vorne (1.2.58): „11 : 5 für Aaron“, nie „5 : 11 für Ben“
         (tip.wins === tip.losses
           ? t("Rivalry.Coach.Tip.recordEven", { score: tip.wins, draws: tip.draws })
           : t("Rivalry.Coach.Tip.record", {

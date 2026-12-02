@@ -119,7 +119,7 @@ export type Tip =
     | { kind: "record"; wins: number; draws: number; losses: number; streak: number }
     | { kind: "favorite"; color: "white" | "black"; line: string[]; count: number; total: number }
     | { kind: "gap"; line: string[]; san: string; count: number }
-    // color: meine Farbe in diesen Partien (weakLine) bzw. die des Gegners (oppWeakLine), seit 1.2.57
+    // color: meine Farbe in diesen Partien (weakLine) bzw. die des Gegners (oppWeakLine), seit 1.2.58
     | { kind: "weakLine"; color: "white" | "black"; line: string[]; score: number; games: number }
     | {
           kind: "oppWeakLine";

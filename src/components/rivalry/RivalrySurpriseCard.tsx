@@ -25,14 +25,14 @@ import {
 } from "./rivalrySurprise";
 
 // Gefundene Überraschungen je Woche, Rivale und Farbe (null: keine gefunden)
-// 1.2.57: neuer Schlüssel, die alten Funde lagen oft abseits der echten Linien des Rivalen
+// 1.2.58: neuer Schlüssel, die alten Funde lagen oft abseits der echten Linien des Rivalen
 const surprisesAtom = atomWithStorage<Record<string, Surprise | null>>(
   "jbl-rivalry-surprise-2",
   {},
 );
 const SURPRISE_ID = "rivalry_surprise";
 // Jeder mögliche Zug wird einzeln bewertet (die Engine-Analyse liefert nur
-// zwei Linien je Stellung). 1.2.57: tiefer gerechnet (vorher 14), die Suche
+// zwei Linien je Stellung). 1.2.58: tiefer gerechnet (vorher 14), die Suche
 // darf etwas länger dauern
 const SURPRISE_DEPTH = 18;
 // So viele Stellungen probiert die Suche höchstens (vorher 3)

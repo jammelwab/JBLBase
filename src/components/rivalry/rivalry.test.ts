@@ -173,7 +173,7 @@ describe("Tipps", () => {
         expect(weak).toMatchObject({ games: 2, score: 0, color: "white" });
         const oppWeak = tips.find((t) => t.kind === "oppWeakLine");
         expect(oppWeak).toMatchObject({ games: 6, color: "white" });
-        // „Zeig mir das“ gibt es auch hier (1.2.57): ich mit meiner Farbe, gegen
+        // „Zeig mir das“ gibt es auch hier (1.2.58): ich mit meiner Farbe, gegen
         // die schwache Linie des Gegners mit der anderen
         expect(prepTarget(weak!)).toEqual({ color: "white", line: ["e4", "c5", "Nf3", "d6"] });
         expect(prepTarget(oppWeak!)).toEqual({ color: "black", line: ["d4", "d5", "c4", "e6"] });
@@ -491,7 +491,7 @@ describe("Überraschung der Woche", () => {
         expect(chooseSurprise(spot, [{ san: "d4", winChance: 56 }], "w")).toBeNull();
     });
 
-    it("bleibt in den Linien, die der Rivale wirklich spielt (1.2.57)", async () => {
+    it("bleibt in den Linien, die der Rivale wirklich spielt (1.2.58)", async () => {
         const { surpriseSpots } = await import("./rivalrySurprise");
         // Gegen 1. e4 spielt b fast immer c5, Nc6 nur selten
         const many = [

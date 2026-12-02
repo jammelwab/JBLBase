@@ -19,19 +19,19 @@ export type SurpriseSpot = {
     // Was seine Gegner hier gespielt haben: SAN -> Anzahl
     faced: Record<string, number>;
     // Anteil, mit dem der Rivale jeden seiner Züge in `line` dort gespielt hat
-    // (1.2.57), in der Reihenfolge seiner Züge
+    // (1.2.58), in der Reihenfolge seiner Züge
     shares: number[];
 };
 
 // So oft muss der Rivale einen Zug in seiner Stellung mindestens gespielt
-// haben (Anteil), damit die Linie als realistisch gilt (1.2.57)
+// haben (Anteil), damit die Linie als realistisch gilt (1.2.58)
 export const MIN_RIVAL_SHARE = 0.3;
 
 /**
  * Stellungen, in denen der Rivale oft war und man selbst (mit `myColor`) am
  * Zug ist, aus allen seinen Partien mit der anderen Farbe. Häufigste zuerst.
  *
- * Seit 1.2.57 nur Linien, die der Rivale wirklich spielt: jeder seiner Züge
+ * Seit 1.2.58 nur Linien, die der Rivale wirklich spielt: jeder seiner Züge
  * auf dem Weg dorthin muss in der Stellung davor mindestens MIN_RIVAL_SHARE
  * seiner Partien ausmachen (gegen 1. e4 also seine echte Antwort, nicht ein
  * Zug, den er zweimal probiert hat). Die Stellungen liegen tiefer (ab dem
@@ -150,7 +150,7 @@ export type Surprise = {
     usual: string | null;
     usualSeen: number;
     count: number;
-    // Anteil seiner Partien je eigenem Zug in `line` (1.2.57)
+    // Anteil seiner Partien je eigenem Zug in `line` (1.2.58)
     shares: number[];
     // Gewinnchance nach dem Zug und nach dem besten Zug, aus eigener Sicht
     winChance: number;
