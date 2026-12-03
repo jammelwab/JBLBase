@@ -708,12 +708,12 @@ Ein einfacher Rechtsklick aufs Brett, ohne zu ziehen, entfernt alle gezeichneten
 
 Unten rechts an jedem großen Brett sitzt ein kleiner Griff (beim Darüberfahren deutlich sichtbar). Ziehen nach außen macht das Brett größer, nach innen kleiner; beim Ziehen steht die Größe in Prozent daneben. Doppelklick auf den Griff setzt das Brett auf die normale Größe zurück. Mit der Tastatur: Griff mit Tab wählen, Pfeiltasten oder +/− ändern um 5 %, Pos1 oder 0 setzt zurück. Die Größe wird pro Fenster gespeichert und bleibt nach einem Neustart erhalten (`localStorage` „board-scales“, ein Faktor pro Fenster, kein Pixelwert).
 
-| Fenster | Bereich |
-|---|---|
-| Analyse, Repertoire, Partie spielen (ein gemeinsamer Wert) | 40 % bis 100 % des Platzes |
-| Puzzles, Motiv-Trainer, Partievorschau in Datenbank und Dateien | 40 % bis 100 % des Platzes |
+| Fenster                                                                  | Bereich                                               |
+| ------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Analyse, Repertoire, Partie spielen (ein gemeinsamer Wert)               | 40 % bis 100 % des Platzes                            |
+| Puzzles, Motiv-Trainer, Partievorschau in Datenbank und Dateien          | 40 % bis 100 % des Platzes                            |
 | Coach: Lektionen und Erklärfenster, Neue Linie und Duell, Fehler-Aufgabe | 40 % bis 200 %, höchstens so groß wie das App-Fenster |
-| Rivalität: Brett und Wochen-Challenge | 40 % bis 200 %, höchstens so groß wie das App-Fenster |
+| Rivalität: Brett und Wochen-Challenge                                    | 40 % bis 200 %, höchstens so groß wie das App-Fenster |
 
 Die Vorschau im Repertoire-Baum hatte schon vorher einen eigenen Griff (oben links) und bleibt so. Kleine Hilfsbretter (Zug-Vorschau beim Überfahren einer Engine-Linie, Vorlage im Motiv-Trainer, Stellungssuche) haben keinen Griff.
 
