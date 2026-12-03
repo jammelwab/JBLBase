@@ -1380,6 +1380,12 @@ beste. Ist das ohnehin sein üblicher Zug, wird die nächste Stellung versucht
   grober Fehler; das Motiv der besten Antwort (`detectMotifs`: Matt, Gabel,
   Fesselung, Spieß, ungedeckte Figur) ist das, was übersehen wurde. Die
   Ergebnisse bleiben auf dem Gerät (`jbl-rivalry-scans`).
+- **Variante ins Repertoire (ab 1.2.62):** Unter dem Brett in „Auf … vorbereiten“
+  übernimmt der Knopf „Variante ins Repertoire“ die gezeigte Zugfolge in ein
+  Repertoire. Vorgeschlagen wird das Repertoire, das die Vorbereitung gerade
+  zeigt; jedes eigene Repertoire (auch in Ordnern) ist wählbar, geteilte nicht.
+  Züge, die schon drin sind, werden nicht doppelt eingetragen, und der Eintrag
+  steht in der Import-Historie (rückgängig machbar).
 
 ## Update auf Windows (ab 1.2.46)
 

@@ -37,6 +37,7 @@ import { coachProfileAtom } from "@/components/coach/coachProfile";
 import { activeTabAtom, tabsAtom } from "@/state/atoms";
 import { lineText, playLine } from "@/utils/gamesTree";
 import { createTab } from "@/utils/tabs";
+import RivalryAddLine from "./RivalryAddLine";
 import RivalryBoard, { ARROW_COLORS, ArrowIcon, type BoardArrow, START_FEN } from "./RivalryBoard";
 import RivalryCoach from "./RivalryCoach";
 import RivalryDuels from "./RivalryDuels";
@@ -592,7 +593,10 @@ function Prepare({ games, me }: { games: RivalGame[]; me: RivalId }) {
         </Text>
       </Group>
       <Group align="flex-start" wrap="wrap" gap="lg">
-        <RivalryBoard line={line} orientation={color} arrows={boardArrows} onLine={setLine} />
+        <Stack gap="xs" align="flex-start">
+          <RivalryBoard line={line} orientation={color} arrows={boardArrows} onLine={setLine} />
+          <RivalryAddLine line={line} color={color} />
+        </Stack>
         <Stack style={{ flex: 1, minWidth: 320 }} gap="sm">
           <Paper withBorder p="sm">
             <Text fw={600} size="sm" mb={6}>
