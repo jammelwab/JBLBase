@@ -80,6 +80,26 @@ export function BoardResizeHandle({
         aria-label={t("Board.Resize")}
         role="separator"
         onPointerDown={startResize}
+        tabIndex={0}
+        aria-valuenow={Math.round(scale * 100)}
+        aria-valuemin={Math.round(minScale * 100)}
+        aria-valuemax={Math.round(maxScale * 100)}
+        onKeyDown={(e) => {
+          // Tastatur: Pfeile oder +/- ändern um 5 %, Pos1/0 setzt zurück
+          const step = {
+            ArrowUp: 0.05,
+            ArrowRight: 0.05,
+            "+": 0.05,
+            ArrowDown: -0.05,
+            ArrowLeft: -0.05,
+            "-": -0.05,
+          }[e.key];
+          if (step !== undefined) setScale(clampScale(scale + step, minScale, maxScale));
+          else if (e.key === "Home" || e.key === "0") setScale(clampScale(1, minScale, maxScale));
+          else return;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
         onDoubleClick={(e) => {
           e.stopPropagation();
           setScale(1);

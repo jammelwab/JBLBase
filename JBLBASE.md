@@ -706,7 +706,7 @@ Ein einfacher Rechtsklick aufs Brett, ohne zu ziehen, entfernt alle gezeichneten
 
 ## Brettgröße ändern (ab 1.2.61)
 
-Unten rechts an jedem großen Brett sitzt ein kleiner Griff (beim Darüberfahren deutlich sichtbar). Ziehen nach außen macht das Brett größer, nach innen kleiner; beim Ziehen steht die Größe in Prozent daneben. Doppelklick auf den Griff setzt das Brett auf die normale Größe zurück. Die Größe wird pro Fenster gespeichert und bleibt nach einem Neustart erhalten (`localStorage` „board-scales“, ein Faktor pro Fenster, kein Pixelwert).
+Unten rechts an jedem großen Brett sitzt ein kleiner Griff (beim Darüberfahren deutlich sichtbar). Ziehen nach außen macht das Brett größer, nach innen kleiner; beim Ziehen steht die Größe in Prozent daneben. Doppelklick auf den Griff setzt das Brett auf die normale Größe zurück. Mit der Tastatur: Griff mit Tab wählen, Pfeiltasten oder +/− ändern um 5 %, Pos1 oder 0 setzt zurück. Die Größe wird pro Fenster gespeichert und bleibt nach einem Neustart erhalten (`localStorage` „board-scales“, ein Faktor pro Fenster, kein Pixelwert).
 
 | Fenster | Bereich |
 |---|---|

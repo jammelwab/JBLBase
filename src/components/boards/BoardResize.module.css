@@ -20,6 +20,7 @@
 
 :hover > .grip,
 .grip:hover,
+.grip:focus-visible,
 .grip[data-dragging] {
   opacity: 0.95;
 }
