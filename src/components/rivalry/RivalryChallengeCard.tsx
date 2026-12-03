@@ -1,16 +1,5 @@
 import type { Key } from "@lichess-org/chessground/types";
-import {
-  Alert,
-  Badge,
-  Box,
-  Button,
-  Group,
-  Modal,
-  Paper,
-  Progress,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Alert, Badge, Button, Group, Modal, Paper, Progress, Stack, Text } from "@mantine/core";
 import { IconAlertCircle, IconFlame, IconTrophy } from "@tabler/icons-react";
 import { useAtom, useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
@@ -45,6 +34,7 @@ import {
   startPuzzle,
 } from "./rivalryChallenge";
 import type { RivalPlayer } from "./rivalryGames";
+import { ScalableBoardBox, useScaledBoardSize } from "../boards/BoardResize";
 
 /** Woche vor `day` (YYYY-MM-DD) als ISO-Woche. */
 function lastWeek(day: string): string {
@@ -211,6 +201,7 @@ export function ChallengeRun({
 }) {
   const { t } = useTranslation();
   const [xp, setXp] = useAtom(coachXpAtom);
+  const { size: boardSize } = useScaledBoardSize("rivalryChallenge", 440, 260);
   const [index, setIndex] = useState(start);
   const puzzle = challenge.puzzles[index] as ChallengePuzzle | undefined;
   const [state, setState] = useState<PuzzleState | null>(() =>
@@ -269,7 +260,7 @@ export function ChallengeRun({
 
   return (
     <Modal opened onClose={onClose} title={t("Rivalry.Challenge.Title")} size="auto">
-      <Stack gap="xs" w={440}>
+      <Stack gap="xs" w={boardSize}>
         <Group justify="space-between">
           <Text size="sm" fw={600}>
             {t("Rivalry.Challenge.Step", {
@@ -289,7 +280,7 @@ export function ChallengeRun({
             <Text size="sm" c="dimmed">
               {t(`Rivalry.Challenge.ToMove.${turn}`)}
             </Text>
-            <Box w={440} h={440}>
+            <ScalableBoardBox view="rivalryChallenge" base={440} reserve={260}>
               <Chessground
                 coordinates
                 fen={state.fen}
@@ -308,7 +299,7 @@ export function ChallengeRun({
                   events: { after: (orig, dest) => onMove(orig, dest) },
                 }}
               />
-            </Box>
+            </ScalableBoardBox>
           </>
         )}
         {result === "wrong" && (

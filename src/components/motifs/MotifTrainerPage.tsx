@@ -78,6 +78,8 @@ import {
   removeMotifCollection,
   setChapterLevel,
 } from "./motifStore";
+import { useBoardScale } from "@/state/boardSize";
+import { BoardResizeHandle } from "../boards/BoardResize";
 
 const arrow = (sq: [string, string] | null, brush = "green") =>
   sq ? [{ orig: sq[0] as Key, dest: sq[1] as Key, brush }] : [];
@@ -93,6 +95,7 @@ async function pickPgnFiles(): Promise<{ name: string; text: string }[]> {
 export default function MotifTrainerPage() {
   const { t } = useTranslation();
   const { ref: pageRef, ...page } = useElementSize();
+  const [boardScale] = useBoardScale("motifs");
   const account = useAtomValue(cloudAccountAtom);
   const allowed = canUseMotifTrainer(account);
   const [session, setSession] = useState<{
@@ -126,7 +129,7 @@ export default function MotifTrainerPage() {
               tasks={session.tasks}
               mode={session.mode}
               start={session.start}
-              boardSize={motifBoardSize(page.width, page.height)}
+              boardSize={Math.round(motifBoardSize(page.width, page.height) * boardScale)}
               onExit={() => setSession(null)}
             />
           ) : (
@@ -643,7 +646,7 @@ function MotifSolve({
 
   return (
     <Group align="flex-start" gap="xl" wrap="wrap" justify="center">
-      <Box w={boardSize} maw="100%" style={{ aspectRatio: "1 / 1", flexShrink: 0 }}>
+      <Box w={boardSize} maw="100%" pos="relative" style={{ aspectRatio: "1 / 1", flexShrink: 0 }}>
         <CoachBoard
           key={resetKey}
           fen={fen}
@@ -661,6 +664,7 @@ function MotifSolve({
           onMove={play}
           drawable={{ enabled: true, visible: true, autoShapes: arrow(hintArrow, "blue") }}
         />
+        <BoardResizeHandle view="motifs" maxScale={1} />
       </Box>
 
       <Stack w={380} maw="100%" gap="sm">

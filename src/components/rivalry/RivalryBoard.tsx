@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Chessground } from "@/chessground/Chessground";
 import { boardMoves, lineText, playLine, sanToSquares, squaresToSan } from "@/utils/gamesTree";
+import { BoardResizeHandle, useScaledBoardSize } from "../boards/BoardResize";
 
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -47,7 +48,7 @@ export default function RivalryBoard({
   orientation,
   arrows,
   onLine,
-  size = 420,
+  size: base = 420,
 }: {
   line: string[];
   orientation: "white" | "black";
@@ -56,6 +57,7 @@ export default function RivalryBoard({
   size?: number;
 }) {
   const { t } = useTranslation();
+  const { size, maxScale } = useScaledBoardSize("rivalry", base);
   const { fen, lastMove } = useMemo(() => playLine(START_FEN, line), [line]);
   const { turn, dests } = useMemo(() => boardMoves(fen), [fen]);
   const shapes = useMemo(() => {
@@ -69,7 +71,7 @@ export default function RivalryBoard({
 
   return (
     <Box w={size} style={{ flexShrink: 0 }}>
-      <Box w={size} h={size}>
+      <Box w={size} h={size} pos="relative">
         <Chessground
           coordinates
           turnColor={turn}
@@ -90,6 +92,7 @@ export default function RivalryBoard({
           lastMove={lastMove ? (lastMove as Key[]) : undefined}
           drawable={{ enabled: false, visible: true, autoShapes: shapes, brushes: BRUSHES }}
         />
+        <BoardResizeHandle view="rivalry" maxScale={maxScale} />
       </Box>
       <Group gap={4} mt={6} wrap="nowrap" align="flex-start">
         <Tooltip label={t("Rivalry.Board.Start")}>

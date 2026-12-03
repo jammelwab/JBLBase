@@ -10,6 +10,8 @@ import GameNotation from "../common/GameNotation";
 import MoveControls from "../common/MoveControls";
 import OpeningName from "../common/OpeningName";
 import { TreeStateContext, TreeStateProvider } from "../common/TreeStateContext";
+import { useBoardScale } from "@/state/boardSize";
+import { BoardResizeHandle } from "../boards/BoardResize";
 
 function GamePreviewWrapper({
   pgn,
@@ -87,9 +89,12 @@ function PreviewBoard() {
   const headers = useStore(store, (s) => s.headers);
   const node = getNodeAtPath(root, position);
   const fen = node.fen;
+  const [boardScale] = useBoardScale("gamePreview");
 
   return (
     <Box
+      pos="relative"
+      maw={`${boardScale * 100}%`}
       onWheel={(e) => {
         if (e.deltaY > 0) {
           goToNext();
@@ -104,6 +109,7 @@ function PreviewBoard() {
         fen={fen}
         orientation={headers.orientation || "white"}
       />
+      <BoardResizeHandle view="gamePreview" maxScale={1} />
     </Box>
   );
 }

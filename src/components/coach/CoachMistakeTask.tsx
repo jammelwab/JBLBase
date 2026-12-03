@@ -8,6 +8,7 @@ import { boardMoves, sanToSquares, squaresToSan } from "@/utils/gamesTree";
 import CoachFigure, { type CoachFigureHandle } from "./CoachFigure";
 import { linePoint, lineSteps, moveNumber, solutionMotif } from "./coachDeep";
 import { type CoachMistake, coachMistakeDoneAtom, XP } from "./coachProgress";
+import { ScalableBoardBox } from "../boards/BoardResize";
 import CoachBoard from "./CoachBoard";
 
 // Erste Aufgabe nach einer Niederlage: der schlimmste eigene Zug der Partie.
@@ -89,7 +90,7 @@ export default function CoachMistakeTask({ mistake }: { mistake: CoachMistake })
       style={{ borderColor: "var(--mantine-color-orange-6)", borderWidth: 2 }}
     >
       <Group align="flex-start" wrap="wrap" gap="lg">
-        <Box w={240} h={240} style={{ flexShrink: 0 }}>
+        <ScalableBoardBox view="coachTask" base={240}>
           <CoachBoard
             key={resetKey}
             coordinates={false}
@@ -123,7 +124,7 @@ export default function CoachMistakeTask({ mistake }: { mistake: CoachMistake })
                 : [],
             }}
           />
-        </Box>
+        </ScalableBoardBox>
         <Stack gap="sm" style={{ flex: "1 1 220px", minWidth: 0 }}>
           <Group gap="xs">
             <IconTargetArrow size={28} />
