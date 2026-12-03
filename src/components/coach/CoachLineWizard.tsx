@@ -55,6 +55,7 @@ import {
   suggestionStart,
 } from "./coachLines";
 import { coachPathEventAtom } from "./coachPath";
+import { ScalableBoardBox } from "../boards/BoardResize";
 import CoachBoard from "./CoachBoard";
 
 export type Target = { file: FileMetadata; name: string; color: LineColor; root: TreeNode };
@@ -359,7 +360,7 @@ export function TryStep({
       </Say>
       <Group align="flex-start" wrap="wrap" gap="lg">
         <Stack gap="xs" style={{ flexShrink: 0 }}>
-          <Box w={360} h={360}>
+          <ScalableBoardBox view="coachPlay" base={360}>
             <CoachBoard
               key={moves.join(" ")}
               coordinates
@@ -378,7 +379,7 @@ export function TryStep({
                 if (san) play(san);
               }}
             />
-          </Box>
+          </ScalableBoardBox>
           <Group gap="xs" justify="center">
             <Button
               size="xs"

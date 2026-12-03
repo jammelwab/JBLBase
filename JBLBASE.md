@@ -704,6 +704,21 @@ Der Code: `coachOpenings.ts` (Liste, Suche, Lernprojekt), `coachOpeningReference
 
 Ein einfacher Rechtsklick aufs Brett, ohne zu ziehen, entfernt alle gezeichneten Pfeile und Kreise. Das gilt für jedes Brett der App, weil es zentral in `src/chessground/Chessground.tsx` sitzt: ein `mouseup`-Listener im Capture am `window` läuft vor dem von Chessground, bricht das Zeichnen ab, leert die Formen (`api.setShapes([])`) und ruft `drawable.onChange([])`, damit Bretter mit eigener Speicherung (Analyse, Puzzles) die Formen am Zug ebenfalls leeren. Ein Rechtsklick mit Ziehen malt weiter einen Pfeil. Kreise gibt es mit Umschalt + Klick (grün) oder Rechtsklick mit Umschalt, Alt oder Strg (andere Farben). Abschalten lässt es sich unter Einstellungen > Brett > Pfeile („Rechtsklick löscht Zeichnungen“, `rightClickClearsDrawingsAtom`), dann malt ein Rechtsklick wieder einen Kreis.
 
+## Brettgröße ändern (ab 1.2.61)
+
+Unten rechts an jedem großen Brett sitzt ein kleiner Griff (beim Darüberfahren deutlich sichtbar). Ziehen nach außen macht das Brett größer, nach innen kleiner; beim Ziehen steht die Größe in Prozent daneben. Doppelklick auf den Griff setzt das Brett auf die normale Größe zurück. Die Größe wird pro Fenster gespeichert und bleibt nach einem Neustart erhalten (`localStorage` „board-scales“, ein Faktor pro Fenster, kein Pixelwert).
+
+| Fenster | Bereich |
+|---|---|
+| Analyse, Repertoire, Partie spielen (ein gemeinsamer Wert) | 40 % bis 100 % des Platzes |
+| Puzzles, Motiv-Trainer, Partievorschau in Datenbank und Dateien | 40 % bis 100 % des Platzes |
+| Coach: Lektionen und Erklärfenster, Neue Linie und Duell, Fehler-Aufgabe | 40 % bis 200 %, höchstens so groß wie das App-Fenster |
+| Rivalität: Brett und Wochen-Challenge | 40 % bis 200 %, höchstens so groß wie das App-Fenster |
+
+Die Vorschau im Repertoire-Baum hatte schon vorher einen eigenen Griff (oben links) und bleibt so. Kleine Hilfsbretter (Zug-Vorschau beim Überfahren einer Engine-Linie, Vorlage im Motiv-Trainer, Stellungssuche) haben keinen Griff.
+
+Der Code: `src/state/boardSize.ts` (gespeicherte Faktoren) und `src/components/boards/BoardResize.tsx` (`BoardResizeHandle` für Bretter, die den Platz füllen, `ScalableBoardBox` für Bretter mit fester Grundgröße).
+
 ## Engines einrichten
 
 Seit 1.1.12 bringt der Installer **Stockfish 19** und **Patricia 5.1** mit

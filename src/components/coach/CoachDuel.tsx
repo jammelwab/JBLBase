@@ -27,6 +27,7 @@ import {
 } from "./coachDuelState";
 import { coachProfileAtom } from "./coachProfile";
 import { coachXpAtom, levelProgress } from "./coachState";
+import { ScalableBoardBox } from "../boards/BoardResize";
 import CoachBoard, { PROMOTION_LETTER } from "./CoachBoard";
 
 // Zweiter Balken mit dem Level des Rivalen, nur für die beiden sichtbar.
@@ -226,7 +227,7 @@ function DuelBoard({ duel, me }: { duel: Duel; me: string }) {
               : t("Coach.Duel.Waiting", { name: duel.names[other] ?? "?" })}
         </Badge>
       </Group>
-      <Box w={360} h={360}>
+      <ScalableBoardBox view="coachPlay" base={360} centered>
         <CoachBoard
           coordinates={false}
           fen={fen}
@@ -242,7 +243,7 @@ function DuelBoard({ duel, me }: { duel: Duel; me: string }) {
           }}
           onMove={(o, d, promotion) => move(o, d, promotion)}
         />
-      </Box>
+      </ScalableBoardBox>
       <Text size="xs" c="dimmed" maw={360} ta="center">
         {sans.length > 0
           ? sans.map((s, i) => (i % 2 === 0 ? `${i / 2 + 1}.${s}` : s)).join(" ")
