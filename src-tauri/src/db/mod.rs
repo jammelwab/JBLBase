@@ -243,12 +243,39 @@ pub fn load_aixchess_extension(
 
     let extension_path_str = extension_path.to_string_lossy();
     let load_local_sql = format!("LOAD {};", sql_literal(extension_path_str.as_ref()));
-    connection.execute_batch(&load_local_sql)?;
+    if let Err(err) = connection.execute_batch(&load_local_sql) {
+        log::error!(
+            "Failed to load aixchess extension from {}: {err}",
+            extension_path.display()
+        );
+        return Err(Error::Io(Box::new(std::io::Error::other(
+            extension_load_message(&err.to_string()),
+        ))));
+    }
     info!(
         "Loaded local unsigned aixchess extension from: {}",
         extension_path.display()
     );
     Ok(())
+}
+
+/// Explains a failed extension load in plain words. On Windows the usual
+/// cause is Smart App Control ("Intelligente App-Steuerung"), which blocks
+/// the unsigned extension DLL even though the file itself is fine.
+fn extension_load_message(detail: &str) -> String {
+    if cfg!(windows) {
+        format!(
+            "Die Datenbank-Erweiterung (aixchess.duckdb_extension) konnte nicht geladen werden. \
+             Meist blockiert die „Intelligente App-Steuerung“ von Windows die Datei, weil sie nicht signiert ist. \
+             Abhilfe: Windows-Sicherheit → App- & Browsersteuerung → Intelligente App-Steuerung → Aus, \
+             dann JBLBase neu starten. Hilft das nicht, JBLBase neu installieren. (Details: {detail})"
+        )
+    } else {
+        format!(
+            "Die Datenbank-Erweiterung (aixchess.duckdb_extension) konnte nicht geladen werden. \
+             Bitte JBLBase neu installieren. (Details: {detail})"
+        )
+    }
 }
 
 /// Imports PGN files into a database. `timestamp` is set when games of an
