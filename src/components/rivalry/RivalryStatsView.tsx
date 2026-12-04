@@ -103,9 +103,12 @@ export default function RivalryStatsView({ games, me }: { games: RivalGame[]; me
   const speeds = useMemo(() => h2hSpeeds(games, mine, theirs), [games, mine, theirs]);
   const [speedPick, setSpeed] = useState<string | null>(null);
   const speed = speedPick && speeds.includes(speedPick) ? speedPick : (speeds[0] ?? "rapid");
+  // Die Wertungskurven hängen an den Plätzen a/b (dataKey = p.id), nicht an „ich“/„Gegner“
+  const slotA = players[0].chesscom;
+  const slotB = players[1].chesscom;
   const ratings = useMemo(
-    () => ratingHistory(games, mine, theirs, speed),
-    [games, mine, theirs, speed],
+    () => ratingHistory(games, slotA, slotB, speed),
+    [games, slotA, slotB, speed],
   );
   const timeline = useMemo(() => scoreTimeline(games, mine, theirs), [games, mine, theirs]);
   const runs = useMemo(() => streaks(games, mine, theirs), [games, mine, theirs]);
@@ -322,7 +325,7 @@ function BlindSpotsCard({
       </Text>
       {spots.moments.length === 0 ? (
         <Text size="sm" c="dimmed">
-          {spots.games === 0 ? t("Rivalry.Blind.NoScan") : t("Rivalry.Blind.None")}
+          {spots.games === 0 ? t("Rivalry.Blind.NoScan") : t("Rivalry.Blind.None", { opp: oppName })}
         </Text>
       ) : (
         <Stack gap="sm">
