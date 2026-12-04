@@ -1398,3 +1398,21 @@ Warnungen und Fehler auf dem Bildschirm, und die letzte Seite startet mit dem
 Haken „JBLBase ausführen“ die neue Version. Wer noch eine ältere Version hat,
 bei der das Update hängt, lädt den Installer (`…_x64-setup.exe`) einmal selbst
 von der Release-Seite.
+
+## Windows: Intelligente App-Steuerung und „Latest“-Release (ab 1.2.63)
+
+Die Datenbank-Erweiterung `aixchess.duckdb_extension` ist eine nicht
+signierte DLL. Ist unter Windows 11 die **Intelligente App-Steuerung**
+(Smart App Control) eingeschaltet, blockiert Windows das Laden mit
+Fehlerstatus `0xc0e90002` („Ungültiges Bild“). Die Datei ist dabei nicht
+kaputt. Seit 1.2.63 unterdrückt die App das Windows-Fenster
+(`SetErrorMode` in `main.rs`) und zeigt stattdessen eine verständliche
+Meldung mit der Abhilfe (Windows-Sicherheit → App- & Browsersteuerung →
+Intelligente App-Steuerung → Aus). Dauerhaft löst das nur eine
+Code-Signatur der DLL und des Installers (z. B. Azure Trusted Signing).
+
+Der Updater liest `latest.json` vom Release, das GitHub als „Latest“
+markiert. Beendete ein älterer Release-Lauf als letzter, war die ältere
+Version „Latest“ und Windows bekam kein Update angeboten (so geschehen mit
+1.2.56 statt 1.2.59). Der Release-Workflow markiert jetzt immer die höchste
+Versionsnummer als „Latest“.
