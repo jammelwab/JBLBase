@@ -325,7 +325,9 @@ function BlindSpotsCard({
       </Text>
       {spots.moments.length === 0 ? (
         <Text size="sm" c="dimmed">
-          {spots.games === 0 ? t("Rivalry.Blind.NoScan") : t("Rivalry.Blind.None", { opp: oppName })}
+          {spots.games === 0
+            ? t("Rivalry.Blind.NoScan")
+            : t("Rivalry.Blind.None", { opp: oppName })}
         </Text>
       ) : (
         <Stack gap="sm">
