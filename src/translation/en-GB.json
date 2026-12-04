@@ -254,6 +254,7 @@
     "Board.Practice.Unseen": "Unseen",
     "Board.Practice.Variations": "",
     "Board.Practice.WrongTryAgain": "Wrong, you have one more try",
+    "Board.Resize": "Drag to resize the board, double-click for the normal size",
     "Board.Tabs.Analysis": "Analysis",
     "Board.Tabs.Annotate": "Annotate",
     "Board.Tabs.Database": "Database",

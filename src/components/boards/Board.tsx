@@ -56,6 +56,7 @@ import { getMoveDestination, getVariationLine } from "@/utils/chess";
 import { classificationSvg } from "@/utils/moveClassification";
 import { chessopsError, forceEnPassant, positionFromFen } from "@/utils/chessops";
 import { getTabFile, getTabGameNumber } from "@/utils/tabs";
+import { useBoardScale } from "@/state/boardSize";
 import { samePosition } from "@/utils/training";
 import ShowMaterial from "../common/ShowMaterial";
 import { TreeStateContext } from "../common/TreeStateContext";
@@ -64,6 +65,7 @@ import { updateCardPerformance } from "../files/opening";
 import { arrowColors } from "../panels/analysis/BestMoves";
 import AnnotationHint from "./AnnotationHint";
 import { BoardBar } from "./BoardBar";
+import { BoardResizeHandle } from "./BoardResize";
 import Clock from "./Clock";
 import EvalBar from "./EvalBar";
 import MoveInput from "./MoveInput";
@@ -466,6 +468,7 @@ function Board({
   const topPlayer = orientation === "white" ? headers.black : headers.white;
   const bottomPlayer = orientation === "white" ? headers.white : headers.black;
   const { ref: containerRef, height: containerHeight } = useElementSize();
+  const [boardScale] = useBoardScale("main");
 
   return (
     <>
@@ -480,10 +483,13 @@ function Board({
             flexWrap: "nowrap",
             overflow: "hidden",
             margin: "0 auto",
+            // Brettgröße (1.2.61): Faktor aus dem Griff unten rechts, höchstens so groß wie Platz ist
             maxWidth:
               containerHeight > 0
-                ? `calc(${containerHeight}px - 2 * ${BAR_HEIGHT} - 1rem + 25px + var(--mantine-spacing-sm))`
-                : undefined,
+                ? `min(calc((${containerHeight}px - 2 * ${BAR_HEIGHT} - 1rem + 25px + var(--mantine-spacing-sm)) * ${boardScale}), ${boardScale * 100}%)`
+                : boardScale < 1
+                  ? `${boardScale * 100}%`
+                  : undefined,
           }}
         >
           <BoardBar
@@ -703,6 +709,7 @@ function Board({
                   },
                 }}
               />
+              <BoardResizeHandle view="main" centered maxScale={1} />
             </Box>
           </Group>
           <BoardBar

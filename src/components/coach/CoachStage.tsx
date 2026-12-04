@@ -1,6 +1,7 @@
 import { Box, Group, Stack, Text } from "@mantine/core";
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
+import { ScalableBoardBox } from "../boards/BoardResize";
 import CoachFigure, { type CoachFigureHandle } from "./CoachFigure";
 
 // Links JBL mit Sprechblase, der alles erklärt, rechts das Brett.
@@ -69,9 +70,9 @@ export default function CoachStage({
         </Stack>
         {actions && <Stack gap="xs">{actions}</Stack>}
       </Stack>
-      <Box w={board} h={board} style={{ flexShrink: 0 }}>
+      <ScalableBoardBox view="coach" base={board} reserve={220} centered>
         {children}
-      </Box>
+      </ScalableBoardBox>
     </Group>
   );
 }

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { Chess } from "chessops/chess";
 import { makeFen } from "chessops/fen";
 import { parseSan } from "chessops/san";
-import { indexRepertoire } from "@/utils/repertoireTree";
+import { indexRepertoire, mergeLine } from "@/utils/repertoireTree";
+import type { Repertoire } from "@/utils/repertoires";
+import { addLineTargets } from "./RivalryAddLine";
 import { lineTree } from "@/utils/gamesTree";
 import { headToHead, prepTarget, rivalryTips, type Tip, walkthroughSteps } from "./rivalryTips";
 import {
@@ -549,5 +551,34 @@ describe("Wochen-Challenge", () => {
         })!;
         expect(standings(c).map((r) => r.name)).toEqual(["Ben", "Aaron"]);
         expect(parseChallenge("id", { puzzles: [{ fen: 1 }] })).toBeNull();
+    });
+});
+
+describe("Variante aus der Vorbereitung ins Repertoire", () => {
+    it("trägt nur neue Züge ein, nichts doppelt", () => {
+        const rep = lineTree(START, 0, ["e4", "c5", "Nf3", "d6"]);
+        const line = ["e4", "c5", "Nf3", "Nc6", "d4"];
+        const first = mergeLine(
+            rep,
+            lineTree(START, 0, line),
+            line.map(() => 0),
+        );
+        expect(first).toMatchObject({ ok: true, added: 2 });
+        const again = mergeLine(
+            rep,
+            lineTree(START, 0, line),
+            line.map(() => 0),
+        );
+        expect(again).toMatchObject({ ok: true, added: 0 });
+        const nf3 = rep.children[0].children[0].children[0];
+        expect(nf3.children.map((c) => c.san)).toEqual(["d6", "Nc6"]);
+    });
+
+    it("bietet nur eigene Repertoire-Dateien an", () => {
+        const r = (extra: Partial<Repertoire>) => ({ name: "x", ...extra }) as Repertoire;
+        const own = r({ name: "Ich Weiß" });
+        const shared = r({ name: "Geteilt", shared: {} as Repertoire["shared"] });
+        const folder = r({ name: "Ordner", parts: [own] });
+        expect(addLineTargets([own, shared, folder])).toEqual([own]);
     });
 });
