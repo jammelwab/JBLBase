@@ -391,11 +391,11 @@ jedes Tutorials geht es auf Wunsch mit dem nächsten weiter.
 Das **Fragezeichen oben rechts** zeigt die Tutorials zur gerade offenen Seite und führt zur
 Liste aller Tutorials. Diese Tutorials starten nicht von selbst.
 
-**Rivalität: Vorbereitung auf den Gegner (ab 1.2.60):** Beim ersten Öffnen der
+**Rivalität: Vorbereitung auf den Gegner (ab 1.2.64):** Beim ersten Öffnen der
 Rivalitäts-Seite führt der Coach JBL selbst durch die Seite (seine Figur steht neben dem
-Text, er winkt zur Begrüßung). In 21 Schritten schaltet er die Reiter selbst um: Überblick
+Text, er winkt zur Begrüßung). In 22 Schritten schaltet er die Reiter selbst um: Überblick
 (wer du bist, Aktualisieren, Spielstand, Duelle in der App), Gemeinsamer Baum, Auf den
-Gegner vorbereiten (Farbe, grüne/rote/lila Pfeile, Lücken, Gegner-Bot), Coach (Tipps,
+Gegner vorbereiten (Farbe, grüne/rote/lila Pfeile, Lücken, Variante ins Repertoire, Gegner-Bot), Coach (Tipps,
 Freischaltungen, Wochen-Challenge, Überraschung der Woche, Fehler-Check, Übersehenes) und
 Statistik, zum Schluss sein Plan vor jeder Partie. Die Texte nennen den Gegner beim
 Namen. Dieses Tutorial sehen nur Konten mit dem Recht `rivalry` (und Admins).
@@ -714,6 +714,21 @@ Der Code: `coachOpenings.ts` (Liste, Suche, Lernprojekt), `coachOpeningReference
 ## Pfeile und Kreise löschen (ab 1.2.38)
 
 Ein einfacher Rechtsklick aufs Brett, ohne zu ziehen, entfernt alle gezeichneten Pfeile und Kreise. Das gilt für jedes Brett der App, weil es zentral in `src/chessground/Chessground.tsx` sitzt: ein `mouseup`-Listener im Capture am `window` läuft vor dem von Chessground, bricht das Zeichnen ab, leert die Formen (`api.setShapes([])`) und ruft `drawable.onChange([])`, damit Bretter mit eigener Speicherung (Analyse, Puzzles) die Formen am Zug ebenfalls leeren. Ein Rechtsklick mit Ziehen malt weiter einen Pfeil. Kreise gibt es mit Umschalt + Klick (grün) oder Rechtsklick mit Umschalt, Alt oder Strg (andere Farben). Abschalten lässt es sich unter Einstellungen > Brett > Pfeile („Rechtsklick löscht Zeichnungen“, `rightClickClearsDrawingsAtom`), dann malt ein Rechtsklick wieder einen Kreis.
+
+## Brettgröße ändern (ab 1.2.61)
+
+Unten rechts an jedem großen Brett sitzt ein kleiner Griff (beim Darüberfahren deutlich sichtbar). Ziehen nach außen macht das Brett größer, nach innen kleiner; beim Ziehen steht die Größe in Prozent daneben. Doppelklick auf den Griff setzt das Brett auf die normale Größe zurück. Mit der Tastatur: Griff mit Tab wählen, Pfeiltasten oder +/− ändern um 5 %, Pos1 oder 0 setzt zurück. Die Größe wird pro Fenster gespeichert und bleibt nach einem Neustart erhalten (`localStorage` „board-scales“, ein Faktor pro Fenster, kein Pixelwert).
+
+| Fenster                                                                  | Bereich                                               |
+| ------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Analyse, Repertoire, Partie spielen (ein gemeinsamer Wert)               | 40 % bis 100 % des Platzes                            |
+| Puzzles, Motiv-Trainer, Partievorschau in Datenbank und Dateien          | 40 % bis 100 % des Platzes                            |
+| Coach: Lektionen und Erklärfenster, Neue Linie und Duell, Fehler-Aufgabe | 40 % bis 200 %, höchstens so groß wie das App-Fenster |
+| Rivalität: Brett und Wochen-Challenge                                    | 40 % bis 200 %, höchstens so groß wie das App-Fenster |
+
+Die Vorschau im Repertoire-Baum hatte schon vorher einen eigenen Griff (oben links) und bleibt so. Kleine Hilfsbretter (Zug-Vorschau beim Überfahren einer Engine-Linie, Vorlage im Motiv-Trainer, Stellungssuche) haben keinen Griff.
+
+Der Code: `src/state/boardSize.ts` (gespeicherte Faktoren) und `src/components/boards/BoardResize.tsx` (`BoardResizeHandle` für Bretter, die den Platz füllen, `ScalableBoardBox` für Bretter mit fester Grundgröße).
 
 ## Engines einrichten
 
@@ -1376,6 +1391,12 @@ beste. Ist das ohnehin sein üblicher Zug, wird die nächste Stellung versucht
   grober Fehler; das Motiv der besten Antwort (`detectMotifs`: Matt, Gabel,
   Fesselung, Spieß, ungedeckte Figur) ist das, was übersehen wurde. Die
   Ergebnisse bleiben auf dem Gerät (`jbl-rivalry-scans`).
+- **Variante ins Repertoire (ab 1.2.62):** Unter dem Brett in „Auf … vorbereiten“
+  übernimmt der Knopf „Variante ins Repertoire“ die gezeigte Zugfolge in ein
+  Repertoire. Vorgeschlagen wird das Repertoire, das die Vorbereitung gerade
+  zeigt; jedes eigene Repertoire (auch in Ordnern) ist wählbar, geteilte nicht.
+  Züge, die schon drin sind, werden nicht doppelt eingetragen, und der Eintrag
+  steht in der Import-Historie (rückgängig machbar).
 
 ## Update auf Windows (ab 1.2.46)
 

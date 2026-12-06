@@ -42,6 +42,7 @@ import {
 import { activeTabAtom, tabsAtom } from "@/state/atoms";
 import { lineText, playLine } from "@/utils/gamesTree";
 import { createTab } from "@/utils/tabs";
+import RivalryAddLine from "./RivalryAddLine";
 import RivalryBoard, { ARROW_COLORS, ArrowIcon, type BoardArrow, START_FEN } from "./RivalryBoard";
 import RivalryCoach from "./RivalryCoach";
 import RivalryDuels from "./RivalryDuels";
@@ -150,7 +151,7 @@ export default function RivalryPanel() {
   const meP = rivalPlayer(players, me);
   const opp = rivalPlayer(players, otherRival(me));
 
-  // Tutorial (1.2.60): beim ersten Öffnen führt der Coach durch die Seite. Jeder Schritt sagt,
+  // Tutorial (1.2.64): beim ersten Öffnen führt der Coach durch die Seite. Jeder Schritt sagt,
   // welcher Reiter dazu offen sein soll; die Namen landen in seinen Texten.
   useFirstTimeTutorial("Rivalry", status.loaded);
   const tourStep = useTutorialStep("Rivalry");
@@ -629,7 +630,10 @@ function Prepare({ games, me }: { games: RivalGame[]; me: RivalId }) {
         </Text>
       </Group>
       <Group align="flex-start" wrap="wrap" gap="lg">
-        <RivalryBoard line={line} orientation={color} arrows={boardArrows} onLine={setLine} />
+        <Stack gap="xs" align="flex-start">
+          <RivalryBoard line={line} orientation={color} arrows={boardArrows} onLine={setLine} />
+          <RivalryAddLine line={line} color={color} />
+        </Stack>
         <Stack style={{ flex: 1, minWidth: 320 }} gap="sm">
           <Paper withBorder p="sm" data-tour="riv-prep-arrows">
             <Text fw={600} size="sm" mb={6}>

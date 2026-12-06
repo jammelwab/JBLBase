@@ -23,8 +23,10 @@ import {
 import classes from "@/styles/Chessboard.module.css";
 import { positionFromFen } from "@/utils/chessops";
 import { localSan, parseMoveInput } from "@/utils/moveInput";
+import { useBoardScale } from "@/state/boardSize";
 import type { Completion, Puzzle } from "@/utils/puzzles";
 import { getNodeAtPath, treeIteratorMainLine } from "@/utils/treeReducer";
+import { BoardResizeHandle } from "../boards/BoardResize";
 import PromotionModal from "../boards/PromotionModal";
 import { TreeStateContext } from "../common/TreeStateContext";
 import blindClasses from "./BlindPuzzle.module.css";
@@ -227,6 +229,7 @@ function PuzzleBoard({
   }
 
   const { ref: parentRef, height: parentHeight } = useElementSize();
+  const [boardScale] = useBoardScale("puzzles");
 
   return (
     <Stack w="100%" h="100%" gap="xs">
@@ -298,7 +301,8 @@ function PuzzleBoard({
             if (eraseDrawablesOnClick) clearShapes();
           }}
           style={{
-            maxWidth: parentHeight,
+            // Brettgröße (1.2.61): Faktor aus dem Griff, höchstens so groß wie Platz ist
+            maxWidth: `min(${parentHeight * boardScale}px, ${boardScale * 100}%)`,
           }}
         >
           <PromotionModal
@@ -362,6 +366,7 @@ function PuzzleBoard({
             fen={currentNode.fen}
             check={moveHighlight && !piecesHidden && pos?.isCheck()}
           />
+          <BoardResizeHandle view="puzzles" maxScale={1} />
         </Box>
       </Box>
     </Stack>

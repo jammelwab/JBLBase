@@ -222,7 +222,7 @@ export const TUTORIALS: Tutorial[] = [
         ],
     },
     {
-        // Rivalität (1.2.60): beim ersten Öffnen führt der Coach durch die Vorbereitung auf den
+        // Rivalität (1.2.64): beim ersten Öffnen führt der Coach durch die Vorbereitung auf den
         // Gegner, Reiter für Reiter. Die Seite schaltet zum Reiter aus `view`.
         id: "Rivalry",
         route: "/rivalry",
@@ -240,6 +240,7 @@ export const TUTORIALS: Tutorial[] = [
             { id: "PrepareColor", target: "riv-prep-color", view: "prepare" },
             { id: "PrepareArrows", target: "riv-prep-arrows", view: "prepare" },
             { id: "PrepareGaps", target: "riv-prep-gaps", view: "prepare" },
+            { id: "AddLine", target: "riv-prep-addline", view: "prepare" },
             { id: "Bot", target: "riv-bot", view: "prepare" },
             { id: "Coach", target: "riv-tab-coach", view: "coach" },
             { id: "Tips", target: "riv-coach-tips", view: "coach" },
