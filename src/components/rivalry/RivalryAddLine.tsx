@@ -42,6 +42,7 @@ export default function RivalryAddLine({
       <Button
         size="xs"
         variant="light"
+        data-tour="riv-prep-addline"
         leftSection={<IconBookUpload size="1rem" />}
         disabled={line.length === 0}
         onClick={() => setOpened(true)}

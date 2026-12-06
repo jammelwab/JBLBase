@@ -141,7 +141,24 @@ pub fn file_from_args(args: &[String], cwd: &str) -> Option<String> {
     )
 }
 
+/// Windows shows a blocking "Ungültiges Bild" box when it refuses to load a
+/// DLL, e.g. when Smart App Control blocks the unsigned DuckDB extension.
+/// Without the box the load just fails and the app explains it instead.
+#[cfg(windows)]
+fn suppress_windows_error_boxes() {
+    use windows_sys::Win32::System::Diagnostics::Debug::{
+        SetErrorMode, SEM_FAILCRITICALERRORS, SEM_NOOPENFILEERRORBOX,
+    };
+    // SAFETY: SetErrorMode only changes this process's error-mode flags.
+    unsafe {
+        SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
+    }
+}
+
 fn main() {
+    #[cfg(windows)]
+    suppress_windows_error_boxes();
+
     let specta_builder = tauri_specta::Builder::new()
         .commands(tauri_specta::collect_commands!(
             close_splashscreen,

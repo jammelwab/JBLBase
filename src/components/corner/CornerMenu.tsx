@@ -21,7 +21,11 @@ import { settingsTabAtom } from "@/components/cloud/cloudUi";
 import SyncIndicator from "@/components/cloud/SyncIndicator";
 import { type BugReportInfo, bugReportText, bugReportUrl } from "@/utils/bugReport";
 import { availableUpdateAtom, checkForAppUpdate } from "@/utils/updater";
-import { useIsAdmin, useStartTutorial } from "@/components/tutorial/tutorialState";
+import {
+  useIsAdmin,
+  useStartTutorial,
+  useTutorialAccess,
+} from "@/components/tutorial/tutorialState";
 import { tutorialsForPage } from "@/components/tutorial/tutorials";
 import { coachIntroOpenAtom } from "@/components/coach/coachIntroState";
 import classes from "./CornerMenu.module.css";
@@ -62,12 +66,12 @@ async function collectBugReport(
 function HelpMenu() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const isAdmin = useIsAdmin();
+  const { isAdmin, has } = useTutorialAccess();
   const start = useStartTutorial();
   const navigate = useNavigate();
   const setSettingsTab = useSetAtom(settingsTabAtom);
   const openIntro = useSetAtom(coachIntroOpenAtom);
-  const here = tutorialsForPage(pathname, isAdmin);
+  const here = tutorialsForPage(pathname, isAdmin, has);
 
   return (
     <Menu position="bottom-end" offset={8} width={260} shadow="md" radius="md">

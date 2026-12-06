@@ -166,16 +166,26 @@ export default function RivalryCoach({ games, me }: { games: RivalGame[]; me: Ri
 
   return (
     <Stack>
-      <Walkthrough tips={tips} me={meP.name} opp={opp.name} />
-      <UnlockList />
-      <Unlockable feature="challenge">
-        <ChallengeCard me={meP} opp={opp} />
-      </Unlockable>
-      <Unlockable feature="surprise">
-        <SurpriseCard games={games} opp={opp} />
-      </Unlockable>
-      <MistakeScan games={games} a={mine} b={theirs} scans={scans} setScans={setScans} />
-      <SimpleGrid cols={{ base: 1, sm: 2 }}>
+      <Box data-tour="riv-coach-tips">
+        <Walkthrough tips={tips} me={meP.name} opp={opp.name} />
+      </Box>
+      <Box data-tour="riv-coach-unlocks">
+        <UnlockList />
+      </Box>
+      <Box data-tour="riv-challenge">
+        <Unlockable feature="challenge">
+          <ChallengeCard me={meP} opp={opp} />
+        </Unlockable>
+      </Box>
+      <Box data-tour="riv-surprise">
+        <Unlockable feature="surprise">
+          <SurpriseCard games={games} opp={opp} />
+        </Unlockable>
+      </Box>
+      <Box data-tour="riv-mistakes">
+        <MistakeScan games={games} a={mine} b={theirs} scans={scans} setScans={setScans} />
+      </Box>
+      <SimpleGrid cols={{ base: 1, sm: 2 }} data-tour="riv-overlooks">
         <OverlookCard
           title={t("Rivalry.Coach.OverlooksOpp", { opp: opp.name })}
           data={oppOverlooks}

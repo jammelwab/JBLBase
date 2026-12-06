@@ -1,11 +1,13 @@
 import { Button, CloseButton, Group, Paper, Portal, Progress, Text } from "@mantine/core";
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import CoachFigure, { type CoachFigureHandle } from "@/components/coach/CoachFigure";
 import { type Box, placeCard, visibleBox } from "./placement";
 import {
   activeTutorialAtom,
   modalOpen,
+  tutorialVarsAtom,
   tutorialsSeenAtom,
   useIsAdmin,
   useStartTutorial,
@@ -60,6 +62,20 @@ export default function TutorialOverlay() {
   });
   const cardRef = useRef<HTMLDivElement>(null);
   const [cardSize, setCardSize] = useState({ width: 360, height: 200 });
+  const vars = useAtomValue(tutorialVarsAtom);
+  const coachRef = useRef<CoachFigureHandle>(null);
+  const coachLed = !!tutorial?.coach;
+  const stepIndex = active?.step ?? -1;
+  const stepCount = tutorial?.steps.length ?? 0;
+
+  // Der Coach winkt zur Begrüßung und freut sich am Ende
+  useEffect(() => {
+    if (!coachLed || stepIndex < 0) return;
+    const anim = stepIndex === 0 ? "hello" : stepIndex === stepCount - 1 ? "good" : null;
+    if (!anim) return;
+    const id = setTimeout(() => void coachRef.current?.play(anim), 250);
+    return () => clearTimeout(id);
+  }, [coachLed, stepIndex, stepCount]);
 
   const finish = useCallback(() => {
     if (active) setSeen((prev) => (prev.includes(active.id) ? prev : [...prev, active.id]));
@@ -82,6 +98,13 @@ export default function TutorialOverlay() {
     const next = tutorial.steps[active.step + 1];
     let seen = false;
     let scrolled = false;
+    let clickedAt = 0;
+    // Für Schritte, die erst nach dem Klick weitergehen
+    const onClick = (e: MouseEvent) => {
+      const el = findTarget(step.target);
+      if (el && e.target instanceof Node && el.contains(e.target)) clickedAt = Date.now();
+    };
+    if (step.afterClick) document.addEventListener("click", onClick, true);
     const tick = () => {
       const blocked = modalOpen();
       setPaused(blocked);
@@ -101,14 +124,20 @@ export default function TutorialOverlay() {
           : { width: window.innerWidth, height: window.innerHeight },
       );
       if (el) seen = true;
-      if (step.action && seen) {
+      if (step.afterClick) {
+        // Kurz warten, damit ein Fenster, das der Klick öffnet, schon offen ist
+        if (clickedAt && Date.now() - clickedAt > 400) goTo(active.step + 1);
+      } else if (step.action && seen) {
         const nextEl = next ? findTarget(next.target) : null;
         if (!el || (nextEl && nextEl !== el)) goTo(active.step + 1);
       }
     };
     tick();
     const timer = setInterval(tick, 200);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("click", onClick, true);
+    };
   }, [step, tutorial, active, goTo]);
 
   useLayoutEffect(() => {
@@ -186,12 +215,12 @@ export default function TutorialOverlay() {
       <Paper
         ref={cardRef}
         role="dialog"
-        aria-label={t(`Tutorial.${tutorial.id}.Title`)}
+        aria-label={t(`Tutorial.${tutorial.id}.Title`, vars)}
         shadow="xl"
         withBorder
         radius="md"
         p="md"
-        w={360}
+        w={coachLed ? 440 : 360}
         style={{
           position: "fixed",
           left: pos.left,
@@ -202,18 +231,27 @@ export default function TutorialOverlay() {
       >
         <Group justify="space-between" wrap="nowrap" mb={6}>
           <Text size="xs" c="dimmed">
-            {t(`Tutorial.${tutorial.id}.Title`)} ·{" "}
+            {t(`Tutorial.${tutorial.id}.Title`, vars)} ·{" "}
             {t("Tutorial.StepOf", { step: active.step + 1, count: tutorial.steps.length })}
           </Text>
           <CloseButton size="sm" aria-label={t("Tutorial.Skip")} onClick={finish} />
         </Group>
         <Progress value={((active.step + 1) / tutorial.steps.length) * 100} size="xs" mb="sm" />
-        <Text fw={600} mb={4}>
-          {t(`${key}.Title`)}
-        </Text>
-        <Text size="sm" style={{ whiteSpace: "pre-line" }}>
-          {t(`${key}.Body`)}
-        </Text>
+        <Group align="flex-start" wrap="nowrap" gap="sm">
+          {coachLed && (
+            <div style={{ flexShrink: 0 }}>
+              <CoachFigure ref={coachRef} size={72} />
+            </div>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <Text fw={600} mb={4}>
+              {t(`${key}.Title`, vars)}
+            </Text>
+            <Text size="sm" style={{ whiteSpace: "pre-line" }}>
+              {t(`${key}.Body`, vars)}
+            </Text>
+          </div>
+        </Group>
         {step.action && box && (
           <Text size="xs" c="dimmed" mt={6}>
             {t("Tutorial.ClickHint")}

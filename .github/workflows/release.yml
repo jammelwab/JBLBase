@@ -150,4 +150,14 @@ jobs:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" \
-            -f tag_name="$TAG" -F draft=false -f make_latest=true
+            -f tag_name="$TAG" -F draft=false -f make_latest=false
+          # The updater reads latest.json from the "Latest" release. Several
+          # runs can finish out of order, so always mark the highest version
+          # as latest, never simply the run that finished last.
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.draft == false and .prerelease == false) | .tag_name]
+                  | map(select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")))
+                  | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last')
+          newest_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$newest" --jq .id)
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$newest_id" -f make_latest=true
+          echo "Latest release: $newest"
