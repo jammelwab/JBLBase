@@ -391,10 +391,28 @@ jedes Tutorials geht es auf Wunsch mit dem nächsten weiter.
 Das **Fragezeichen oben rechts** zeigt die Tutorials zur gerade offenen Seite und führt zur
 Liste aller Tutorials. Diese Tutorials starten nicht von selbst.
 
+**Rivalität einrichten (ab 1.2.65):** Beim ersten Öffnen der Rivalitäts-Seite richtet der
+Coach JBL die Rivalität mit dir ein (seine Figur steht neben dem Text, er winkt zur
+Begrüßung) und macht die Schritte mit: Er öffnet „Spieler ändern“ und wartet, bis du die
+beiden Chess.com-Konten gespeichert oder das Fenster geschlossen hast, lässt dich wählen,
+wer du bist, klickt „Jetzt aktualisieren“ und zeigt, wie die Partien laden, und schaut im
+Reiter „Vorbereiten“ nach deinem Repertoire. Danach geht es direkt mit der Vorbereitung
+weiter.
+
+**Rivalität: Vorbereitung auf den Gegner (ab 1.2.65):** Der Coach führt durch die Seite und
+schaltet die Reiter selbst um: Überblick (Spielstand, Duelle in der App), Gemeinsamer Baum, Auf den
+Gegner vorbereiten (Farbe, grüne/rote/lila Pfeile, Lücken, Variante ins Repertoire, Gegner-Bot), Coach (Tipps,
+Freischaltungen, Wochen-Challenge, Überraschung der Woche, Fehler-Check, Übersehenes) und
+Statistik, zum Schluss sein Plan vor jeder Partie. Die Texte nennen den Gegner beim
+Namen. Beide Tutorials sehen nur Konten mit dem Recht `rivalry` (und Admins).
+
 Für Entwickler: Ein Tutorial ist ein Eintrag in `src/components/tutorial/tutorials.ts`
 (Schritte mit dem `data-tour`-Namen des Elements; optional `settingsTab`, `newTab`,
-`pages`, `adminOnly`), seine Texte stehen unter
-`Tutorial.<Tutorial>.<Schritt>.Title`/`.Body` in `en-US.json` und `de-DE.json`.
+`pages`, `adminOnly`, `permission`, `coach` für die Coach-Figur und je Schritt `view`, den
+Reiter, auf den die Seite dafür umschaltet, sowie `afterClick`: der Schritt geht erst nach dem
+Klick auf sein Element weiter und wartet, bis ein dadurch geöffnetes Fenster zu ist), seine Texte stehen unter
+`Tutorial.<Tutorial>.<Schritt>.Title`/`.Body` in `en-US.json` und `de-DE.json`. Werte
+wie `{{opp}}` in den Texten setzt die Seite über `tutorialVarsAtom`.
 `tutorials.test.ts` prüft, dass jeder Schritt Texte hat und jedes Ziel im Code existiert.
 
 ## Meine Spieler: Konten und Datenbanken zusammenfassen
@@ -1437,3 +1455,21 @@ Warnungen und Fehler auf dem Bildschirm, und die letzte Seite startet mit dem
 Haken „JBLBase ausführen“ die neue Version. Wer noch eine ältere Version hat,
 bei der das Update hängt, lädt den Installer (`…_x64-setup.exe`) einmal selbst
 von der Release-Seite.
+
+## Windows: Intelligente App-Steuerung und „Latest“-Release (ab 1.2.64)
+
+Die Datenbank-Erweiterung `aixchess.duckdb_extension` ist eine nicht
+signierte DLL. Ist unter Windows 11 die **Intelligente App-Steuerung**
+(Smart App Control) eingeschaltet, blockiert Windows das Laden mit
+Fehlerstatus `0xc0e90002` („Ungültiges Bild“). Die Datei ist dabei nicht
+kaputt. Seit 1.2.64 unterdrückt die App das Windows-Fenster
+(`SetErrorMode` in `main.rs`) und zeigt stattdessen eine verständliche
+Meldung mit der Abhilfe (Windows-Sicherheit → App- & Browsersteuerung →
+Intelligente App-Steuerung → Aus). Dauerhaft löst das nur eine
+Code-Signatur der DLL und des Installers (z. B. Azure Trusted Signing).
+
+Der Updater liest `latest.json` vom Release, das GitHub als „Latest“
+markiert. Beendete ein älterer Release-Lauf als letzter, war die ältere
+Version „Latest“ und Windows bekam kein Update angeboten (so geschehen mit
+1.2.56 statt 1.2.59). Der Release-Workflow markiert jetzt immer die höchste
+Versionsnummer als „Latest“.

@@ -4,8 +4,8 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import {
   tutorialsSeenAtom,
-  useIsAdmin,
   useStartTutorial,
+  useTutorialAccess,
 } from "@/components/tutorial/tutorialState";
 import { availableTutorials } from "@/components/tutorial/tutorials";
 
@@ -14,10 +14,10 @@ export default function TutorialSettings() {
   const { t } = useTranslation();
   const seen = useAtomValue(tutorialsSeenAtom);
   const start = useStartTutorial();
-  const isAdmin = useIsAdmin();
+  const { isAdmin, has } = useTutorialAccess();
   return (
     <Stack gap="md">
-      {availableTutorials(isAdmin).map((tutorial) => (
+      {availableTutorials(isAdmin, has).map((tutorial) => (
         <Group key={tutorial.id} justify="space-between" wrap="nowrap" align="flex-start">
           <div>
             <Group gap="xs">
