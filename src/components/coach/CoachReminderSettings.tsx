@@ -12,7 +12,7 @@ import {
 import { today } from "./coachState";
 import { ensureNotificationPermission, sendCoachNotification } from "./useCoachReminder";
 
-// Einstellungen der Abend-Erinnerung (1.2.65): an/aus und Testen
+// Einstellungen der Abend-Erinnerung (1.2.66): an/aus und Testen
 export function CoachReminderSwitch() {
   const { t } = useTranslation();
   const [enabled, setEnabled] = useAtom(coachReminderAtom);

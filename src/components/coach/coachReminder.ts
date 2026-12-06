@@ -1,7 +1,7 @@
 import { atomWithStorage } from "jotai/utils";
 import { type CoachStreak, currentStreak } from "./coachProgress";
 
-// Abend-Erinnerung (1.2.65): JBL meldet sich einmal am Tag ab einer
+// Abend-Erinnerung (1.2.66): JBL meldet sich einmal am Tag ab einer
 // Uhrzeit, wenn man heute noch nichts im Coach gemacht hat. Läuft nur,
 // solange die App offen ist (auch minimiert).
 

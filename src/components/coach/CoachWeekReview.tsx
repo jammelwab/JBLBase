@@ -17,7 +17,7 @@ const STEP_ICONS: ReactNode[] = [
   <IconFlag key="goal" size={32} />,
 ];
 
-// Wochenrückblick (1.2.65): drei Sätze, einer nach dem anderen.
+// Wochenrückblick (1.2.66): drei Sätze, einer nach dem anderen.
 export default function CoachWeekReview({ coach }: { coach: Coach }) {
   const { t } = useTranslation();
   const log = useAtomValue(coachWeekLogAtom);

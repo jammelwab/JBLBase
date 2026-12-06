@@ -3,7 +3,7 @@ import { type DiaryGame } from "./coachDiary";
 import { type CoachWeek, isoWeek } from "./coachProgress";
 import { today } from "./coachState";
 
-// Wochenrückblick (1.2.65): Beim ersten Öffnen des Coaches in einer neuen
+// Wochenrückblick (1.2.66): Beim ersten Öffnen des Coaches in einer neuen
 // Woche erzählt JBL in drei Schritten, was in der letzten Woche gut lief,
 // was man üben sollte und welches Ziel diese Woche gilt.
 

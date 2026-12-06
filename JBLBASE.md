@@ -718,7 +718,7 @@ Die gewählte Eröffnung steht oben rechts auf der Coach-Seite und im Fenster (�
 
 Der Code: `coachOpenings.ts` (Liste, Suche, Lernprojekt), `coachOpeningReference.ts` (Referenzzüge, Spieler laden und prüfen), `coachOpeningPlayers.ts` (empfohlene Spieler), `CoachOpeningStudy.tsx` (Fenster, Karte, Abzeichen). `TryStep` im Linien-Assistenten nimmt dafür einen eigenen Text von JBL und Tafeln über den Werkzeugen.
 
-### Wochenrückblick und Abend-Erinnerung (ab 1.2.65)
+### Wochenrückblick und Abend-Erinnerung (ab 1.2.66)
 
 **Wochenrückblick:** Öffnest du den Coach zum ersten Mal in einer neuen Woche (meist am Montag) und hast letzte Woche etwas gemacht, steht oben auf der Coach-Seite eine Karte mit drei Schritten, einer nach dem anderen:
 

@@ -86,7 +86,7 @@ export function streakBonusPercent(days: number): number {
     return Math.max(0, Math.min(MAX_STREAK_BONUS, days));
 }
 
-// ---------- Wochenbuch (1.2.65) ----------
+// ---------- Wochenbuch (1.2.66) ----------
 
 // Was in einer Woche passiert ist, für den Wochenrückblick am Montag.
 // Die letzten Wochen bleiben gespeichert, ältere fallen raus.
