@@ -41,6 +41,7 @@ import {
 import CoachLineWizard from "./CoachLineWizard";
 import CoachOpeningStudy, { OpeningBadge, OpeningStudyCard } from "./CoachOpeningStudy";
 import CoachNextStep from "./CoachNextStep";
+import CoachWeekReview from "./CoachWeekReview";
 import { coachMistakeAtom } from "./coachProgress";
 import {
   coachBestEstimateAtom,
@@ -319,6 +320,7 @@ export default function CoachPage({ id }: { id: string }) {
           </Group>
         </Card>
 
+        <CoachWeekReview coach={coach} />
         <CoachNextStep coach={coach} mistake={mistake} />
         <CoachLineWizard tabId={id} />
         <OpeningStudyCard tabId={id} />

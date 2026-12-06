@@ -7,6 +7,7 @@ import { atomWithStorage } from "jotai/utils";
 import type { CoachStrengthId } from "./coachState";
 import { EXAMPLE_LINES, TASK_LINES } from "./coachLessonLines";
 import { coachXpAtom } from "./coachState";
+import { logWeekAtom } from "./coachProgress";
 
 // Lernpfad (1.2.8, ab 1.2.25 zehn Reihen): vier Pfade mit je drei Lektionen. Eine Lektion hat ein
 // Beispiel mit Pfeilen und drei Aufgaben. Die Texte stehen in den
@@ -876,5 +877,6 @@ export const completeLessonAtom = atom(null, (get, set, id: string): number => {
     if (done.includes(id) || !findLesson(id)) return 0;
     set(coachLessonsDoneAtom, [...done, id]);
     set(coachXpAtom, get(coachXpAtom) + LESSON_XP);
+    set(logWeekAtom, { lessons: 1 });
     return LESSON_XP;
 });

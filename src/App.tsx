@@ -116,6 +116,7 @@ declare module "@tanstack/react-router" {
     router: typeof router;
   }
 }
+import { useCoachReminder } from "@/components/coach/useCoachReminder";
 
 const navigateToBoard = () => router.navigate({ to: "/" });
 
@@ -199,6 +200,7 @@ export default function App() {
   const setDatabaseConversionState = useSetAtom(databaseConversionStateAtom);
 
   useAppStartup();
+  useCoachReminder();
 
   useEffect(() => {
     document.documentElement.style.fontSize = `${fontSize}%`;

@@ -1,6 +1,6 @@
 {
   "name": "en-croissant",
-  "version": "1.2.65",
+  "version": "1.2.66",
   "private": true,
   "type": "module",
   "scripts": {
@@ -42,6 +42,7 @@
     "@tauri-apps/plugin-fs": "^2.4.5",
     "@tauri-apps/plugin-http": "^2.5.7",
     "@tauri-apps/plugin-log": "^2.8.0",
+    "@tauri-apps/plugin-notification": "~2.4.0",
     "@tauri-apps/plugin-opener": "^2.5.3",
     "@tauri-apps/plugin-os": "^2.3.2",
     "@tauri-apps/plugin-process": "^2.3.1",
