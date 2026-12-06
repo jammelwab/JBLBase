@@ -96,6 +96,7 @@ import { usageStatsConfigured } from "@/utils/usageStats";
 import { LANGUAGE_NAMES, LANGUAGES, markLanguageChosen } from "@/utils/language";
 import SettingsSwitch from "./SettingsSwitch";
 import { coachSoundAtom } from "@/components/coach/coachSound";
+import { CoachReminderHour, CoachReminderSwitch } from "@/components/coach/CoachReminderSettings";
 import SoundSelect from "./SoundSelect";
 import ThemeButton from "./ThemeButton";
 import VolumeSlider from "./VolumeSlider";
@@ -785,6 +786,31 @@ export default function Page() {
         description: t("Settings.Sound.Coach.Desc"),
         keywords: ["coach", "jbl", "ton", "sound", "musik"],
         render: () => <SettingsSwitch atom={coachSoundAtom} />,
+      },
+      {
+        id: "coach-reminder",
+        category: "sound",
+        title: t("Settings.Coach.Reminder"),
+        description: t("Settings.Coach.Reminder.Desc"),
+        keywords: [
+          "coach",
+          "jbl",
+          "erinnerung",
+          "reminder",
+          "serie",
+          "streak",
+          "mitteilung",
+          "notification",
+        ],
+        render: () => <CoachReminderSwitch />,
+      },
+      {
+        id: "coach-reminder-time",
+        category: "sound",
+        title: t("Settings.Coach.ReminderTime"),
+        description: t("Settings.Coach.ReminderTime.Desc"),
+        keywords: ["coach", "jbl", "erinnerung", "reminder", "uhrzeit", "time"],
+        render: () => <CoachReminderHour />,
       },
       // Directories settings
       {

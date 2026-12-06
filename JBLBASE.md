@@ -676,7 +676,7 @@ Der Code: `coachLessonsData.ts`, `CoachLessons.tsx`, `coachIntroState.ts` und `C
 
 Seit 1.2.9 steht in der Partie gegen JBL unter der Sprechblase ein kleiner Knopf „Warum ?? für Qxf7?“. Erst ein Klick fragt die KI: Die App schickt die Fakten aus Stockfish (Stellung, dein Zug, bester Zug, die Folgevariante, Bewertung vorher und nachher aus deiner Sicht, erkannte Motive) und deine Lernstufe aus der Einführung an die Cloud Function `coachExplain`. Dort formuliert Claude Haiku 5.5 daraus 2 bis 4 Sätze im Ton des Coaches; selbst bewertet die KI nichts. Antworten werden gemerkt (Stellung, Zug, Lernstufe, Sprache), pro Spieler gibt es höchstens 20 neue am Tag. Einrichtung: `firebase/SETUP.md`.
 
-Dazu spielt JBL **leise Töne**: ein Dur-Arpeggio bei !!, zwei Töne nach oben bei !, ein Misston bei ?, ein schräger tiefer Akkord bei ??, eine kleine Fanfare beim Sieg und eine traurige Posaune bei einer Niederlage. Die Töne entstehen im Programm, ohne Tondateien, mit einem Viertel der eingestellten Lautstärke. Abschalten: **Einstellungen → Ton → Coach-Töne**.
+Dazu spielt JBL **leise Töne**: ein Dur-Arpeggio bei !!, zwei Töne nach oben bei !, ein Misston bei ?, ein schräger tiefer Akkord bei ??, eine kleine Fanfare beim Sieg und eine traurige Posaune bei einer Niederlage. Die Töne entstehen im Programm, ohne Tondateien, mit einem Viertel der eingestellten Lautstärke. Abschalten: **Einstellungen → Ton und Erinnerung → Coach-Töne**.
 
 Der Code: `coachExplain.ts`, `CoachWhy.tsx`, `coachSound.ts` und `firebase/functions/src/explain.ts`.
 
@@ -699,6 +699,20 @@ Die gewählte Eröffnung steht oben rechts auf der Coach-Seite und im Fenster (�
 **Empfohlene Spieler:** Die KI rät Lichess-Namen nur ungenau. Deshalb ist die Liste mit echten Daten gebaut: Für 43 starke und bekannte Lichess-Spieler (Stand Dezember 2026) wurden ihre letzten bis zu 400 Partien je Farbe (Bullet bis Klassisch) mit Eröffnungsnamen geladen und gezählt. Ein Spieler steht bei einer Eröffnung (141 Einträge), wenn er sie in genug dieser Partien gespielt hat (Eröffnung mindestens 20-mal und 10 %, Variante mindestens 8-mal und 3 %, Wertung ab 2000); angezeigt wird „in n der letzten m Partien“. Große Eröffnungen bekommen bis zu drei Spieler, kleine Varianten einen. Gesucht wird der genaueste Eintrag: „Sicilian Defense“ gilt auch für die Najdorf, wenn es für sie nichts Eigenes gibt. Für Eröffnungen ohne Eintrag gibt man selbst einen Namen ein; die Prüfung beim Laden zeigt dann, ob er passt.
 
 Der Code: `coachOpenings.ts` (Liste, Suche, Lernprojekt), `coachOpeningReference.ts` (Referenzzüge, Spieler laden und prüfen), `coachOpeningPlayers.ts` (empfohlene Spieler), `CoachOpeningStudy.tsx` (Fenster, Karte, Abzeichen). `TryStep` im Linien-Assistenten nimmt dafür einen eigenen Text von JBL und Tafeln über den Werkzeugen.
+
+### Wochenrückblick und Abend-Erinnerung (ab 1.2.65)
+
+**Wochenrückblick:** Öffnest du den Coach zum ersten Mal in einer neuen Woche (meist am Montag) und hast letzte Woche etwas gemacht, steht oben auf der Coach-Seite eine Karte mit drei Schritten, einer nach dem anderen:
+
+1. **Das lief gut:** das Erste, was zutrifft: Ziel der letzten Woche geschafft, Siege gegen JBL, Partien ohne ??, viele ! und !!, 5 oder mehr Übungstage, Puzzles, Repertoire-Züge, Lektionen, gelöste eigene Fehler. Sonst: „Du warst an n Tagen da.“
+2. **Das üben wir:** im Schnitt ein ?? pro Partie oder mehr → Puzzles; mindestens zwei ? oder ?? in den ersten 16 Halbzügen (aus JBLs Tagebuch) → Repertoire; unter 60 % richtige Puzzles; weniger als 10 Repertoire-Züge; keine Partie; keine Puzzles; sonst eine Stufe höher. Ein Knopf startet gleich die passende Übung.
+3. **Dein Ziel:** an einem Tag mehr üben als letzte Woche (mindestens 2, höchstens 7). Im nächsten Rückblick prüft JBL, ob es geklappt hat.
+
+Das Kreuz oder „Los geht's“ schließt die Karte bis zur nächsten Woche. Gezählt wird im **Wochenbuch** (`jbl-coach-weeks`, die letzten 6 Wochen): Übungstage, Partien mit Ergebnis, ??, ! und !!, saubere Partien, Repertoire-Züge, Puzzles, Lektionen, gelöste eigene Fehler. Wochenbuch und gezeigter Rückblick (`jbl-coach-week-seen`) gleichen sich über die Cloud ab (letzte Änderung gewinnt). Die Texte entstehen im Programm, ohne KI.
+
+**Abend-Erinnerung:** **Einstellungen → Ton und Erinnerung → Abend-Erinnerung** (Standard: aus). Ab der gewählten Uhrzeit (16 bis 22 Uhr, Standard 19 Uhr) schickt JBL höchstens einmal am Tag eine Mitteilung des Systems, wenn du heute noch nichts im Coach gemacht hast; läuft eine Serie, nennt er sie. Das klappt nur, solange JBLBase offen ist, auch minimiert. Beim Einschalten fragt das System einmal nach dem Recht für Mitteilungen; „Testen“ schickt sofort eine. Geprüft wird jede Minute, die erste Prüfung eine Minute nach dem Start (damit der Cloud-Abgleich die Serie von anderen Rechnern schon geholt hat).
+
+Der Code: `coachWeek.ts` (Rückblick), `CoachWeekReview.tsx` (Karte), das Wochenbuch in `coachProgress.ts`, `coachReminder.ts`, `useCoachReminder.ts` und `CoachReminderSettings.tsx`. Mitteilungen über `tauri-plugin-notification`.
 
 ## Pfeile und Kreise löschen (ab 1.2.38)
 

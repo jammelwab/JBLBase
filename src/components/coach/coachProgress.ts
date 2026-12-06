@@ -86,6 +86,78 @@ export function streakBonusPercent(days: number): number {
     return Math.max(0, Math.min(MAX_STREAK_BONUS, days));
 }
 
+// ---------- Wochenbuch (1.2.65) ----------
+
+// Was in einer Woche passiert ist, für den Wochenrückblick am Montag.
+// Die letzten Wochen bleiben gespeichert, ältere fallen raus.
+export type CoachWeek = {
+    // ISO-Woche, z. B. "2026-W49"
+    week: string;
+    // Tage mit mindestens einer Coach-Aktion ("2026-12-01")
+    days: string[];
+    wins: number;
+    draws: number;
+    losses: number;
+    // ?? in Partien gegen JBL
+    blunders: number;
+    // ! und !! in Partien gegen JBL
+    goods: number;
+    // Partien ohne ?? und ohne Zurücknehmen
+    clean: number;
+    // Richtige Züge im Repertoire-Training
+    reps: number;
+    puzzles: number;
+    puzzlesOk: number;
+    lessons: number;
+    // Eigene Fehler nach einer Niederlage richtig gelöst
+    mistakesOk: number;
+};
+
+export type CoachWeekCounts = Omit<CoachWeek, "week" | "days">;
+
+export const WEEK_LOG_WEEKS = 6;
+
+export const coachWeekLogAtom = atomWithStorage<CoachWeek[]>("jbl-coach-weeks", []);
+
+export function emptyWeek(week: string): CoachWeek {
+    return {
+        week,
+        days: [],
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        blunders: 0,
+        goods: 0,
+        clean: 0,
+        reps: 0,
+        puzzles: 0,
+        puzzlesOk: 0,
+        lessons: 0,
+        mistakesOk: 0,
+    };
+}
+
+// Zählt etwas für die Woche von `day` dazu und merkt sich den Tag.
+export function addToWeekLog(
+    log: readonly CoachWeek[],
+    day: string,
+    counts: Partial<CoachWeekCounts>,
+): CoachWeek[] {
+    const week = isoWeek(day);
+    const old = log.find((w) => w.week === week);
+    const next: CoachWeek = { ...emptyWeek(week), ...old };
+    if (!next.days.includes(day)) next.days = [...next.days, day];
+    for (const [k, v] of Object.entries(counts) as [keyof CoachWeekCounts, number][])
+        next[k] = (next[k] ?? 0) + v;
+    return [...log.filter((w) => w.week !== week), next]
+        .sort((a, b) => (a.week < b.week ? -1 : 1))
+        .slice(-WEEK_LOG_WEEKS);
+}
+
+export const logWeekAtom = atom(null, (get, set, counts: Partial<CoachWeekCounts> = {}) => {
+    set(coachWeekLogAtom, addToWeekLog(get(coachWeekLogAtom), today(), counts));
+});
+
 // ---------- Sperre ----------
 
 // Aufgaben, die nach einer Niederlage noch fehlen, bevor man wieder gegen JBL
@@ -250,6 +322,7 @@ export const coachMistakeAtom = atomWithStorage<CoachMistake | null>("jbl-coach-
 // Eine Coach-Aktion an diesem Tag: hält die Serie am Leben.
 export const touchStreakAtom = atom(null, (get, set) => {
     set(coachStreakAtom, touchStreak(get(coachStreakAtom), today()));
+    set(logWeekAtom);
 });
 
 // Fortschritt für die Tagesaufgabe; gibt die XP zurück, wenn sie fertig wurde.
@@ -282,6 +355,7 @@ const finishLockTaskAtom = atom(null, (get, set, correct: boolean, bonus: number
 
 // Ein Puzzle ist fertig: zählt für die Sperre, gibt XP, wenn richtig.
 export const coachPuzzleDoneAtom = atom(null, (_get, set, correct: boolean) => {
+    set(logWeekAtom, { puzzles: 1, puzzlesOk: correct ? 1 : 0 });
     set(finishLockTaskAtom, correct);
 });
 
@@ -291,6 +365,7 @@ export const coachMistakeDoneAtom = atom(
     null,
     (_get, set, correct: boolean, firstTry: boolean = false) => {
         set(coachMistakeAtom, null);
+        if (correct) set(logWeekAtom, { mistakesOk: 1 });
         set(finishLockTaskAtom, correct, correct && firstTry ? XP.mistakeFirstTry : 0);
     },
 );
@@ -299,6 +374,7 @@ export const coachMistakeDoneAtom = atom(
 export const REPERTOIRE_XP = 2;
 export const coachRepertoireMoveAtom = atom(null, (get, set) => {
     const xp = REPERTOIRE_XP + set(questEventAtom, "repertoire");
+    set(logWeekAtom, { reps: 1 });
     set(coachXpAtom, get(coachXpAtom) + xp);
     set(touchStreakAtom);
     const day = get(coachDayAtom);
@@ -351,6 +427,14 @@ export const finishCoachGameAtom = atom(
         const fresh = prevDay.day === day ? prevDay : { day, played: false, puzzles: false };
         const gameOfDay = (fresh.games ?? 0) + 1;
         set(coachDayAtom, { ...fresh, played: true, games: gameOfDay });
+        set(logWeekAtom, {
+            wins: game.result === "win" ? 1 : 0,
+            draws: game.result === "draw" ? 1 : 0,
+            losses: game.result === "loss" ? 1 : 0,
+            blunders: game.blunders,
+            goods: game.goods + game.brilliants,
+            clean: game.blunders === 0 && game.takebacks === 0 ? 1 : 0,
+        });
 
         // Tagesaufgabe
         const events: DailyQuestId[] = [];

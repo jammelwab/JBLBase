@@ -34,6 +34,8 @@ export default defineConfig({
             "Files.FileType.*",
             "SideBar.*",
             "Coach.Mistake.Motif.*",
+            "Coach.Week.*",
+            "Coach.Reminder.*",
             "Insight.Phase.*",
             "Insight.Color.*",
             "Insight.Speed.*",

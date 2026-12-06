@@ -6,6 +6,7 @@ import {
     coachMateDrillAtom,
     coachMistakeAtom,
     coachStreakAtom,
+    coachWeekLogAtom,
 } from "./coachProgress";
 import {
     coachBestEstimateAtom,
@@ -24,6 +25,7 @@ import {
 import { coachAttackAtom, coachLambruscoDayAtom, coachPatriciaWinsAtom } from "./coachEggs";
 import { coachBossAtom } from "./coachBoss";
 import { coachIntroAtom } from "./coachIntroState";
+import { coachWeekSeenAtom } from "./coachWeek";
 import { coachLessonAnnouncedAtom, coachLessonsDoneAtom } from "./coachLessonsData";
 import { coachDayAtom, coachStrengthAtom, coachXpOthersAtom, coachXpOwnAtom } from "./coachState";
 
@@ -65,6 +67,8 @@ const BUNDLE_ATOMS = {
     duelChampion: coachDuelChampionAtom,
     intro: coachIntroAtom,
     lessonAnnounced: coachLessonAnnouncedAtom,
+    weeks: coachWeekLogAtom,
+    weekSeen: coachWeekSeenAtom,
 } as const;
 
 export type CoachSets = Record<keyof typeof SET_ATOMS, string[]>;
