@@ -8,6 +8,7 @@ import {
   IconCpu,
   IconDatabase,
   IconFiles,
+  IconFlame,
   IconSettings,
   IconSwords,
   IconUser,
@@ -18,6 +19,7 @@ import cx from "clsx";
 import { useAtomValue, useSetAtom } from "jotai";
 import { loginScreenOpenAtom, settingsTabAtom } from "@/components/cloud/cloudUi";
 import { canSeeRivalry } from "@/components/rivalry/rivalryStore";
+import { can } from "@/utils/cloud/permissions";
 import { cloudAccountAtom } from "@/utils/cloud/sync";
 import { useTranslation } from "react-i18next";
 import classes from "./Sidebar.module.css";
@@ -99,14 +101,18 @@ function AccountButton() {
 // Rivalität (1.2.46): direkt unter Insights, nur für Admins und Konten
 // mit dem Recht "rivalry"
 const rivalryLink = { icon: IconSwords, label: "Rivalry", url: "/rivalry" };
+// Gambit-Ecke (1.2.67): private Seite mit den Schach-Idolen, nur mit dem Recht "idols"
+const idolsLink = { icon: IconFlame, label: "Idols", url: "/idols" };
 
 export function SideBar() {
   const { t } = useTranslation();
   const account = useAtomValue(cloudAccountAtom);
 
-  const links = [...linksdata, ...(canSeeRivalry(account) ? [rivalryLink] : [])].map((link) => (
-    <NavbarLink {...link} label={t(`SideBar.${link.label}`)} key={link.label} />
-  ));
+  const links = [
+    ...linksdata,
+    ...(canSeeRivalry(account) ? [rivalryLink] : []),
+    ...(can(account, "idols") ? [idolsLink] : []),
+  ].map((link) => <NavbarLink {...link} label={t(`SideBar.${link.label}`)} key={link.label} />);
 
   return (
     <>

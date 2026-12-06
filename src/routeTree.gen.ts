@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountsRouteImport } from './routes/accounts'
 import { Route as EnginesRouteImport } from './routes/engines'
 import { Route as FilesRouteImport } from './routes/files'
+import { Route as IdolsRouteImport } from './routes/idols'
 import { Route as InsightRouteImport } from './routes/insight'
 import { Route as RepertoiresRouteImport } from './routes/repertoires'
 import { Route as RivalryRouteImport } from './routes/rivalry'
@@ -38,6 +39,11 @@ const EnginesRoute = EnginesRouteImport.update({
 const FilesRoute = FilesRouteImport.update({
   id: '/files',
   path: '/files',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IdolsRoute = IdolsRouteImport.update({
+  id: '/idols',
+  path: '/idols',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InsightRoute = InsightRouteImport.update({
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/accounts': typeof AccountsRoute
   '/engines': typeof EnginesRoute
   '/files': typeof FilesRoute
+  '/idols': typeof IdolsRoute
   '/insight': typeof InsightRoute
   '/repertoires': typeof RepertoiresRoute
   '/rivalry': typeof RivalryRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/accounts': typeof AccountsRoute
   '/engines': typeof EnginesRoute
   '/files': typeof FilesRoute
+  '/idols': typeof IdolsRoute
   '/insight': typeof InsightRoute
   '/repertoires': typeof RepertoiresRoute
   '/rivalry': typeof RivalryRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/accounts': typeof AccountsRoute
   '/engines': typeof EnginesRoute
   '/files': typeof FilesRoute
+  '/idols': typeof IdolsRoute
   '/insight': typeof InsightRoute
   '/repertoires': typeof RepertoiresRoute
   '/rivalry': typeof RivalryRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/engines'
     | '/files'
+    | '/idols'
     | '/insight'
     | '/repertoires'
     | '/rivalry'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/engines'
     | '/files'
+    | '/idols'
     | '/insight'
     | '/repertoires'
     | '/rivalry'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/accounts'
     | '/engines'
     | '/files'
+    | '/idols'
     | '/insight'
     | '/repertoires'
     | '/rivalry'
@@ -152,6 +164,7 @@ export interface RootRouteChildren {
   AccountsRoute: typeof AccountsRoute
   EnginesRoute: typeof EnginesRoute
   FilesRoute: typeof FilesRoute
+  IdolsRoute: typeof IdolsRoute
   InsightRoute: typeof InsightRoute
   RepertoiresRoute: typeof RepertoiresRoute
   RivalryRoute: typeof RivalryRoute
@@ -188,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/files'
       fullPath: '/files'
       preLoaderRoute: typeof FilesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/idols': {
+      id: '/idols'
+      path: '/idols'
+      fullPath: '/idols'
+      preLoaderRoute: typeof IdolsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/insight': {
@@ -240,6 +260,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountsRoute: AccountsRoute,
   EnginesRoute: EnginesRoute,
   FilesRoute: FilesRoute,
+  IdolsRoute: IdolsRoute,
   InsightRoute: InsightRoute,
   RepertoiresRoute: RepertoiresRoute,
   RivalryRoute: RivalryRoute,
