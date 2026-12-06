@@ -98,6 +98,13 @@ export default function TutorialOverlay() {
     const next = tutorial.steps[active.step + 1];
     let seen = false;
     let scrolled = false;
+    let clickedAt = 0;
+    // Für Schritte, die erst nach dem Klick weitergehen
+    const onClick = (e: MouseEvent) => {
+      const el = findTarget(step.target);
+      if (el && e.target instanceof Node && el.contains(e.target)) clickedAt = Date.now();
+    };
+    if (step.afterClick) document.addEventListener("click", onClick, true);
     const tick = () => {
       const blocked = modalOpen();
       setPaused(blocked);
@@ -117,14 +124,20 @@ export default function TutorialOverlay() {
           : { width: window.innerWidth, height: window.innerHeight },
       );
       if (el) seen = true;
-      if (step.action && seen) {
+      if (step.afterClick) {
+        // Kurz warten, damit ein Fenster, das der Klick öffnet, schon offen ist
+        if (clickedAt && Date.now() - clickedAt > 400) goTo(active.step + 1);
+      } else if (step.action && seen) {
         const nextEl = next ? findTarget(next.target) : null;
         if (!el || (nextEl && nextEl !== el)) goTo(active.step + 1);
       }
     };
     tick();
     const timer = setInterval(tick, 200);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("click", onClick, true);
+    };
   }, [step, tutorial, active, goTo]);
 
   useLayoutEffect(() => {

@@ -13,6 +13,9 @@ export type TutorialStep = {
     // The step asks for a click on the element. "Next" then clicks it, and the tutorial moves
     // on by itself once the next step's element shows up.
     action?: boolean;
+    // With `action`: move on only once the element was clicked (and any window it opened is
+    // closed again), for clicks whose result the tutorial can't see on the page
+    afterClick?: boolean;
     // The view the page shows for this step (e.g. one of its tabs). The page reads it from the
     // running tutorial and switches there, so "Next" and "Back" always land on the right view.
     view?: string;
@@ -222,7 +225,38 @@ export const TUTORIALS: Tutorial[] = [
         ],
     },
     {
-        // Rivalität (1.2.64): beim ersten Öffnen führt der Coach durch die Vorbereitung auf den
+        // Rivalität einrichten (1.2.65): startet beim ersten Öffnen. Der Coach macht die Schritte
+        // mit: er öffnet „Spieler ändern“, lädt die Partien und schaut nach dem Repertoire.
+        // Danach geht es mit der Vorbereitung („Rivalry“) weiter.
+        id: "RivalrySetup",
+        route: "/rivalry",
+        permission: "rivalry",
+        coach: true,
+        steps: [
+            { id: "Welcome", view: "overview" },
+            {
+                id: "Players",
+                target: "riv-players",
+                action: true,
+                afterClick: true,
+                view: "overview",
+            },
+            { id: "Me", target: "riv-me", view: "overview" },
+            {
+                id: "Load",
+                target: "riv-refresh-button",
+                action: true,
+                afterClick: true,
+                view: "overview",
+            },
+            { id: "Loaded", target: ["riv-overview", "riv-refresh"], view: "overview" },
+            { id: "Repertoire", target: "riv-prep-color", view: "prepare" },
+            { id: "Ready", view: "prepare" },
+        ],
+        next: "Rivalry",
+    },
+    {
+        // Rivalität (1.2.65): beim ersten Öffnen führt der Coach durch die Vorbereitung auf den
         // Gegner, Reiter für Reiter. Die Seite schaltet zum Reiter aus `view`.
         id: "Rivalry",
         route: "/rivalry",
@@ -230,8 +264,6 @@ export const TUTORIALS: Tutorial[] = [
         coach: true,
         steps: [
             { id: "Welcome", view: "overview" },
-            { id: "Me", target: "riv-me", view: "overview" },
-            { id: "Refresh", target: "riv-refresh", view: "overview" },
             { id: "Overview", target: "riv-overview", view: "overview" },
             { id: "Duels", target: "riv-duels", view: "overview" },
             { id: "Tree", target: "riv-tab-tree", view: "tree" },

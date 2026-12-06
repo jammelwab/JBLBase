@@ -38,7 +38,12 @@ export default function PlayersButton() {
 
   return (
     <>
-      <Button variant="default" leftSection={<IconUsers size="1rem" />} onClick={start}>
+      <Button
+        variant="default"
+        data-tour="riv-players"
+        leftSection={<IconUsers size="1rem" />}
+        onClick={start}
+      >
         {t("Rivalry.Players.Change")}
       </Button>
       <Modal opened={open} onClose={() => setOpen(false)} title={t("Rivalry.Players.Title")}>
