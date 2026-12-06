@@ -1399,13 +1399,13 @@ Haken „JBLBase ausführen“ die neue Version. Wer noch eine ältere Version h
 bei der das Update hängt, lädt den Installer (`…_x64-setup.exe`) einmal selbst
 von der Release-Seite.
 
-## Windows: Intelligente App-Steuerung und „Latest“-Release (ab 1.2.63)
+## Windows: Intelligente App-Steuerung und „Latest“-Release (ab 1.2.64)
 
 Die Datenbank-Erweiterung `aixchess.duckdb_extension` ist eine nicht
 signierte DLL. Ist unter Windows 11 die **Intelligente App-Steuerung**
 (Smart App Control) eingeschaltet, blockiert Windows das Laden mit
 Fehlerstatus `0xc0e90002` („Ungültiges Bild“). Die Datei ist dabei nicht
-kaputt. Seit 1.2.63 unterdrückt die App das Windows-Fenster
+kaputt. Seit 1.2.64 unterdrückt die App das Windows-Fenster
 (`SetErrorMode` in `main.rs`) und zeigt stattdessen eine verständliche
 Meldung mit der Abhilfe (Windows-Sicherheit → App- & Browsersteuerung →
 Intelligente App-Steuerung → Aus). Dauerhaft löst das nur eine
