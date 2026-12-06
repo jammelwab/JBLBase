@@ -101,7 +101,7 @@ function AccountButton() {
 // Rivalität (1.2.46): direkt unter Insights, nur für Admins und Konten
 // mit dem Recht "rivalry"
 const rivalryLink = { icon: IconSwords, label: "Rivalry", url: "/rivalry" };
-// Gambit-Ecke (1.2.65): private Seite mit den Schach-Idolen, nur mit dem Recht "idols"
+// Gambit-Ecke (1.2.67): private Seite mit den Schach-Idolen, nur mit dem Recht "idols"
 const idolsLink = { icon: IconFlame, label: "Idols", url: "/idols" };
 
 export function SideBar() {

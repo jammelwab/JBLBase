@@ -215,7 +215,7 @@ export const coachActiveStudyAtom = atom(
     },
 );
 
-// Von außen vorgegeben (Gambit-Ecke, 1.2.65): Eröffnung, Farbe und Referenzspieler
+// Von außen vorgegeben (Gambit-Ecke, 1.2.67): Eröffnung, Farbe und Referenzspieler
 export type OpeningPreset = { opening: NamedOpening; color: LineColor; player?: string };
 
 // In welchem Tab das Fenster offen ist (null = zu) und mit welchem Schritt

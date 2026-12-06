@@ -3,7 +3,7 @@ import type { LineColor } from "@/components/coach/coachLines";
 import type { Score } from "@/bindings";
 import { normalizeScore } from "@/utils/score";
 
-// Stockfish-Urteil (1.2.65): wie steht die Seite, die das Gambit spielt, nach
+// Stockfish-Urteil (1.2.67): wie steht die Seite, die das Gambit spielt, nach
 // den Eröffnungszügen? Bauern aus ihrer Sicht.
 
 export type Verdict = "sound" | "risky" | "dubious" | "fun";

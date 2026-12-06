@@ -80,7 +80,7 @@ const SCAN_BATCH = 10;
 
 type View = IdolId | "horizon";
 
-/** Gambit-Ecke (1.2.65): private Seite mit den Schach-Idolen, nur mit dem Recht "idols". */
+/** Gambit-Ecke (1.2.67): private Seite mit den Schach-Idolen, nur mit dem Recht "idols". */
 export default function IdolsPage() {
   const { t } = useTranslation();
   const account = useAtomValue(cloudAccountAtom);

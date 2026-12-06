@@ -877,7 +877,7 @@ Code in `firebase/functions/src/adminUsers.ts`).
 | `noLimits`     | Cloud-Sync pausiert nicht an den Tageslimits; ab 1.2.39 auch kein Tageslimit für Coach-Erklärungen und -Sprüche |
 | `coachTest`    | Coach-Level mit − und + setzen, Partien lösen keinen Boss aus                                                   |
 | `motifTrainer` | Motiv-Trainer (Reversing Mate)                                                                                  |
-| `idols`        | Gambit-Ecke mit den Schach-Idolen (privat, ab 1.2.65)                                                           |
+| `idols`        | Gambit-Ecke mit den Schach-Idolen (privat, ab 1.2.67)                                                           |
 
 Ab 1.2.39 überschreibt ein Konto mit `sharedEvals` (kein Admin) im gemeinsamen Speicher keine tiefere Bewertung mehr: Vor dem Hochladen liest die App, was dort schon liegt, lässt flachere Ergebnisse weg und übernimmt stattdessen die tiefere Bewertung in den eigenen Speicher. Die Sicherheitsregeln prüfen dasselbe (`notShallower`): ersetzen darf nur ein bewiesenes Matt oder ein mindestens gleich tiefes Ergebnis, ein gespeichertes Matt nur ein anderes Matt. Das kostet je 30 hochgeladene Bewertungen einen Lesezugriff.
 
@@ -1406,7 +1406,7 @@ beste. Ist das ohnehin sein üblicher Zug, wird die nächste Stellung versucht
   Züge, die schon drin sind, werden nicht doppelt eingetragen, und der Eintrag
   steht in der Import-Historie (rückgängig machbar).
 
-## Gambit-Ecke (ab 1.2.65)
+## Gambit-Ecke (ab 1.2.67)
 
 Private Seite `/idols` mit Flammen-Symbol in der Seitenleiste, nur für Admins
 und Konten mit dem Recht `idols`. Drei Idole: **Eric Rosen**, **Marc

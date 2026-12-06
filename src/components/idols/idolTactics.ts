@@ -9,7 +9,7 @@ import { getWinChance, normalizeScore } from "@/utils/score";
 import type { IdolGame } from "./idolGames";
 import type { IdolId } from "./idolsData";
 
-// Kuriose Taktiken (1.2.65): Stockfish geht die Partien eines Idols durch und
+// Kuriose Taktiken (1.2.67): Stockfish geht die Partien eines Idols durch und
 // sammelt vier Arten von Momenten, aus denen Aufgaben werden:
 // - sac:    ein Opfer des Idols, das die Engine gut findet
 // - wild:   ein Opfer des Idols, das objektiv nicht hält (aber Spaß macht)

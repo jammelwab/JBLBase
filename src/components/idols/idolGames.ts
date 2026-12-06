@@ -4,7 +4,7 @@ import { apiHeaders } from "@/utils/http";
 import type { IdolId, IdolOpening } from "./idolsData";
 import { openingMoves } from "./idolsData";
 
-// Partien der Idole (1.2.65): die letzten Lichess-Partien eines Idols, davon
+// Partien der Idole (1.2.67): die letzten Lichess-Partien eines Idols, davon
 // bleiben die Gambits und die Partien in seinen Eröffnungen auf dem Gerät.
 
 export type IdolGame = {

@@ -99,7 +99,7 @@ export default defineConfig({
             "Coach.Diary.*",
             // Motiv-Trainer: Modi, Stufen und Ansagen nach id gewählt
             "Motifs.*",
-            // Gambit-Ecke (1.2.65): Arten, Quellen und Urteile nach id
+            // Gambit-Ecke (1.2.67): Arten, Quellen und Urteile nach id
             "Idols.*",
         ],
         sort: true,

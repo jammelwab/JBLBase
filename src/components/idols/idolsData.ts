@@ -1,6 +1,6 @@
 import type { LineColor } from "@/components/coach/coachLines";
 
-// Gambit-Ecke (1.2.65): private Ecke für die Schach-Idole. Nur Namen, eigene
+// Gambit-Ecke (1.2.67): private Ecke für die Schach-Idole. Nur Namen, eigene
 // Kurzbeschreibungen und Links, kein Inhalt aus Kursen, Büchern oder Videos.
 // Die Eröffnungen sind Vorschläge; wie oft ein Idol sie wirklich spielt, zählt
 // die App aus seinen geladenen Lichess-Partien nach.
