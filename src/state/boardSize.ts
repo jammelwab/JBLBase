@@ -14,6 +14,7 @@ export type BoardSizeView =
     | "coachTask" // Fehler-Aufgabe
     | "rivalry"
     | "rivalryChallenge"
+    | "idols" // Gambit-Ecke: Taktik-Aufgaben
     | "gamePreview";
 
 export const BOARD_SCALE_MIN = 0.4;

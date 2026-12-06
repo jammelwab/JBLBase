@@ -60,6 +60,7 @@ import {
   openingColor,
   openingOfMoves,
   openingShortName,
+  type OpeningPreset,
   type OpeningReference,
   type OpeningStudy,
   popularOpenings,
@@ -181,14 +182,29 @@ export function OpeningStudyCard({ tabId }: { tabId: string }) {
 export default function CoachOpeningStudy({ tabId }: { tabId: string }) {
   const [open, setOpen] = useAtom(coachOpeningOpenAtom);
   if (open?.tabId !== tabId) return null;
-  return <StudyModal initial={open.step} onClose={() => setOpen(null)} />;
+  return (
+    <StudyModal
+      key={open.preset ? `${open.preset.opening.name} ${open.preset.color}` : "own"}
+      initial={open.step}
+      preset={open.preset}
+      onClose={() => setOpen(null)}
+    />
+  );
 }
 
-function StudyModal({ initial, onClose }: { initial: "choose" | "build"; onClose: () => void }) {
+function StudyModal({
+  initial,
+  preset,
+  onClose,
+}: {
+  initial: "choose" | "build";
+  preset?: OpeningPreset;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const [study, setStudy] = useAtom(coachActiveStudyAtom);
-  const [opening, setOpening] = useState<NamedOpening | null>(null);
-  const [step, setStep] = useState(initial === "build" && study ? 2 : 0);
+  const [opening, setOpening] = useState<NamedOpening | null>(preset?.opening ?? null);
+  const [step, setStep] = useState(preset ? 1 : initial === "build" && study ? 2 : 0);
 
   return (
     <Modal
@@ -230,6 +246,7 @@ function StudyModal({ initial, onClose }: { initial: "choose" | "build"; onClose
           {opening && (
             <SetupStep
               opening={opening}
+              preset={preset?.opening === opening ? preset : undefined}
               onBack={() => setStep(0)}
               onReady={(s) => {
                 setStudy(s);
@@ -375,10 +392,12 @@ type PlayerCheck =
 
 function SetupStep({
   opening,
+  preset,
   onBack,
   onReady,
 }: {
   opening: NamedOpening;
+  preset?: OpeningPreset;
   onBack: () => void;
   onReady: (study: OpeningStudy) => void;
 }) {
@@ -389,7 +408,9 @@ function SetupStep({
   const previous = studies.find(
     (s) => s.name === opening.name && s.moves.join(" ") === opening.moves.join(" "),
   );
-  const [color, setColor] = useState<LineColor>(previous?.color ?? openingColor(opening));
+  const [color, setColor] = useState<LineColor>(
+    preset?.color ?? previous?.color ?? openingColor(opening),
+  );
   const { data: repertoires } = useRepertoires(documentDir);
   const own = useMemo(
     () =>
@@ -401,9 +422,17 @@ function SetupStep({
   const [repertoire, setRepertoire] = useState<string>(previous?.repertoire?.path ?? "new");
   const [repName, setRepName] = useState(openingShortName(opening.name));
   const curated = curatedPlayers(opening.name, color);
-  const [choice, setChoice] = useState<RefChoice>(curated ? "curated" : "player");
-  const [curatedName, setCuratedName] = useState<string | null>(curated?.players[0]?.name ?? null);
-  const [playerName, setPlayerName] = useState("");
+  // Vorgegebener Spieler: aus der Liste, wenn er drin steht, sonst als freier Name
+  const presetCurated = preset?.player
+    ? curated?.players.find((p) => p.name.toLowerCase() === preset.player?.toLowerCase())
+    : undefined;
+  const [choice, setChoice] = useState<RefChoice>(
+    preset?.player && !presetCurated ? "player" : curated ? "curated" : "player",
+  );
+  const [curatedName, setCuratedName] = useState<string | null>(
+    presetCurated?.name ?? curated?.players[0]?.name ?? null,
+  );
+  const [playerName, setPlayerName] = useState(presetCurated ? "" : (preset?.player ?? ""));
   const [check, setCheck] = useState<PlayerCheck>({ state: "idle" });
   const [dbPath, setDbPath] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

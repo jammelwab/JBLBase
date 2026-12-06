@@ -15,6 +15,7 @@ export const PERMISSIONS = [
     "coachTest",
     "motifTrainer",
     "rivalry",
+    "idols",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 export type Perms = Partial<Record<Permission, true>>;
