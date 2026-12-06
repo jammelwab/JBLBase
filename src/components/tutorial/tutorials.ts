@@ -3,6 +3,8 @@
 // `Tutorial.<tutorial>.<step>.Title` and `.Body`, so a new tutorial needs only an entry here,
 // its texts and the `data-tour` marks on the elements it shows.
 
+import type { Permission } from "@/utils/cloud/permissions";
+
 export type TutorialStep = {
     id: string;
     // The element to highlight (its data-tour value). With several, the first one that is on
@@ -11,6 +13,9 @@ export type TutorialStep = {
     // The step asks for a click on the element. "Next" then clicks it, and the tutorial moves
     // on by itself once the next step's element shows up.
     action?: boolean;
+    // The view the page shows for this step (e.g. one of its tabs). The page reads it from the
+    // running tutorial and switches there, so "Next" and "Back" always land on the right view.
+    view?: string;
 };
 
 export type TutorialRoute =
@@ -21,6 +26,7 @@ export type TutorialRoute =
     | "/databases"
     | "/engines"
     | "/insight"
+    | "/rivalry"
     | "/settings";
 
 export type Tutorial = {
@@ -35,6 +41,10 @@ export type Tutorial = {
     pages?: TutorialRoute[];
     // Only for admins
     adminOnly?: boolean;
+    // Only for accounts with this right (admins have all)
+    permission?: Permission;
+    // The coach JBL leads through it: his figure stands next to the text
+    coach?: boolean;
     steps: TutorialStep[];
     // Offered on the last step as the tutorial to continue with
     next?: string;
@@ -211,21 +221,63 @@ export const TUTORIALS: Tutorial[] = [
             { id: "Help", target: "corner-help" },
         ],
     },
+    {
+        // Rivalität (1.2.64): beim ersten Öffnen führt der Coach durch die Vorbereitung auf den
+        // Gegner, Reiter für Reiter. Die Seite schaltet zum Reiter aus `view`.
+        id: "Rivalry",
+        route: "/rivalry",
+        permission: "rivalry",
+        coach: true,
+        steps: [
+            { id: "Welcome", view: "overview" },
+            { id: "Me", target: "riv-me", view: "overview" },
+            { id: "Refresh", target: "riv-refresh", view: "overview" },
+            { id: "Overview", target: "riv-overview", view: "overview" },
+            { id: "Duels", target: "riv-duels", view: "overview" },
+            { id: "Tree", target: "riv-tab-tree", view: "tree" },
+            { id: "TreeBoard", target: "riv-tree", view: "tree" },
+            { id: "Prepare", target: "riv-tab-prepare", view: "prepare" },
+            { id: "PrepareColor", target: "riv-prep-color", view: "prepare" },
+            { id: "PrepareArrows", target: "riv-prep-arrows", view: "prepare" },
+            { id: "PrepareGaps", target: "riv-prep-gaps", view: "prepare" },
+            { id: "AddLine", target: "riv-prep-addline", view: "prepare" },
+            { id: "Bot", target: "riv-bot", view: "prepare" },
+            { id: "Coach", target: "riv-tab-coach", view: "coach" },
+            { id: "Tips", target: "riv-coach-tips", view: "coach" },
+            { id: "Unlocks", target: "riv-coach-unlocks", view: "coach" },
+            { id: "Challenge", target: "riv-challenge", view: "coach" },
+            { id: "Surprise", target: "riv-surprise", view: "coach" },
+            { id: "Mistakes", target: "riv-mistakes", view: "coach" },
+            { id: "Overlooks", target: "riv-overlooks", view: "coach" },
+            { id: "Stats", target: ["riv-stats", "riv-tab-stats"], view: "stats" },
+            { id: "Plan", view: "coach" },
+        ],
+    },
 ];
 
 export function findTutorial(id: string): Tutorial | undefined {
     return TUTORIALS.find((t) => t.id === id);
 }
 
-// The tutorials a user can start: admin-only ones only for admins
-export function availableTutorials(isAdmin: boolean): Tutorial[] {
-    return TUTORIALS.filter((t) => isAdmin || !t.adminOnly);
+// The tutorials a user can start: admin-only ones only for admins, ones that need a right only
+// with that right (admins have all)
+export function availableTutorials(
+    isAdmin: boolean,
+    has: (perm: Permission) => boolean = () => isAdmin,
+): Tutorial[] {
+    return TUTORIALS.filter(
+        (t) => (isAdmin || !t.adminOnly) && (!t.permission || isAdmin || has(t.permission)),
+    );
 }
 
 // The tutorials that explain the page at `pathname` (e.g. "/databases/Lichess" → databases)
-export function tutorialsForPage(pathname: string, isAdmin: boolean): Tutorial[] {
+export function tutorialsForPage(
+    pathname: string,
+    isAdmin: boolean,
+    has?: (perm: Permission) => boolean,
+): Tutorial[] {
     const page = pathname === "/" ? "/" : `/${pathname.split("/")[1] ?? ""}`;
-    return availableTutorials(isAdmin).filter(
+    return availableTutorials(isAdmin, has).filter(
         (t) => t.route === page || (t.pages ?? []).includes(page as TutorialRoute),
     );
 }

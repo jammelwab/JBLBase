@@ -391,10 +391,21 @@ jedes Tutorials geht es auf Wunsch mit dem nächsten weiter.
 Das **Fragezeichen oben rechts** zeigt die Tutorials zur gerade offenen Seite und führt zur
 Liste aller Tutorials. Diese Tutorials starten nicht von selbst.
 
+**Rivalität: Vorbereitung auf den Gegner (ab 1.2.64):** Beim ersten Öffnen der
+Rivalitäts-Seite führt der Coach JBL selbst durch die Seite (seine Figur steht neben dem
+Text, er winkt zur Begrüßung). In 22 Schritten schaltet er die Reiter selbst um: Überblick
+(wer du bist, Aktualisieren, Spielstand, Duelle in der App), Gemeinsamer Baum, Auf den
+Gegner vorbereiten (Farbe, grüne/rote/lila Pfeile, Lücken, Variante ins Repertoire, Gegner-Bot), Coach (Tipps,
+Freischaltungen, Wochen-Challenge, Überraschung der Woche, Fehler-Check, Übersehenes) und
+Statistik, zum Schluss sein Plan vor jeder Partie. Die Texte nennen den Gegner beim
+Namen. Dieses Tutorial sehen nur Konten mit dem Recht `rivalry` (und Admins).
+
 Für Entwickler: Ein Tutorial ist ein Eintrag in `src/components/tutorial/tutorials.ts`
 (Schritte mit dem `data-tour`-Namen des Elements; optional `settingsTab`, `newTab`,
-`pages`, `adminOnly`), seine Texte stehen unter
-`Tutorial.<Tutorial>.<Schritt>.Title`/`.Body` in `en-US.json` und `de-DE.json`.
+`pages`, `adminOnly`, `permission`, `coach` für die Coach-Figur und je Schritt `view`, den
+Reiter, auf den die Seite dafür umschaltet), seine Texte stehen unter
+`Tutorial.<Tutorial>.<Schritt>.Title`/`.Body` in `en-US.json` und `de-DE.json`. Werte
+wie `{{opp}}` in den Texten setzt die Seite über `tutorialVarsAtom`.
 `tutorials.test.ts` prüft, dass jeder Schritt Texte hat und jedes Ziel im Code existiert.
 
 ## Meine Spieler: Konten und Datenbanken zusammenfassen
