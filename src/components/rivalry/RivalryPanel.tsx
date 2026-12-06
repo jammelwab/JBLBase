@@ -151,10 +151,12 @@ export default function RivalryPanel() {
   const meP = rivalPlayer(players, me);
   const opp = rivalPlayer(players, otherRival(me));
 
-  // Tutorial (1.2.64): beim ersten Öffnen führt der Coach durch die Seite. Jeder Schritt sagt,
+  // Tutorial (1.2.65): beim ersten Öffnen führt der Coach durch die Seite. Jeder Schritt sagt,
   // welcher Reiter dazu offen sein soll; die Namen landen in seinen Texten.
-  useFirstTimeTutorial("Rivalry", status.loaded);
-  const tourStep = useTutorialStep("Rivalry");
+  // Ab 1.2.65 beginnt es mit dem Einrichten, danach geht es mit der Vorbereitung weiter.
+  useFirstTimeTutorial("RivalrySetup", status.loaded);
+  const setupStep = useTutorialStep("RivalrySetup");
+  const tourStep = useTutorialStep("Rivalry") ?? setupStep;
   useEffect(() => {
     if (tourStep?.view) setTab(tourStep.view);
   }, [tourStep, setTab]);
@@ -270,6 +272,7 @@ function UpdateStatus() {
       <Button
         variant="default"
         size="xs"
+        data-tour="riv-refresh-button"
         leftSection={<IconRefresh size="0.9rem" />}
         loading={status.updating}
         onClick={() => void refreshRivalry({ force: true })}
