@@ -1,3 +1,4 @@
+import { error as logError } from "@tauri-apps/plugin-log";
 import {
   Alert,
   Badge,
@@ -71,6 +72,7 @@ import {
   downloadPlayerGames,
   findLichessPlayer,
   gamesAtPosition,
+  LichessRateLimitError,
   PLAYER_GAMES,
   playerDownloadId,
   type RefMove,
@@ -386,7 +388,7 @@ type PlayerCheck =
   | { state: "idle" }
   | { state: "checking" }
   | { state: "missing" }
-  | { state: "failed" }
+  | { state: "failed"; limited?: boolean }
   | { state: "loading"; name: string; progress: number }
   | { state: "done"; name: string; path: string; games: number };
 
@@ -477,8 +479,9 @@ function SetupStep({
     let player;
     try {
       player = await findLichessPlayer(raw);
-    } catch {
-      setCheck({ state: "failed" });
+    } catch (e) {
+      logError(`Coach: Lichess-Spieler ${raw} nicht geprüft: ${String(e)}`);
+      setCheck({ state: "failed", limited: e instanceof LichessRateLimitError });
       return null;
     }
     if (!player) {
@@ -493,8 +496,9 @@ function SetupStep({
       setCheck(done);
       void reloadDatabases();
       return done;
-    } catch {
-      setCheck({ state: "failed" });
+    } catch (e) {
+      logError(`Coach: Partien von ${player.username} nicht geladen: ${String(e)}`);
+      setCheck({ state: "failed", limited: /\b429\b/.test(String(e)) });
       return null;
     }
   };
@@ -838,7 +842,9 @@ function PlayerCheckInfo({ check, color }: { check: PlayerCheck; color: LineColo
     case "failed":
       return (
         <Alert color="red" variant="light" p="xs">
-          <Text size="sm">{t("Coach.Opening.PlayerFailed")}</Text>
+          <Text size="sm">
+            {t(check.limited ? "Coach.Opening.PlayerLimited" : "Coach.Opening.PlayerFailed")}
+          </Text>
         </Alert>
       );
     case "loading":

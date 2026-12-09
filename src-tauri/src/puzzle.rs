@@ -463,7 +463,11 @@ async fn import_puzzles(
             Some(source) => source,
             None => {
                 let client = reqwest::Client::builder()
-                    .user_agent(concat!("JBLBase/", env!("CARGO_PKG_VERSION")))
+                    .user_agent(concat!(
+                        "JBLBase/",
+                        env!("CARGO_PKG_VERSION"),
+                        " (https://github.com/jammelwab/JBLBase)"
+                    ))
                     .build()?;
                 let res = client.get(url).send().await?.error_for_status()?;
                 let total = res.content_length();

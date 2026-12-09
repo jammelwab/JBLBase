@@ -1,5 +1,6 @@
 import { atomWithStorage } from "jotai/utils";
 import type { LineColor } from "@/components/coach/coachLines";
+import { fetch } from "@tauri-apps/plugin-http";
 import { apiHeaders } from "@/utils/http";
 import type { IdolId, IdolOpening } from "./idolsData";
 import { openingMoves } from "./idolsData";

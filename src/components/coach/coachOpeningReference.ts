@@ -1,4 +1,5 @@
 import { resolve } from "@tauri-apps/api/path";
+import { fetch } from "@tauri-apps/plugin-http";
 import { getDefaultStore } from "jotai";
 import { commands } from "@/bindings";
 import { sessionsAtom } from "@/state/atoms";
@@ -101,6 +102,14 @@ export function needsLichessLogin(ref: OpeningReference): boolean {
     return ref.kind === "masters" || ref.kind === "lichess";
 }
 
+// Lichess bremst nach zu vielen Anfragen (429) für etwa eine Minute
+export class LichessRateLimitError extends Error {
+    constructor() {
+        super("Lichess 429: too many requests");
+        this.name = "LichessRateLimitError";
+    }
+}
+
 export type LichessPlayer = { username: string; games: number; title: string | null };
 
 // Gibt es den Spieler auf Lichess? Schreibweise wie auf Lichess, Partienzahl
@@ -111,6 +120,7 @@ export async function findLichessPlayer(name: string): Promise<LichessPlayer | n
         headers: apiHeaders({ Accept: "application/json" }),
     });
     if (res.status === 404) return null;
+    if (res.status === 429) throw new LichessRateLimitError();
     if (!res.ok) throw new Error(`Lichess ${res.status}`);
     const data = (await res.json()) as {
         username?: string;

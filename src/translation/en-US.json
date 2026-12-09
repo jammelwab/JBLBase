@@ -857,6 +857,7 @@
     "Coach.Opening.NotPlayed": "{{name}} did not play this opening in the loaded games. You can still use them, but another player may fit better.",
     "Coach.Opening.NoVariations": "No further named variations.",
     "Coach.Opening.PlayerFailed": "Lichess cannot be reached right now. Try again in a moment.",
+    "Coach.Opening.PlayerLimited": "Lichess is slowing down requests right now. Wait a minute and try again.",
     "Coach.Opening.PlayerMissing": "This player does not exist on Lichess.",
     "Coach.Opening.PlayerPlaceholder": "Lichess name, e.g. EricRosen",
     "Coach.Opening.Popular": "Popular openings",

@@ -503,11 +503,24 @@ export async function downloadLichess(
 }
 
 export async function getLichessGame(gameId: string): Promise<string> {
-  const response = await fetch(`https://lichess.org/game/export/${gameId.slice(0, 8)}`);
+  // /game/export/{id} sends requests without a login to the sign-up page,
+  // the export by ids still answers anonymously.
+  const id = gameId.slice(0, 8);
+  const response = await fetch(`${baseURL}/games/export/_ids`, {
+    method: "POST",
+    headers: apiHeaders({ Accept: "application/x-chess-pgn", "Content-Type": "text/plain" }),
+    body: id,
+  });
   if (!response.ok) {
-    throw new Error(`Failed to load lichess game ${gameId} - ${response.statusText}`);
+    throw new Error(
+      `Failed to load lichess game ${gameId} - ${response.status} ${response.statusText}`,
+    );
   }
-  return await response.text();
+  const pgn = await response.text();
+  if (!pgn.trim().startsWith("[")) {
+    throw new Error(`Lichess game ${gameId} not found`);
+  }
+  return pgn;
 }
 
 export async function getTablebaseInfo(fen: string): Promise<TablebaseData> {
