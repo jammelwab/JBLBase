@@ -1,5 +1,7 @@
 import { attacks, pawnAttacks } from "chessops/attacks";
 import { opposite, squareFile, squareRank } from "chessops/util";
+import type { Chess } from "chessops/chess";
+import type { Color } from "chessops";
 import { parseSan } from "chessops/san";
 import { makeUci, type NormalMove } from "chessops";
 import { createStore } from "jotai";
@@ -25,6 +27,40 @@ import {
 import { sanToSquares } from "@/utils/gamesTree";
 import { introDue, introReminder } from "./coachIntroState";
 import { coachXpAtom } from "./coachState";
+
+// Aljechins Kanone: auf einer Linie, von der eigenen Grundreihe aus gesehen,
+// direkt hintereinander Dame, Turm, Turm
+function hasGun(pos: Chess, color: Color): boolean {
+    for (let file = 0; file < 8; file++) {
+        const ranks = color === "white" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+        const pieces = ranks
+            .map((r) => pos.board.get(r * 8 + file))
+            .filter((p): p is NonNullable<typeof p> => !!p);
+        for (let i = 0; i + 2 < pieces.length; i++) {
+            const [a, b, c] = pieces.slice(i, i + 3);
+            if (
+                [a, b, c].every((p) => p.color === color) &&
+                a.role === "queen" &&
+                b.role === "rook" &&
+                c.role === "rook"
+            )
+                return true;
+        }
+    }
+    return false;
+}
+
+// Alle Züge, nach denen der Gegner matt ist
+function matingMoves(pos: Chess): string[] {
+    const out: string[] = [];
+    for (const [from, dests] of pos.allDests())
+        for (const to of dests) {
+            const after = pos.clone();
+            after.play({ from, to });
+            if (after.isCheckmate()) out.push(`${from}-${to}`);
+        }
+    return out;
+}
 
 const VALUE: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 
@@ -87,6 +123,12 @@ function motif(lesson: Lesson, task: LessonTask, san: string): boolean {
         // hier zählt, dass die Lösung ein legaler Zug ist
         case "decoy":
         case "overload":
+        // 1.2.68: Puzzles aus der Puzzle-Auswahl, mit Stockfish geprüft
+        case "deflection":
+        case "interference":
+        case "clearance":
+        case "xRay":
+        case "trappedPiece":
         case "removeDefender":
         case "opposition":
         case "breakthrough":
@@ -158,6 +200,31 @@ function motif(lesson: Lesson, task: LessonTask, san: string): boolean {
             const hit = attacks(piece, move.to, after.board.occupied).intersect(targets);
             return piece.role === role && !captured && hit.size() >= 2 && (role === "pawn" || safe);
         }
+        // Zwischenzug: erst ein Schach oder ein Schlag
+        case "intermezzo":
+            return after.isCheck() || !!captured;
+        // Zugzwang: ein ruhiger Zug, kein Schach und nichts geschlagen
+        case "zugzwang":
+            return !after.isCheck() && !captured;
+        // Die Kanone steht nach dem Zug, vorher nicht, und nur dieser Zug baut sie
+        case "alekhinesGun": {
+            if (hasGun(pos, pos.turn) || !hasGun(after, pos.turn)) return false;
+            let guns = 0;
+            for (const [from, dests] of pos.allDests())
+                for (const to of dests) {
+                    const other = pos.clone();
+                    other.play({ from, to });
+                    if (hasGun(other, pos.turn)) guns++;
+                }
+            return guns === 1;
+        }
+        // Umwandlung: die Lösung wandelt um, oder in der Folge wandelt man selbst um
+        case "promotion": {
+            if (move.promotion) return true;
+            const i = lesson.tasks.indexOf(task);
+            const line = taskLine(lesson, i, san).slice(1);
+            return line.some((m, j) => j % 2 === 1 && m.includes("="));
+        }
         case "umbrella": {
             // Der König stellt sich direkt vor einen gegnerischen Bauern
             const ahead = move.to + (pos.turn === "white" ? 8 : -8);
@@ -187,21 +254,66 @@ function theme(lesson: Lesson, task: LessonTask, san: string): boolean {
         // Stiller Zug: kein Schach, nichts geschlagen
         case "quietMove":
             return !after.isCheck() && !pos.board.get(move.to);
+        // Mattbilder II (1.2.68): genau ein Matt, und es zeigt das Bild
+        case "hookMate":
+        case "dovetailMate":
+        case "operaMate": {
+            if (matingMoves(pos).length !== 1) return false;
+            const king = after.board.kingOf(opposite(pos.turn))!;
+            const near =
+                Math.abs(squareFile(king) - squareFile(move.to)) <= 1 &&
+                Math.abs(squareRank(king) - squareRank(move.to)) <= 1;
+            const guards = (role: string) =>
+                [...after.board[pos.turn]].filter(
+                    (s) =>
+                        after.board.get(s)!.role === role &&
+                        attacks(after.board.get(s)!, s, after.board.occupied).has(move.to),
+                );
+            if (lesson.id === "hookMate") {
+                // Turm neben dem König, vom Springer gedeckt, der vom Bauern gedeckt ist
+                return (
+                    piece.role === "rook" &&
+                    near &&
+                    guards("knight").some((n) =>
+                        pawnAttacks(opposite(pos.turn), n)
+                            .intersect(after.board.pawn)
+                            .intersect(after.board[pos.turn])
+                            .nonEmpty(),
+                    )
+                );
+            }
+            if (lesson.id === "dovetailMate")
+                // Dame schräg neben dem König
+                return (
+                    piece.role === "queen" &&
+                    near &&
+                    squareFile(king) !== squareFile(move.to) &&
+                    squareRank(king) !== squareRank(move.to)
+                );
+            // Opernmatt: Turm auf der Grundreihe, vom Läufer gedeckt
+            const backRank = pos.turn === "white" ? 7 : 0;
+            return (
+                piece.role === "rook" &&
+                squareRank(move.to) === backRank &&
+                guards("bishop").length > 0
+            );
+        }
         default:
             return true;
     }
 }
 
 describe("Lektionen", () => {
-    it("zwölf Pfade mit je drei Lektionen und drei Aufgaben", () => {
-        expect(LESSONS).toHaveLength(36);
+    it("sechzehn Pfade mit je drei Lektionen und drei Aufgaben", () => {
+        expect(LESSONS).toHaveLength(48);
+        expect(LESSON_PATHS).toHaveLength(16);
         for (const path of LESSON_PATHS)
             expect(LESSONS.filter((l) => l.path === path)).toHaveLength(3);
         // Die Pfade liegen in Reihenfolge hintereinander
         expect(LESSONS.map((l) => LESSON_PATHS.indexOf(l.path))).toEqual(
             [...LESSONS.map((l) => LESSON_PATHS.indexOf(l.path))].sort((a, b) => a - b),
         );
-        expect(new Set(LESSONS.map((l) => l.id)).size).toBe(36);
+        expect(new Set(LESSONS.map((l) => l.id)).size).toBe(48);
         for (const l of LESSONS) {
             expect(l.tasks).toHaveLength(3);
             taskPosition(l.example.fen);
@@ -275,7 +387,14 @@ describe("Lernpfad", () => {
         expect(visibleLessons(ids(0, 24))).toBe(27);
         expect(visibleLessons(ids(0, 27))).toBe(30);
         expect(visibleLessons(ids(0, 30))).toBe(33);
-        expect(visibleLessons(ids(0, 36))).toBe(36);
+        expect(visibleLessons(ids(0, 36))).toBe(39);
+        expect(visibleLessons(ids(0, 45))).toBe(48);
+        expect(visibleLessons(ids(0, 48))).toBe(48);
+        // Die neuen Reihen (1.2.68) kommen nach den Gabeln
+        expect(LESSONS.slice(36).map((l) => l.path)).toEqual(
+            ["disruption", "lines", "endgameTactics", "matePatterns"].flatMap((p) => [p, p, p]),
+        );
+        expect(extraLessonLevel(36)).toBe(34);
         // Stellungsspiel kommt erst nach allen Taktik- und Endspiel-Reihen
         expect(LESSONS.slice(24, 30).map((l) => l.path)).toEqual([
             "position",
