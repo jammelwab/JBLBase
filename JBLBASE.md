@@ -688,6 +688,17 @@ Die Antwort auf „Wie stark bist du?“ setzt die Stärke von JBL und den Einst
 
 Offen sind die erste Lektion des Einstiegspfads und alles davor; jedes Coach-Level schaltet eine weitere frei. Eine Lektion hat ein paar Sätze vom Coach, ein Beispiel mit Pfeilen und drei Aufgaben am Brett („Zeig's mir“ hilft nach einem Fehlversuch). Wer fertig ist, bekommt 150 XP und ein Abzeichen, beim Wiederholen gibt es keine XP mehr. Eine neu freigeschaltete Lektion meldet die Coach-Karte direkt nach der Sperre. Die Tests in `coachLessons.test.ts` prüfen jede Aufgabe: Matt ist Matt, eine Gabel greift zwei Figuren an, eine Fesselung fesselt.
 
+Seit 1.2.68 hat der Lernpfad 16 Reihen und 48 Lektionen. Die vier neuen Reihen lehren weitere Taktik-Motive aus den Lichess-Puzzle-Themen und öffnen sich wie alle weiteren Reihen eine Lektion pro Level (Lektion 37 ab Level 34):
+
+| Reihe                    | Lektionen                                  |
+| ------------------------ | ------------------------------------------ |
+| 13. Störmanöver          | Ablenkung, Zwischenzug, Verstellung        |
+| 14. Linien und Batterien | Räumung, Röntgenangriff, Aljechins Kanone  |
+| 15. Endspiel-Taktik      | Umwandlung, Zugzwang, Gefangene Figur      |
+| 16. Mattbilder II        | Hakenmatt, Schwalbenschwanzmatt, Opernmatt |
+
+Die Stellungen stammen aus der Puzzle-Auswahl (`puzzles/puzzle-auswahl.csv.zst`, Lichess-Puzzles unter CC0), die Puzzle-Nummer steht im Code an jeder Aufgabe. Aufgabe ist die Stellung nach dem ersten Zug des Puzzles, Lösung der zweite Zug. Geprüft mit Stockfish 17.1 (Tiefe 22, MultiPV 2): die Lösung ist der beste Zug und gewinnt mindestens drei Bauern, der zweitbeste Zug liegt höchstens bei +1,2 und drei Bauern dahinter; bei Matt führt kein anderer Zug zum Matt. Bei den Mattbildern gibt es in jeder Stellung genau ein Matt. Aljechins Kanone (Dame hinter zwei Türmen auf einer Linie) ist kein Lichess-Thema: Das Beispiel ist Aljechin gegen Nimzowitsch, San Remo 1930, vor 26. Dc1, die drei Aufgaben sind eigene Stellungen, in denen die Kanone der beste Zug ist oder höchstens 0,1 dahinter (Tiefe 24) und kein anderer Zug sie aufbaut. Der Test prüft das Motiv im Brett: Zwischenzug ist Schach oder Schlag, Zugzwang ein ruhiger Zug, bei der Umwandlung wandelt man in der Folge selbst um, die Kanone steht nur nach der Lösung, Hakenmatt (Turm neben dem König, vom Springer gedeckt, der vom Bauern gedeckt ist), Schwalbenschwanz (Dame schräg neben dem König) und Opernmatt (Turm auf der Grundreihe, vom Läufer gedeckt). Die Folgezüge für einzelne Lektionen rechnet `ONLY=id1,id2 node scripts/coach-lesson-lines.mjs` neu, die übrigen bleiben unverändert.
+
 Der Code: `coachLessonsData.ts`, `CoachLessons.tsx`, `coachIntroState.ts` und `CoachIntro.tsx`.
 
 ### „Warum?“ und Töne

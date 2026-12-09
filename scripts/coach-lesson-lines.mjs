@@ -2,6 +2,7 @@
 // Coach nach dem Beispiel und nach jeder gelösten Aufgabe vorspielt.
 // Braucht Stockfish im PATH (oder STOCKFISH=/pfad/zu/stockfish).
 //   node scripts/coach-lesson-lines.mjs
+// Nur einzelne Lektionen neu rechnen: ONLY=id1,id2 node scripts/coach-lesson-lines.mjs
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { parseUci } from "chessops";
@@ -110,12 +111,26 @@ function legalUci(fen, uci) {
 }
 
 // Stellungsspiel und Rochade: keine Folge, da zeigt ein Abspiel wenig
-const NO_LINE = new Set(["castle", "outpost", "openFile", "seventhRank", "blockade"]);
+const NO_LINE = new Set([
+  "castle",
+  "outpost",
+  "openFile",
+  "seventhRank",
+  "blockade",
+  "alekhinesGun",
+]);
 // Bauern- und Königsendspiele: die ruhigen Züge sind der Inhalt
-const KEEP_QUIET = new Set(["opposition", "breakthrough", "square", "passedPawn", "umbrella"]);
+const KEEP_QUIET = new Set([
+  "opposition",
+  "breakthrough",
+  "square",
+  "passedPawn",
+  "umbrella",
+  "zugzwang",
+]);
 
 // Bauernrennen: bis zur eigenen Umwandlung weiterspielen, damit man den Bauern laufen sieht
-const TO_PROMOTION = new Set(["breakthrough", "square", "passedPawn"]);
+const TO_PROMOTION = new Set(["breakthrough", "square", "passedPawn", "promotion"]);
 const PROMOTION_PLIES = 16;
 
 // Taktik: hinten ruhige Züge abschneiden, die Folge endet mit dem Gewinn
@@ -134,11 +149,26 @@ function trim(sans, id, plies) {
   return sans.slice(0, end);
 }
 
+// ONLY=id1,id2 rechnet nur diese Lektionen neu, der Rest bleibt wie er ist
+const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
+
+// Bisherige Folgen lesen (für ONLY, damit die anderen gleich bleiben)
+function readLines() {
+  const src = fs.readFileSync(OUT, "utf8");
+  const part = (name) => {
+    const start = src.indexOf("=", src.indexOf(`export const ${name}`)) + 1;
+    const end = src.indexOf("};", start) + 1;
+    return new Function(`return ${src.slice(start, end)}`)();
+  };
+  return { examples: part("EXAMPLE_LINES"), tasks: part("TASK_LINES") };
+}
+
 const e = engine();
-const examples = {};
-const tasks = {};
+const before = only ? readLines() : { examples: {}, tasks: {} };
+const examples = { ...before.examples };
+const tasks = { ...before.tasks };
 for (const lesson of readLessons()) {
-  if (NO_LINE.has(lesson.id)) continue;
+  if (NO_LINE.has(lesson.id) || (only && !only.has(lesson.id))) continue;
   const first =
     lesson.example.arrow && legalUci(lesson.example.fen, lesson.example.arrow)
       ? lesson.example.arrow
