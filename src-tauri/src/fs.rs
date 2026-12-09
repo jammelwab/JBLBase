@@ -33,7 +33,11 @@ pub async fn download_file(
     let finalize = finalize.unwrap_or(true);
     info!("Downloading file from {}", url);
     let client = Client::builder()
-        .user_agent(concat!("JBLBase/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!(
+            "JBLBase/",
+            env!("CARGO_PKG_VERSION"),
+            " (https://github.com/jammelwab/JBLBase)"
+        ))
         .build()?;
 
     let mut req = client.get(&url);

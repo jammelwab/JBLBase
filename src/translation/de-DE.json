@@ -820,6 +820,7 @@
     "Coach.Opening.NotPlayed": "{{name}} hat diese Eröffnung in den geladenen Partien nicht gespielt. Du kannst trotzdem mit ihm arbeiten, aber ein anderer Spieler passt vielleicht besser.",
     "Coach.Opening.NoVariations": "Keine weiteren benannten Varianten.",
     "Coach.Opening.PlayerFailed": "Lichess ist gerade nicht erreichbar. Versuch es gleich noch einmal.",
+    "Coach.Opening.PlayerLimited": "Lichess bremst gerade, weil zu viele Anfragen kamen. Warte eine Minute und versuch es dann noch einmal.",
     "Coach.Opening.PlayerMissing": "Diesen Spieler gibt es auf Lichess nicht.",
     "Coach.Opening.PlayerPlaceholder": "Lichess-Name, z. B. EricRosen",
     "Coach.Opening.Popular": "Beliebte Eröffnungen",
