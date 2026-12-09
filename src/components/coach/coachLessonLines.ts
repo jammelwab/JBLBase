@@ -32,6 +32,17 @@ export const EXAMPLE_LINES: Record<string, string[]> = {
     queenFork: ["Qg6+", "Kf8", "Qf6+", "Kg8", "Qxe5"],
     rookFork: ["Rc4+", "Kd7", "Rxc2"],
     pawnFork: ["e5+", "Kg7", "exd6"],
+    deflection: ["Re8+", "Nxe8", "Qxd5"],
+    intermezzo: ["Nxf3+", "gxf3", "Rxe7"],
+    interference: ["Bb5", "Qa5", "Bxd7"],
+    clearance: ["Nf7+", "Rxf7", "Rg8#"],
+    xRay: ["Rxd8+", "Rxd8", "Rxd8#"],
+    promotion: ["Rc8+", "Rxc8", "bxc8=Q+"],
+    zugzwang: ["Kc6", "Kb8", "Kxb6", "Kc8", "Kc6", "Kd8"],
+    trappedPiece: ["Na4", "Qxa1", "Qxa1"],
+    hookMate: ["Rh7#"],
+    dovetailMate: ["Qg5#"],
+    operaMate: ["Rd8#"],
 };
 
 export const TASK_LINES: Record<string, string[][]> = {
@@ -138,4 +149,47 @@ export const TASK_LINES: Record<string, string[][]> = {
         ["Kg7", "gxf6+"],
         ["Kd5", "dxc5"],
     ],
+    deflection: [
+        ["Rxe1", "Qxd7"],
+        ["Nxf3", "Rxc6"],
+        ["Kf6", "Rxd6+"],
+    ],
+    intermezzo: [
+        ["Kxb6", "Nxd4"],
+        ["Qxe7", "Qxe3"],
+        ["Nxf3", "Nxe7"],
+    ],
+    interference: [
+        ["Qxb3", "Bxe4"],
+        ["Qxb4", "Qxb4", "Rxd7", "Qxc3"],
+        ["Rg4+", "Kxf6"],
+    ],
+    clearance: [
+        ["Kh8", "Qh7#"],
+        ["Bxe3", "Rf1#"],
+        ["Qxc2", "Rf1+", "Qc1", "Rxc1+"],
+    ],
+    xRay: [
+        ["Rxf6", "Rxf6"],
+        ["Rxe1", "Rxe1+", "Bf1", "Rxd5"],
+        ["Rxd3", "Rxd3", "h4", "Rxb2"],
+    ],
+    promotion: [
+        ["Kh7", "b8=Q"],
+        ["Bh2", "c1=Q"],
+        ["Kg7", "hxg8=Q+"],
+    ],
+    zugzwang: [
+        ["Ke8", "Kg7", "Ke7", "Kh7"],
+        ["Kh5", "Kxe5", "Kg4", "Ke4"],
+        ["Kg7", "Ke6", "Kf8", "Kxf6"],
+    ],
+    trappedPiece: [
+        ["dxc6", "Nxa8", "e6", "fxe6"],
+        ["Qxg6", "fxg6"],
+        ["Qxg4+", "Bxg4"],
+    ],
+    hookMate: [[], [], []],
+    dovetailMate: [[], [], []],
+    operaMate: [[], [], []],
 };
