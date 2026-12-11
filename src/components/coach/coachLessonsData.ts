@@ -34,7 +34,7 @@ export type LessonPath =
     | "lines"
     | "endgameTactics"
     | "matePatterns"
-    // Ab 1.2.72: die übrigen Lichess-Puzzle-Themen und die Windmühle
+    // Ab 1.2.73: die übrigen Lichess-Puzzle-Themen und die Windmühle
     | "kingAttack"
     | "specialMoves"
     | "foresight"
@@ -111,7 +111,7 @@ export type LessonCheck =
     | "promotion"
     | "zugzwang"
     | "trappedPiece"
-    // Ab 1.2.72
+    // Ab 1.2.73
     | "f7Attack"
     | "exposedKing"
     | "sacrifice"
@@ -1107,7 +1107,7 @@ export const LESSONS: Lesson[] = [
             },
         ],
     },
-    // ---------- 17. bis 23. Reihe (1.2.72) ----------
+    // ---------- 17. bis 23. Reihe (1.2.73) ----------
     // Die übrigen Lichess-Puzzle-Themen. Aufgaben wie bei 1.2.68 aus der
     // Puzzle-Auswahl, mit Stockfish 17.1 geprüft (Tiefe 22, zwei Varianten).
     // Beim Verteidigungszug hält nur die Lösung die Stellung (höchstens +3,

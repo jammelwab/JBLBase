@@ -129,7 +129,7 @@ function motif(lesson: Lesson, task: LessonTask, san: string): boolean {
         case "clearance":
         case "xRay":
         case "trappedPiece":
-        // 1.2.72: ebenso
+        // 1.2.73: ebenso
         case "defensiveMove":
         case "mateIn3":
         case "removeDefender":
@@ -228,7 +228,7 @@ function motif(lesson: Lesson, task: LessonTask, san: string): boolean {
             const line = taskLine(lesson, i, san).slice(1);
             return line.some((m, j) => j % 2 === 1 && m.includes("="));
         }
-        // 1.2.72
+        // 1.2.73
         // Schlag oder Schach auf f7 bzw. f2
         case "f7Attack":
             return ["f7", "f2"].includes(san.replace(/[^a-h1-8]/g, "").slice(-2));
@@ -335,7 +335,7 @@ function theme(lesson: Lesson, task: LessonTask, san: string): boolean {
                 guards("bishop").length > 0
             );
         }
-        // Mattbilder III bis V (1.2.72): genau ein Matt, und es zeigt das Bild
+        // Mattbilder III bis V (1.2.73): genau ein Matt, und es zeigt das Bild
         case "doubleBishopMate":
         case "killBoxMate":
         case "vukovicMate":
@@ -346,7 +346,7 @@ function theme(lesson: Lesson, task: LessonTask, san: string): boolean {
         case "blindSwineMate":
         case "triangleMate":
             return matingMoves(pos).length === 1 && matePattern(lesson.id, pos, move);
-        // Endspiele (1.2.72): außer König und Bauern nur diese Figuren
+        // Endspiele (1.2.73): außer König und Bauern nur diese Figuren
         case "rookEndgame":
             return pieceSets(pos).every((s) => s.length > 0 && s.every((r) => r === "rook"));
         case "minorEndgame":
@@ -528,7 +528,7 @@ describe("Lernpfad", () => {
             ["disruption", "lines", "endgameTactics", "matePatterns"].flatMap((p) => [p, p, p]),
         );
         expect(extraLessonLevel(36)).toBe(34);
-        // Die Reihen 17 bis 23 (1.2.72) kommen danach
+        // Die Reihen 17 bis 23 (1.2.73) kommen danach
         expect(LESSONS.slice(48).map((l) => l.path)).toEqual(
             [
                 "kingAttack",

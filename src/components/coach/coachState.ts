@@ -55,7 +55,7 @@ export function levelProgress(totalXp: number): {
 
 // Admins können das Level zum Testen von Hand setzen (1.2.26). Die XP der
 // anderen Rechner bleiben, der eigene Anteil darf nicht unter 0 fallen. Seit
-// 1.2.72 bis 70, damit man auch die letzten Lektionen (ab Level 66) erreicht.
+// 1.2.73 bis 70, damit man auch die letzten Lektionen (ab Level 66) erreicht.
 export const ADMIN_MAX_LEVEL = 70;
 export function adminLevelXp(target: number, othersXp: number): number {
     const level = Math.min(ADMIN_MAX_LEVEL, Math.max(1, Math.round(target)));
