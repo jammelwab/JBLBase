@@ -273,6 +273,7 @@
     "Classification.Good": "Gut",
     "Classification.Great": "Starker Zug",
     "Classification.Inaccuracy": "Ungenauigkeit",
+    "Classification.Miss": "Verpasst",
     "Classification.Mistake": "Fehler",
     "Coach.Admin.LevelDown": "Level runter (Admin)",
     "Coach.Admin.LevelUp": "Level hoch (Admin)",

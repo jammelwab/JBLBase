@@ -11,7 +11,12 @@ import { ANNOTATION_INFO, type Annotation } from "@/utils/annotation";
 import { getPGN, getVariationWithSidelinesPGN } from "@/utils/chess";
 import { parseSanOrUci, positionFromFen } from "@/utils/chessops";
 import { isPrefix } from "@/utils/misc";
-import { classifyMove, getWinChanceLoss } from "@/utils/moveClassification";
+import {
+    classifyMove,
+    getMoverWinChance,
+    getWinChanceLoss,
+    scoreOfPlayedMove,
+} from "@/utils/moveClassification";
 import { getAnnotation } from "@/utils/score";
 import { playSound } from "@/utils/sound";
 import {
@@ -709,22 +714,13 @@ function promoteVariation(state: TreeState, path: number[]) {
     state.position[i] = 0;
 }
 
+// Chessground meldet bei jeder Änderung die vollständige Liste der gezeichneten Formen
+// (Hinzufügen, Entfernen per gleichem Pfeil, Farbwechsel, Löschen): sie ersetzt die alte.
 function setShapes(state: TreeState, shapes: DrawShape[]) {
     const node = getNodeAtPath(state.root, state.position);
     if (!node) return state;
 
-    const [shape] = shapes;
-    if (shape) {
-        const index = node.shapes.findIndex((s) => s.orig === shape.orig && s.dest === shape.dest);
-
-        if (index !== -1) {
-            node.shapes.splice(index, 1);
-        } else {
-            node.shapes.push(shape);
-        }
-    } else {
-        node.shapes = [];
-    }
+    node.shapes = shapes.map((s) => ({ ...s }));
 
     return state;
 }
@@ -749,6 +745,8 @@ function addAnalysis(
     let cur = state.root;
     let i = 0;
     let parent: TreeNode | undefined;
+    // Win chance the previous move gave away, for spotting missed chances.
+    let lastLoss: number | undefined;
 
     while (cur !== undefined && i < analysis.length) {
         const [pos] = positionFromFen(cur.fen);
@@ -766,10 +764,11 @@ function addAnalysis(
             }
             const curScore = analysis[i].best[0].score;
             const color = cur.halfMoves % 2 === 1 ? "white" : "black";
-            const annotation = getAnnotation(
+            const playedScore = scoreOfPlayedMove(prevMoves, cur.san || "", curScore.value);
+            let annotation = getAnnotation(
                 prevprevScore?.value || null,
                 prevScore?.value || null,
-                curScore.value,
+                playedScore,
                 color,
                 prevMoves,
                 analysis[i].is_sacrifice,
@@ -777,12 +776,22 @@ function addAnalysis(
             );
             if (i > 0 && prevScore) {
                 const engineMove = prevMoves[0]?.sanMoves[0];
+                const winChanceLoss = getWinChanceLoss(prevScore.value, playedScore, color);
+                const [parentPos] = parent ? positionFromFen(parent.fen) : [null];
                 cur.classification = classifyMove({
-                    winChanceLoss: getWinChanceLoss(prevScore.value, curScore.value, color),
+                    winChanceLoss,
                     annotation,
                     isBest: engineMove !== undefined && engineMove === cur.san,
                     isBook: i <= (options?.bookPlies ?? 0),
+                    isSacrifice: analysis[i].is_sacrifice,
+                    winChanceAfter: getMoverWinChance(playedScore, color),
+                    opponentGift: lastLoss,
+                    inCheck: parentPos?.isCheck() ?? false,
                 });
+                lastLoss = winChanceLoss;
+                if (cur.classification === "brilliant" && annotation !== "!!") {
+                    annotation = "!!";
+                }
                 if (engineMove && engineMove !== cur.san) {
                     cur.bestMove = engineMove;
                 } else {

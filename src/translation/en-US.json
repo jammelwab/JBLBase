@@ -273,6 +273,7 @@
     "Classification.Good": "Good",
     "Classification.Great": "Great move",
     "Classification.Inaccuracy": "Inaccuracy",
+    "Classification.Miss": "Miss",
     "Classification.Mistake": "Mistake",
     "Coach.Admin.LevelDown": "Level down (admin)",
     "Coach.Admin.LevelUp": "Level up (admin)",

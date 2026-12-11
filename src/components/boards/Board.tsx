@@ -343,9 +343,6 @@ function Board({
   if (extraShapes?.length && !practicing && !lineTrainer.active && !editingMode) {
     shapes = shapes.concat(extraShapes);
   }
-  if (currentNode.shapes.length > 0) {
-    shapes = shapes.concat(currentNode.shapes);
-  }
   if (lineTrainer.active) {
     shapes = shapes.concat(lineTrainer.shapes);
   }
@@ -683,6 +680,10 @@ function Board({
                   enabled: true,
                   visible: true,
                   defaultSnapToValidMove: snapArrows,
+                  // Selbst gezeichnete Pfeile und Kreise: Chessground bekommt die Liste der
+                  // Stellung als eigene Formen, so wirkt "gleicher Pfeil nochmal = weg" sofort.
+                  // Kopie, weil der Store eingefroren ist und Chessground die Liste ändert.
+                  shapes: [...currentNode.shapes],
                   autoShapes: shapes,
                   brushes: {
                     variation: {
