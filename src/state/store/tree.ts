@@ -709,22 +709,13 @@ function promoteVariation(state: TreeState, path: number[]) {
     state.position[i] = 0;
 }
 
+// Chessground meldet bei jeder Änderung die vollständige Liste der gezeichneten Formen
+// (Hinzufügen, Entfernen per gleichem Pfeil, Farbwechsel, Löschen): sie ersetzt die alte.
 function setShapes(state: TreeState, shapes: DrawShape[]) {
     const node = getNodeAtPath(state.root, state.position);
     if (!node) return state;
 
-    const [shape] = shapes;
-    if (shape) {
-        const index = node.shapes.findIndex((s) => s.orig === shape.orig && s.dest === shape.dest);
-
-        if (index !== -1) {
-            node.shapes.splice(index, 1);
-        } else {
-            node.shapes.push(shape);
-        }
-    } else {
-        node.shapes = [];
-    }
+    node.shapes = shapes.map((s) => ({ ...s }));
 
     return state;
 }

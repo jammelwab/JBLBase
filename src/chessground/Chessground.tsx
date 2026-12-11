@@ -66,6 +66,14 @@ export function pieceAnimation(
   return { ...animation, enabled: (animation?.enabled ?? true) && duration > 0, duration };
 }
 
+// Ein neu gesetztes fen setzt in Chessground auch die gezeichneten Formen zurück. Bretter, die
+// ihre Formen nicht selbst verwalten (Coach, Gambit-Ecke, ...), würden so bei jedem Neuzeichnen
+// der Seite ihre Pfeile und Kreise verlieren. Bleibt die Stellung gleich, behalten sie sie.
+function keepDrawnShapes(api: Api, config: Config, prevFen: string | undefined): Config {
+  if (config.drawable?.shapes || !config.fen || config.fen !== prevFen) return config;
+  return { ...config, drawable: { ...config.drawable, shapes: api.state.drawable.shapes } };
+}
+
 export interface ChessgroundRef {
   playPremove: () => boolean;
   cancelPremove: () => void;
@@ -78,6 +86,7 @@ interface ChessgroundProps extends Config {
 
 export function Chessground({ ref, ...props }: ChessgroundProps) {
   const [api, setApi] = useState<Api | null>(null);
+  const lastFen = useRef<string | undefined>(props.fen);
 
   const boardRef = useRef<HTMLDivElement>(null);
 
@@ -124,17 +133,24 @@ export function Chessground({ ref, ...props }: ChessgroundProps) {
   useEffect(() => {
     if (boardRef?.current == null) return;
     if (api) {
-      api.set({
-        ...props,
-        events: {
-          ...props.events,
-          change: () => {
-            if (props.setBoardFen && api) {
-              props.setBoardFen(api.getFen());
-            }
+      api.set(
+        keepDrawnShapes(
+          api,
+          {
+            ...props,
+            events: {
+              ...props.events,
+              change: () => {
+                if (props.setBoardFen && api) {
+                  props.setBoardFen(api.getFen());
+                }
+              },
+            },
           },
-        },
-      });
+          lastFen.current,
+        ),
+      );
+      lastFen.current = props.fen;
     } else {
       const chessgroundApi = NativeChessground(boardRef.current, {
         ...props,
@@ -163,7 +179,8 @@ export function Chessground({ ref, ...props }: ChessgroundProps) {
   }, [api, props, boardRef]);
 
   useEffect(() => {
-    api?.set({
+    if (!api) return;
+    const config: Config = {
       ...props,
       events: {
         ...props.events,
@@ -183,7 +200,9 @@ export function Chessground({ ref, ...props }: ChessgroundProps) {
       },
       addPieceZIndex: is3d,
       animation: pieceAnimation(animationSpeed, props.animation),
-    });
+    };
+    api.set(keepDrawnShapes(api, config, lastFen.current));
+    lastFen.current = props.fen;
   }, [api, props, moveMethod, is3d, animationSpeed]);
 
   const boardImage = useAtomValue(boardImageAtom);

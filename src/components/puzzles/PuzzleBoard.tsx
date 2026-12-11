@@ -330,7 +330,8 @@ function PuzzleBoard({
             drawable={{
               enabled: true,
               visible: true,
-              autoShapes: boardShapes,
+              // Eigene Formen der Stellung, Kopie wegen des eingefrorenen Stores
+              shapes: [...boardShapes],
               onChange: (shapes) => {
                 setShapes(shapes);
               },
