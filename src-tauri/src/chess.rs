@@ -14,8 +14,8 @@ use log::{info, warn};
 use nonzero_ext::*;
 use serde::{Deserialize, Serialize};
 use shakmaty::{
-    fen::Fen, san::SanPlus, uci::UciMove, ByColor, CastlingMode, Chess, Color, EnPassantMode,
-    Position, Role,
+    fen::Fen, san::SanPlus, uci::UciMove, ByColor, CastlingMode, Chess, Color, EnPassantMode, Move,
+    Position, Role, Square,
 };
 use specta::Type;
 use tauri::Emitter;
@@ -997,7 +997,7 @@ pub async fn analyze_game(
                 fens.push((
                     Fen::from_position(&current_pos, EnPassantMode::Legal),
                     options.moves.clone().into_iter().take(i + 1).collect(),
-                    prev_eval > cur_eval + 100,
+                    prev_eval > cur_eval + 100 || offers_moved_piece(&previous_pos, &m),
                 ));
             }
             Ok(())
@@ -1217,6 +1217,43 @@ pub(crate) fn qsearch(position: &Chess, mut alpha: i32, beta: i32) -> i32 {
     alpha
 }
 
+/// Static exchange on `square`: what the side to move wins by starting the
+/// capture sequence there, always with its least valuable attacker. It may
+/// stop at any point, so the result is never negative.
+fn exchange_gain(position: &Chess, square: Square) -> i32 {
+    let Some(target) = position.board().role_at(square) else {
+        return 0;
+    };
+    let captures = position.legal_moves();
+    let Some(capture) = captures
+        .iter()
+        .filter(|m| m.to() == square && m.is_capture())
+        .min_by_key(|m| match m.role() {
+            Role::King => i32::MAX,
+            role => piece_value(role),
+        })
+    else {
+        return 0;
+    };
+    let mut next = position.clone();
+    next.play_unchecked(*capture);
+    (piece_value(target) - exchange_gain(&next, square)).max(0)
+}
+
+/// Whether the move leaves the piece that just moved to be taken at a loss:
+/// the opponent wins at least two pawns more on that square than the move
+/// itself took. That is what players call a sacrifice, even when a tactic
+/// after the capture wins the material back (Chess.com counts it so too).
+fn offers_moved_piece(before: &Chess, m: &Move) -> bool {
+    let taken = m.capture().map(piece_value).unwrap_or(0);
+    let mut after = before.clone();
+    after.play_unchecked(*m);
+    if after.is_game_over() {
+        return false;
+    }
+    exchange_gain(&after, m.to()) - taken >= 200
+}
+
 fn naive_eval(pos: &Chess) -> i32 {
     pos.legal_moves()
         .iter()
@@ -1281,6 +1318,51 @@ mod tests {
         assert!(reset.is_some());
         let late = "8/8/4k3/8/8/4K3/4P3/8 w - - 31 80";
         assert_eq!(clean_position_key(late, &[]), None);
+    }
+
+    fn play(fen: &str, uci: &str) -> bool {
+        let before = pos(fen);
+        let m = UciMove::from_ascii(uci.as_bytes())
+            .unwrap()
+            .to_move(&before)
+            .unwrap();
+        offers_moved_piece(&before, &m)
+    }
+
+    #[test]
+    fn rook_sacrifice_on_h3_is_offered() {
+        // 22...Rxh3 from the reported game: gxh3 wins the rook for two pawns.
+        assert!(play(
+            "2kr3r/ppp3p1/3p2p1/3P1p2/2P1pP2/B2nP1qP/P1Q3P1/1R3KR1 b - - 2 22",
+            "h8h3"
+        ));
+    }
+
+    #[test]
+    fn rook_sacrifice_with_check_is_offered() {
+        // 27...Rxf4+: exf4 takes the rook, Qxd3+ only comes after.
+        assert!(play(
+            "2k1r3/ppp3p1/3p2p1/3P1p2/2P2P1r/3QP1q1/P2B2P1/5KR1 b - - 4 27",
+            "h4f4"
+        ));
+    }
+
+    #[test]
+    fn even_trade_is_no_sacrifice() {
+        // 1.e4 d5 2.exd5 Qxd5: the pawn is taken back, nothing is offered.
+        assert!(!play(
+            "rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2",
+            "d8d5"
+        ));
+    }
+
+    #[test]
+    fn defended_piece_is_no_sacrifice() {
+        // 1.e4 e5 2.Nf3 Nc6 3.Bb5: the bishop on b5 is attacked by nothing that wins it.
+        assert!(!play(
+            "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "f1b5"
+        ));
     }
 
     #[test]
