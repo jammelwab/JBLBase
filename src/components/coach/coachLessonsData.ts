@@ -33,7 +33,15 @@ export type LessonPath =
     | "disruption"
     | "lines"
     | "endgameTactics"
-    | "matePatterns";
+    | "matePatterns"
+    // Ab 1.2.73: die übrigen Lichess-Puzzle-Themen und die Windmühle
+    | "kingAttack"
+    | "specialMoves"
+    | "foresight"
+    | "matePatterns2"
+    | "matePatterns3"
+    | "matePatterns4"
+    | "endgameTechnique";
 export const LESSON_PATHS: LessonPath[] = [
     "game",
     "principles",
@@ -51,6 +59,13 @@ export const LESSON_PATHS: LessonPath[] = [
     "lines",
     "endgameTactics",
     "matePatterns",
+    "kingAttack",
+    "specialMoves",
+    "foresight",
+    "matePatterns2",
+    "matePatterns3",
+    "matePatterns4",
+    "endgameTechnique",
 ];
 
 // Was eine richtige Lösung ausmacht. Bei "mate" zählt jedes Matt, sonst die
@@ -95,7 +110,17 @@ export type LessonCheck =
     | "alekhinesGun"
     | "promotion"
     | "zugzwang"
-    | "trappedPiece";
+    | "trappedPiece"
+    // Ab 1.2.73
+    | "f7Attack"
+    | "exposedKing"
+    | "sacrifice"
+    | "windmill"
+    | "enPassant"
+    | "advancedPawn"
+    | "defensiveMove"
+    | "mateIn3"
+    | "endgameWin";
 
 export type LessonTask = { fen: string; solutions: string[] };
 
@@ -1079,6 +1104,591 @@ export const LESSONS: Lesson[] = [
             {
                 fen: "2kn4/ppp1Bpp1/5n1p/4p1N1/8/7P/r4PP1/3R2K1 w - - 0 19",
                 solutions: ["Rxd8#"],
+            },
+        ],
+    },
+    // ---------- 17. bis 23. Reihe (1.2.73) ----------
+    // Die übrigen Lichess-Puzzle-Themen. Aufgaben wie bei 1.2.68 aus der
+    // Puzzle-Auswahl, mit Stockfish 17.1 geprüft (Tiefe 22, zwei Varianten).
+    // Beim Verteidigungszug hält nur die Lösung die Stellung (höchstens +3,
+    // der zweitbeste Zug mindestens drei Bauern schlechter). Bei den
+    // Mattbildern ist die Aufgabe die Stellung vor dem Mattzug des Puzzles,
+    // es gibt genau ein Matt. Die Windmühle ist kein Lichess-Thema: Puzzles,
+    // in denen Stockfish mindestens zwei Abzugsschachs derselben Figur spielt.
+    // ---------- 17. Königsangriff ----------
+    {
+        id: "f7Attack",
+        path: "kingAttack",
+        check: "f7Attack",
+        // Beispiel: Puzzle JB020422
+        example: {
+            fen: "r3k2r/1pp2pp1/p1nb4/7p/3qP1b1/2N1BQP1/PPP4P/R4R1K w kq - 2 15",
+            arrows: [["f3", "f7"]],
+        },
+        tasks: [
+            // JB015778: Bxf7+ Ke7 Nd5#
+            {
+                fen: "r2qkb1r/1p3p1p/p2p3p/2p1Np2/P1B1P3/2NP4/1PP3PP/R2b1RK1 w kq - 0 12",
+                solutions: ["Bxf7+"],
+            },
+            // JB015050: Bxf2+ Kxf2 Qxd1
+            {
+                fen: "r1bqk2r/ppp1Pppp/2n5/2b5/8/P4N2/1PP1PPPP/RNBQKB1R b KQkq - 0 6",
+                solutions: ["Bxf2+"],
+            },
+            // JB016446: Bxf2+ Kf1 Bxg3
+            {
+                fen: "rnb1k2r/ppp2ppp/1b6/3pP2q/6n1/5NN1/PPPBBPPP/R2QK2R b KQkq - 1 11",
+                solutions: ["Bxf2+"],
+            },
+        ],
+    },
+    {
+        id: "exposedKing",
+        path: "kingAttack",
+        check: "exposedKing",
+        // Beispiel: Puzzle JB011979
+        example: {
+            fen: "r3r3/5Q2/p1k1p3/4P3/2p2P2/2P1P3/Pq4P1/1B1b2K1 w - - 0 32",
+            arrows: [["b1", "e4"]],
+        },
+        tasks: [
+            // JB013420: Qh7+ Kf8 g7+ Ke7 g8=Q+
+            {
+                fen: "4q1k1/1p6/p3p1P1/3r4/P3rb1Q/1P1p2P1/3R1P1K/8 w - - 2 43",
+                solutions: ["Qh7+"],
+            },
+            // JB017774: Rf1+ Ke8 Rf8+ Kxd7 e8=Q+
+            {
+                fen: "8/2rRPk1p/1p6/pPr5/4p3/8/1Pn3PP/2R3K1 w - - 1 35",
+                solutions: ["Rf1+"],
+            },
+            // JB012160: Ra1+ Kb8 Ra8+ Kc7 Ba5+
+            {
+                fen: "3r4/k5pp/4bp2/1pb1p3/8/2B3PP/1P2PPB1/5RK1 w - - 0 23",
+                solutions: ["Ra1+"],
+            },
+        ],
+    },
+    {
+        id: "sacrifice",
+        path: "kingAttack",
+        check: "sacrifice",
+        // Beispiel: Puzzle JB014145
+        example: {
+            fen: "3q2rk/1pp2p1p/1p1p1PpQ/3np3/8/1P1P1R2/1PP1N1PP/6K1 w - - 0 20",
+            arrows: [["h6", "h7"]],
+        },
+        tasks: [
+            // JB016873: Qxh7+ Kxh7 Rh3+ Bh4 Rxh4#
+            {
+                fen: "5r1k/pp2bBpp/qnp5/7Q/4P3/5R2/P2r2PP/2R3K1 w - - 0 24",
+                solutions: ["Qxh7+"],
+            },
+            // JB026977: Qxf7+ Rxf7 Re8+ Rf8 Bh7+ Kh8 Rxf8#
+            {
+                fen: "r1b2rk1/ppp2pp1/1q3b1p/3p2NQ/8/3B4/P1P3PP/4R2K w - - 0 18",
+                solutions: ["Qxf7+"],
+            },
+            // JB019231: Ne2+ Rxe2 Rd1+ Re1 Rxe1#
+            {
+                fen: "3r2r1/ppp2k2/5P1p/2N5/3n4/4RbP1/PPP2P1P/R1B3K1 b - - 2 21",
+                solutions: ["Ne2+"],
+            },
+        ],
+    },
+    // ---------- 18. Windmühle und besondere Züge ----------
+    {
+        id: "windmill",
+        path: "specialMoves",
+        check: "windmill",
+        // Beispiel: Torre gegen Lasker, Moskau 1925, vor 26. Txg7+
+        example: {
+            fen: "r3rnk1/pb3pp1/3ppB1p/7q/1P1P4/4N1R1/P4PPP/4R1K1 w - - 0 26",
+            arrows: [
+                ["g3", "g7"],
+                ["f6", "h8"],
+            ],
+        },
+        tasks: [
+            // JB027227: Qxg2+ Kxg2 Re2+ Kg1 Rg2+
+            {
+                fen: "2kr4/1bp5/5p1p/2Q2Np1/4r1q1/1P5P/PBN3P1/5RK1 b - - 0 28",
+                solutions: ["Qxg2+"],
+            },
+            // JB029709: Rxg6+ Kh7 Rxe6+ Kg8 Rg6+
+            {
+                fen: "rb3rk1/1R3p2/p3p1pp/2Pp4/3n4/q4P2/P3BP2/1Q2K1R1 w - - 0 22",
+                solutions: ["Rxg6+"],
+            },
+            // JB022368: Nxe4+ Kf1 Nd2+
+            {
+                fen: "5B2/3R2pk/4p2p/2p5/3bP1P1/5P1P/r4nK1/1R6 b - - 8 39",
+                solutions: ["Nxe4+"],
+            },
+        ],
+    },
+    {
+        id: "enPassant",
+        path: "specialMoves",
+        check: "enPassant",
+        // Beispiel: Puzzle JB020324
+        example: {
+            fen: "rn1q1rk1/pbp1bpp1/1p2p2p/3pP3/3PB3/2N2N2/PPP2PPP/R2QK2R w KQ d6 0 11",
+            arrows: [["e5", "d6"]],
+        },
+        tasks: [
+            // JB020751: fxg6#
+            {
+                fen: "4R1R1/3r1k2/5p1p/5Pp1/1p6/6PK/pr6/8 w - g6 0 51",
+                solutions: ["fxg6#"],
+            },
+            // JB019516: gxh3 Kg1 Rxa2
+            {
+                fen: "8/R7/3k1p2/p4p2/r4PpP/6P1/P4K2/8 b - h3 0 47",
+                solutions: ["gxh3"],
+            },
+            // JB022329: dxc6 Qxe6 Bd5
+            {
+                fen: "4rrk1/p2q2bp/1p1pR3/2pP1p2/2Q2P2/3Pp1P1/PP4BP/4R1K1 w - c6 0 21",
+                solutions: ["dxc6"],
+            },
+        ],
+    },
+    {
+        id: "underpromotion2",
+        path: "specialMoves",
+        check: "underpromotion",
+        // Beispiel: Puzzle JB014144
+        example: {
+            fen: "1K6/2P1q3/1k4p1/7p/2R4P/8/8/8 w - - 3 55",
+            arrows: [["c7", "c8"]],
+        },
+        tasks: [
+            // JB017766: g1=N#
+            {
+                fen: "3Q4/8/4Q3/8/4Pk1b/4nn1K/2P3p1/8 b - - 3 64",
+                solutions: ["g1=N#"],
+            },
+            // JB025760: e8=N+ Rxe8 Qxe8
+            {
+                fen: "rn5r/pp2P3/5kp1/6Np/1q4b1/8/P1P1QPP1/R4K1R w - - 1 17",
+                solutions: ["e8=N+"],
+            },
+            // JB029586: bxa8=N Rxa8 bxc3
+            {
+                fen: "r3rbk1/pPqb1pp1/2np3p/8/B1p2P1N/2n1B2P/1PP3P1/R2QR1K1 w - - 0 20",
+                solutions: ["bxa8=N"],
+            },
+        ],
+    },
+    // ---------- 19. Weitsicht ----------
+    {
+        id: "advancedPawn",
+        path: "foresight",
+        check: "advancedPawn",
+        // Beispiel: Puzzle JB016665
+        example: {
+            fen: "8/5pp1/7p/4P1P1/1p3k1P/1K6/8/8 w - - 0 54",
+            arrows: [["g5", "g6"]],
+        },
+        tasks: [
+            // JB015446: e7 Re2 Be6
+            {
+                fen: "8/2p5/1p2PK1k/p7/P7/6pB/3r4/8 w - - 1 41",
+                solutions: ["e7"],
+            },
+            // JB012836: g2 Nf3 Rh3 Ne3 Rxf3
+            {
+                fen: "5k2/8/p7/2P1N3/1P2P3/P2K2p1/2N4r/8 b - - 0 44",
+                solutions: ["g2"],
+            },
+            // JB012310: d7 Bxd7 Nxd7+
+            {
+                fen: "8/7p/3Pbkp1/p1N2p2/5PpP/P5K1/8/8 w - - 1 52",
+                solutions: ["d7"],
+            },
+        ],
+    },
+    {
+        id: "defensiveMove",
+        path: "foresight",
+        check: "defensiveMove",
+        // Beispiel: Puzzle JB021695
+        example: {
+            fen: "6k1/1pb5/2pq1r2/p2p1pQ1/P2p4/3P1R1P/1PP3P1/4R1K1 b - - 1 28",
+            arrows: [["f6", "g6"]],
+        },
+        tasks: [
+            // JB019666: f5 Qh5+ g6
+            {
+                fen: "r1b1kb1r/ppppqppp/3n4/3P4/3pN3/3B1Q2/PP3PPP/R1B1K1NR b KQkq - 3 9",
+                solutions: ["f5"],
+            },
+            // JB019342: Bxf4 Qh8+ Bg8 Bh7 Kf7
+            {
+                fen: "r2q1k2/1p2pb2/p2p1r1b/5B2/3P1BPQ/7P/PP3P2/2R2RK1 b - - 4 23",
+                solutions: ["Bxf4"],
+            },
+            // JB026370: Bxb7 Qe3+ Rf2 fxg4 Qc2
+            {
+                fen: "5r1k/pr6/1p2p1Qp/2p2p2/2P1BRP1/P6q/1P5P/6K1 w - - 0 33",
+                solutions: ["Bxb7"],
+            },
+        ],
+    },
+    {
+        id: "mateIn3",
+        path: "foresight",
+        check: "mateIn3",
+        // Beispiel: Puzzle JB013397
+        example: {
+            fen: "1r1q2k1/3n1ppp/4p3/2bpP3/r2N3Q/2pBP1P1/p4P1P/R5K1 w - - 2 31",
+            arrows: [["h4", "h7"]],
+        },
+        tasks: [
+            // JB014203: Rxd1 Rxf2 Rd8+ Rf8 Rxf8#
+            {
+                fen: "7k/3R4/1p4KP/8/8/p5P1/1r3P2/3q4 w - - 0 44",
+                solutions: ["Rxd1"],
+            },
+            // JB012486: Na4+ Kb1 Nd2+ Ka1 Rc1#
+            {
+                fen: "3N1k2/2R4p/4p1p1/2n3P1/2B1nP2/2r5/PK5P/8 b - - 4 37",
+                solutions: ["Na4+"],
+            },
+            // JB015105: Rh1+ Kxh1 Qh5+ Kg1 Qh2#
+            {
+                fen: "2k3B1/pp5p/3p1p1p/2q4r/3Q1Pn1/2P5/PP4P1/R4RK1 b - - 2 24",
+                solutions: ["Rh1+"],
+            },
+        ],
+    },
+    // ---------- 20. Mattbilder III ----------
+    {
+        id: "doubleBishopMate",
+        path: "matePatterns2",
+        check: "mate",
+        // Beispiel: Puzzle JB005674
+        example: {
+            fen: "r1b1r2k/pp3B1p/3b4/4ppBq/8/2P5/PP3PPP/R3R1K1 w - - 0 22",
+            arrows: [["g5", "f6"]],
+        },
+        tasks: [
+            // JB006242: Bxe5#
+            {
+                fen: "7k/r4B1p/8/4bp2/8/1P5P/1B6/6K1 w - - 2 37",
+                solutions: ["Bxe5#"],
+            },
+            // JB006174: Bxe4#
+            {
+                fen: "7k/1R5p/6p1/2bb4/1p2B3/6P1/7P/7K b - - 2 34",
+                solutions: ["Bxe4#"],
+            },
+            // JB016409: Bf6#
+            {
+                fen: "r6k/1bpqnB1p/p5p1/1p1p2B1/3np3/P1N2P2/1P4PP/R4RK1 w - - 0 19",
+                solutions: ["Bf6#"],
+            },
+        ],
+    },
+    {
+        id: "killBoxMate",
+        path: "matePatterns2",
+        check: "mate",
+        // Beispiel: Puzzle JB017079
+        example: {
+            fen: "6k1/pr6/6pQ/2pp2p1/4r3/1PP3qP/P5P1/5RK1 w - - 0 29",
+            arrows: [["f1", "f8"]],
+        },
+        tasks: [
+            // JB015404: Rf1#
+            {
+                fen: "8/8/8/2Q5/k2B4/2Pq3P/5KP1/7r b - - 6 44",
+                solutions: ["Rf1#"],
+            },
+            // JB019193: Rb5#
+            {
+                fen: "8/ppp4p/2r2n2/2k5/8/3Q4/q5PP/1R5K w - - 2 36",
+                solutions: ["Rb5#"],
+            },
+            // JB023808: Rb3#
+            {
+                fen: "6k1/1p4p1/6p1/2P3Q1/7P/r5N1/RK2R3/3q4 b - - 3 40",
+                solutions: ["Rb3#"],
+            },
+        ],
+    },
+    {
+        id: "vukovicMate",
+        path: "matePatterns2",
+        check: "mate",
+        // Beispiel: Puzzle JB020560
+        example: {
+            fen: "4k3/7R/q3NK2/3p1p2/2nP2p1/4p1P1/8/8 w - - 0 63",
+            arrows: [["h7", "e7"]],
+        },
+        tasks: [
+            // JB013993: Rg2#
+            {
+                fen: "b5k1/p4pp1/1p6/4BpP1/8/6nP/P1r5/R2R2K1 b - - 0 31",
+                solutions: ["Rg2#"],
+            },
+            // JB020271: Rg7#
+            {
+                fen: "2b3k1/1p1p1R2/2n1p1NP/6r1/p5P1/Pn6/RP6/6K1 w - - 0 38",
+                solutions: ["Rg7#"],
+            },
+            // JB022065: Rf7#
+            {
+                fen: "5k2/3R4/2r2NP1/4pn2/3p4/5K2/8/8 w - - 1 41",
+                solutions: ["Rf7#"],
+            },
+        ],
+    },
+    // ---------- 21. Mattbilder IV ----------
+    {
+        id: "cornerMate",
+        path: "matePatterns3",
+        check: "mate",
+        // Beispiel: Puzzle JB005570
+        example: {
+            fen: "6nk/8/6Qp/p3N3/8/3p1P2/2q3PP/5K2 w - - 1 47",
+            arrows: [["e5", "f7"]],
+        },
+        tasks: [
+            // JB006684: Nxf7#
+            {
+                fen: "r5rk/pp2pp1p/2p2b2/q2pNP2/P2PnP2/1P2PN1P/1K3Q2/3R2R1 w - - 6 24",
+                solutions: ["Nxf7#"],
+            },
+            // JB011930: Nxf7#
+            {
+                fen: "2r4k/5r2/6Q1/4N2p/3P4/2q4P/6P1/7K w - - 1 34",
+                solutions: ["Nxf7#"],
+            },
+            // JB009870: Ng3#
+            {
+                fen: "3r2k1/pp5p/6pb/3R4/4n1P1/1BPQ1N1P/PP3q2/7K b - - 1 28",
+                solutions: ["Ng3#"],
+            },
+        ],
+    },
+    {
+        id: "morphysMate",
+        path: "matePatterns3",
+        check: "mate",
+        // Beispiel: Puzzle JB012013
+        example: {
+            fen: "7k/R5Rp/2p5/1p6/4b3/1PP4P/P2r1pP1/5K2 b - - 1 37",
+            arrows: [["e4", "d3"]],
+        },
+        tasks: [
+            // JB014275: Bc7#
+            {
+                fen: "R7/5pk1/6pp/bB6/P4KPP/5P2/8/4r3 b - - 6 48",
+                solutions: ["Bc7#"],
+            },
+            // JB024713: Bf8#
+            {
+                fen: "6k1/4b3/1p2p1pK/1Q3p2/P2P4/8/1P4r1/R2R4 b - - 0 35",
+                solutions: ["Bf8#"],
+            },
+            // JB013724: Bd6#
+            {
+                fen: "r3r3/pp6/2p1bn1p/2B1k1p1/4p1P1/2N2n1P/PP3PN1/R2R3K w - - 2 21",
+                solutions: ["Bd6#"],
+            },
+        ],
+    },
+    {
+        id: "pillsburysMate",
+        path: "matePatterns3",
+        check: "mate",
+        // Beispiel: Puzzle JB020556
+        example: {
+            fen: "4rrk1/pb5p/1p2R1p1/2q1B1P1/2B2p2/5P2/PPP1n1PK/R7 w - - 0 25",
+            arrows: [["e6", "g6"]],
+        },
+        tasks: [
+            // JB012789: Rc8#
+            {
+                fen: "1k2r2r/ppRP1bp1/2n2p2/8/3n4/6BP/PP1NqPB1/6KR w - - 2 27",
+                solutions: ["Rc8#"],
+            },
+            // JB016486: Re2#
+            {
+                fen: "7k/R4R2/4p2p/1p2b3/1Pb5/4KP1P/1P1r2P1/8 b - - 5 38",
+                solutions: ["Re2#"],
+            },
+            // JB016706: Ra1#
+            {
+                fen: "8/2RP4/6p1/4p3/3bP1B1/3k1P2/r7/2K5 b - - 0 56",
+                solutions: ["Ra1#"],
+            },
+        ],
+    },
+    // ---------- 22. Mattbilder V ----------
+    {
+        id: "balestraMate",
+        path: "matePatterns4",
+        check: "mate",
+        // Beispiel: Puzzle JB016467
+        example: {
+            fen: "6k1/1pp5/p5pQ/5BKp/1P6/P5b1/8/6q1 w - - 4 46",
+            arrows: [["f5", "e6"]],
+        },
+        tasks: [
+            // JB012373: Be1#
+            {
+                fen: "N5k1/R6p/1p4p1/1P4Qb/5P2/R1b3KP/6P1/7q b - - 0 44",
+                solutions: ["Be1#"],
+            },
+            // JB022862: Ba6#
+            {
+                fen: "2k5/p7/1ppQ4/7p/5p1P/1P1BqP2/KPP3r1/4q3 w - - 2 43",
+                solutions: ["Ba6#"],
+            },
+            // JB019750: Bd6#
+            {
+                fen: "2r2k2/pp6/6Q1/2ppBr2/3P4/2Pq4/P5KP/8 w - - 1 39",
+                solutions: ["Bd6#"],
+            },
+        ],
+    },
+    {
+        id: "blindSwineMate",
+        path: "matePatterns4",
+        check: "mate",
+        // Beispiel: Puzzle JB012805
+        example: {
+            fen: "3rk3/3R1R2/7p/p1p2P2/P1n5/1r5P/5K2/8 w - - 2 39",
+            arrows: [["d7", "e7"]],
+        },
+        tasks: [
+            // JB007669: Rhd7#
+            {
+                fen: "r2kr3/2R4R/6p1/p7/8/8/6PP/6K1 w - - 4 36",
+                solutions: ["Rhd7#"],
+            },
+            // JB005855: Reg2#
+            {
+                fen: "Rb4k1/2p2p1p/8/P3P1p1/1P6/2P2PK1/4r2r/1RB5 b - - 1 28",
+                solutions: ["Reg2#"],
+            },
+            // JB006592: Rcf7#
+            {
+                fen: "4rk2/p1R3R1/7p/1p6/rP6/7P/6P1/6K1 w - - 3 41",
+                solutions: ["Rcf7#"],
+            },
+        ],
+    },
+    {
+        id: "triangleMate",
+        path: "matePatterns4",
+        check: "mate",
+        // Beispiel: Puzzle JB013161
+        example: {
+            fen: "4Rr2/ppp2kp1/8/8/PP1KP1Q1/8/2p3P1/4q3 w - - 10 38",
+            arrows: [["g4", "e6"]],
+        },
+        tasks: [
+            // JB021391: Qf4#
+            {
+                fen: "8/4ppk1/5qp1/1Q6/4P2r/2PrB1K1/1P3PB1/5R2 b - - 4 28",
+                solutions: ["Qf4#"],
+            },
+            // JB020159: Qh6#
+            {
+                fen: "6r1/pr2qpk1/3ppR2/7p/3PPQ2/2P5/P7/5RK1 w - - 0 29",
+                solutions: ["Qh6#"],
+            },
+            // JB012377: Qd6#
+            {
+                fen: "r2R4/1pk2qp1/p7/8/2PQ3r/P3P3/1P3PP1/2K5 w - - 2 32",
+                solutions: ["Qd6#"],
+            },
+        ],
+    },
+    // ---------- 23. Endspiel-Technik ----------
+    {
+        id: "rookEndgame",
+        path: "endgameTechnique",
+        check: "endgameWin",
+        // Beispiel: Puzzle JB014777
+        example: {
+            fen: "8/8/8/pr1k1P2/R5K1/8/8/8 b - - 0 49",
+            arrows: [["b5", "b4"]],
+        },
+        tasks: [
+            // JB014297: a2 Ra4 d2 Rxa2 d1=Q
+            {
+                fen: "8/2k5/4PKp1/7p/3R1P2/p1rp2P1/7P/8 b - - 2 50",
+                solutions: ["a2"],
+            },
+            // JB011999: Rxe5 Kxe5 Kg5
+            {
+                fen: "8/6p1/6k1/3rR3/5KP1/8/8/8 b - - 4 50",
+                solutions: ["Rxe5"],
+            },
+            // JB025014: R7xb4+ axb4 Ra1+ Kb5 Rxa8
+            {
+                fen: "r7/1R6/4p2p/p5p1/kr6/6P1/5K1P/1R6 w - - 8 40",
+                solutions: ["R7xb4+"],
+            },
+        ],
+    },
+    {
+        id: "minorEndgame",
+        path: "endgameTechnique",
+        check: "endgameWin",
+        // Beispiel: Puzzle JB014086
+        example: {
+            fen: "8/8/3k4/6p1/2pK1p2/2P1N3/3n2PP/8 w - - 0 42",
+            arrows: [["e3", "c4"]],
+        },
+        tasks: [
+            // JB013014: Bc2 Bxd5 exd5 Nb4 Bxb1
+            {
+                fen: "6k1/p3b1pp/4pp2/2Pn4/b2P4/3N2P1/P4PBP/1N4K1 b - - 1 24",
+                solutions: ["Bc2"],
+            },
+            // JB014944: Nf2 Nd7 Nxh3 Nxb6 Nxf4
+            {
+                fen: "8/8/1p6/1P2Np1k/1K2nP1p/7P/8/8 b - - 4 45",
+                solutions: ["Nf2"],
+            },
+            // JB016856: Ke7 Bb5 a6 Bxa6 Bxa6
+            {
+                fen: "8/pb1B4/1p2pk1p/2p5/P1P1pP2/1P2P3/4K2P/8 b - - 2 28",
+                solutions: ["Ke7"],
+            },
+        ],
+    },
+    {
+        id: "queenEndgame",
+        path: "endgameTechnique",
+        check: "endgameWin",
+        // Beispiel: Puzzle JB012990
+        example: {
+            fen: "8/6p1/p1p1kp2/7Q/2Pp1q2/PP5P/6P1/6K1 w - - 2 40",
+            arrows: [["h5", "e8"]],
+        },
+        tasks: [
+            // JB012282: Qd8+ Ka7 Qd4+ Qxd4+ Kxd4
+            {
+                fen: "k7/1p6/p5p1/3Q3p/2P4P/P1K5/1P3q2/8 w - - 0 35",
+                solutions: ["Qd8+"],
+            },
+            // JB016567: Qg7+ Kd5 Qxc3
+            {
+                fen: "8/7p/1p6/p3kpQ1/2p1p1P1/2q4P/5PK1/8 w - - 0 47",
+                solutions: ["Qg7+"],
+            },
+            // JB022244: Qa8+ Kh7 Qxe4+ Qxe4+ Kxe4
+            {
+                fen: "7k/6p1/5p1p/2PQ4/4p3/4K3/2q5/8 w - - 10 55",
+                solutions: ["Qa8+"],
             },
         ],
     },

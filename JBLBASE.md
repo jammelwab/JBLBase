@@ -699,6 +699,20 @@ Seit 1.2.68 hat der Lernpfad 16 Reihen und 48 Lektionen. Die vier neuen Reihen l
 
 Die Stellungen stammen aus der Puzzle-Auswahl (`puzzles/puzzle-auswahl.csv.zst`, Lichess-Puzzles unter CC0), die Puzzle-Nummer steht im Code an jeder Aufgabe. Aufgabe ist die Stellung nach dem ersten Zug des Puzzles, Lösung der zweite Zug. Geprüft mit Stockfish 17.1 (Tiefe 22, MultiPV 2): die Lösung ist der beste Zug und gewinnt mindestens drei Bauern, der zweitbeste Zug liegt höchstens bei +1,2 und drei Bauern dahinter; bei Matt führt kein anderer Zug zum Matt. Bei den Mattbildern gibt es in jeder Stellung genau ein Matt. Aljechins Kanone (Dame hinter zwei Türmen auf einer Linie) ist kein Lichess-Thema: Das Beispiel ist Aljechin gegen Nimzowitsch, San Remo 1930, vor 26. Dc1, die drei Aufgaben sind eigene Stellungen, in denen die Kanone der beste Zug ist oder höchstens 0,1 dahinter (Tiefe 24) und kein anderer Zug sie aufbaut. Der Test prüft das Motiv im Brett: Zwischenzug ist Schach oder Schlag, Zugzwang ein ruhiger Zug, bei der Umwandlung wandelt man in der Folge selbst um, die Kanone steht nur nach der Lösung, Hakenmatt (Turm neben dem König, vom Springer gedeckt, der vom Bauern gedeckt ist), Schwalbenschwanz (Dame schräg neben dem König) und Opernmatt (Turm auf der Grundreihe, vom Läufer gedeckt). Die Folgezüge für einzelne Lektionen rechnet `ONLY=id1,id2 node scripts/coach-lesson-lines.mjs` neu, die übrigen bleiben unverändert.
 
+Seit 1.2.73 sind es 23 Reihen und 69 Lektionen. Die sieben neuen Reihen decken die übrigen Lichess-Puzzle-Themen ab und dazu die Windmühle; sie öffnen sich weiter eine Lektion pro Level (Lektion 49 ab Level 46, die letzte ab Level 66, darum geht das Admin-Level jetzt bis 70):
+
+| Reihe                        | Lektionen                                                 |
+| ---------------------------- | --------------------------------------------------------- |
+| 17. Königsangriff            | Angriff auf f7, Offener König, Opfer vor dem König        |
+| 18. Windmühle und Sonderzüge | Die Windmühle, En passant, Unterverwandlung II            |
+| 19. Weitsicht                | Der vorgerückte Bauer, Der Verteidigungszug, Matt in drei |
+| 20. Mattbilder III           | Matt mit zwei Läufern, Matt in der Box, Vukovićs Matt     |
+| 21. Mattbilder IV            | Matt in der Ecke, Morphys Matt, Pillsburys Matt           |
+| 22. Mattbilder V             | Balestra-Matt, Die blinden Schweine, Dreiecksmatt         |
+| 23. Endspiel-Technik         | Turmendspiel, Leichtfigurenendspiel, Damenendspiel        |
+
+Geprüft wie bei 1.2.68 (Puzzle-Auswahl, Stockfish 17.1, Tiefe 22, MultiPV 2). Abweichungen: Beim Verteidigungszug hält nur die Lösung die Stellung (Bewertung höchstens +3, der zweitbeste Zug mindestens drei Bauern schlechter). Bei den Mattbildern ist die Aufgabe die Stellung vor dem Mattzug des Puzzles, mit genau einem Matt; der Test prüft das Bild (zum Beispiel blinde Schweine: zwei eigene Türme auf der siebten Reihe; Box: Turm neben dem König, schräg von der Dame gedeckt). Die Windmühle ist kein Lichess-Thema: Beispiel ist Torre gegen Lasker, Moskau 1925 (vor 26. Txg7+), die Aufgaben sind Puzzles, in deren Folge man mindestens zweimal Abzugsschach gibt; das prüft der Test an der Folge, die dafür zehn Halbzüge lang ist. Weitere Prüfungen im Test: en passant schlägt schräg auf ein leeres Feld, der vorgerückte Bauer steht mindestens auf der fünften Reihe, das Opfer kann geschlagen werden, die Endspiele haben außer König und Bauern nur Türme, Leichtfiguren oder je eine Dame.
+
 Der Code: `coachLessonsData.ts`, `CoachLessons.tsx`, `coachIntroState.ts` und `CoachIntro.tsx`.
 
 ### „Warum?“ und Töne

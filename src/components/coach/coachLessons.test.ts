@@ -1,4 +1,4 @@
-import { attacks, pawnAttacks } from "chessops/attacks";
+import { attacks, kingAttacks, pawnAttacks } from "chessops/attacks";
 import { opposite, squareFile, squareRank } from "chessops/util";
 import type { Chess } from "chessops/chess";
 import type { Color } from "chessops";
@@ -129,6 +129,9 @@ function motif(lesson: Lesson, task: LessonTask, san: string): boolean {
         case "clearance":
         case "xRay":
         case "trappedPiece":
+        // 1.2.73: ebenso
+        case "defensiveMove":
+        case "mateIn3":
         case "removeDefender":
         case "opposition":
         case "breakthrough":
@@ -225,6 +228,40 @@ function motif(lesson: Lesson, task: LessonTask, san: string): boolean {
             const line = taskLine(lesson, i, san).slice(1);
             return line.some((m, j) => j % 2 === 1 && m.includes("="));
         }
+        // 1.2.73
+        // Schlag oder Schach auf f7 bzw. f2
+        case "f7Attack":
+            return ["f7", "f2"].includes(san.replace(/[^a-h1-8]/g, "").slice(-2));
+        case "exposedKing":
+            return after.isCheck();
+        // Opfer: die Figur kann geschlagen werden und ist mehr wert als ihr Fang
+        case "sacrifice":
+            return !safe && VALUE[piece.role] > (captured ? VALUE[captured.role] : 0) + 1;
+        // Windmühle: in der Folge gibt man mindestens zweimal Abzugsschach
+        case "windmill": {
+            const line = taskLine(lesson, lesson.tasks.indexOf(task), san);
+            const board = pos.clone();
+            let discovered = 0;
+            for (const [j, m] of line.entries()) {
+                const mv = parseSan(board, m) as NormalMove;
+                board.play(mv);
+                if (j % 2 === 0 && board.ctx().checkers.without(mv.to).nonEmpty()) discovered++;
+            }
+            return discovered >= 2;
+        }
+        // En passant: der Bauer schlägt schräg auf ein leeres Feld
+        case "enPassant":
+            return (
+                piece.role === "pawn" && squareFile(move.from) !== squareFile(move.to) && !captured
+            );
+        // Bauer ab der fünften Reihe (aus eigener Sicht) zieht vor
+        case "advancedPawn": {
+            const rank = pos.turn === "white" ? squareRank(move.from) : 7 - squareRank(move.from);
+            return piece.role === "pawn" && rank >= 4;
+        }
+        // Endspiel: geprüft wird das Material in theme()
+        case "endgameWin":
+            return true;
         case "umbrella": {
             // Der König stellt sich direkt vor einen gegnerischen Bauern
             const ahead = move.to + (pos.turn === "white" ? 8 : -8);
@@ -298,22 +335,116 @@ function theme(lesson: Lesson, task: LessonTask, san: string): boolean {
                 guards("bishop").length > 0
             );
         }
+        // Mattbilder III bis V (1.2.73): genau ein Matt, und es zeigt das Bild
+        case "doubleBishopMate":
+        case "killBoxMate":
+        case "vukovicMate":
+        case "cornerMate":
+        case "morphysMate":
+        case "pillsburysMate":
+        case "balestraMate":
+        case "blindSwineMate":
+        case "triangleMate":
+            return matingMoves(pos).length === 1 && matePattern(lesson.id, pos, move);
+        // Endspiele (1.2.73): außer König und Bauern nur diese Figuren
+        case "rookEndgame":
+            return pieceSets(pos).every((s) => s.length > 0 && s.every((r) => r === "rook"));
+        case "minorEndgame":
+            return pieceSets(pos).every(
+                (s) => s.length > 0 && s.every((r) => r === "knight" || r === "bishop"),
+            );
+        case "queenEndgame":
+            return pieceSets(pos).every((s) => s.length === 1 && s[0] === "queen");
         default:
             return true;
     }
 }
 
+// Figuren außer König und Bauern, je Seite
+function pieceSets(pos: Chess): string[][] {
+    return (["white", "black"] as const).map((c) =>
+        [...pos.board[c]]
+            .map((s) => pos.board.get(s)!.role)
+            .filter((r) => r !== "king" && r !== "pawn"),
+    );
+}
+
+// Die Mattbilder aus den Lichess-Themen, nach dem Mattzug geprüft
+function matePattern(id: string, pos: Chess, move: NormalMove): boolean {
+    const me = pos.turn;
+    const after = pos.clone();
+    after.play(move);
+    const king = after.board.kingOf(opposite(me))!;
+    const piece = after.board.get(move.to)!;
+    const near = (a: number, b: number) =>
+        Math.abs(squareFile(a) - squareFile(b)) <= 1 &&
+        Math.abs(squareRank(a) - squareRank(b)) <= 1;
+    const mine = (role: string) =>
+        [...after.board[me]].filter((s) => after.board.get(s)!.role === role);
+    const hits = (s: number, target: number) =>
+        attacks(after.board.get(s)!, s, after.board.occupied).has(target);
+    // Eine eigene Figur dieser Art (nicht die ziehende) deckt ein Fluchtfeld
+    const guardsFlight = (role: string, skip = -1) =>
+        mine(role).some((s) => s !== skip && [...kingAttacks(king)].some((f) => hits(s, f)));
+    const seventh = me === "white" ? 6 : 1;
+    switch (id) {
+        case "doubleBishopMate":
+            return piece.role === "bishop" && guardsFlight("bishop", move.to);
+        case "killBoxMate":
+            // Turm neben dem König, die Dame deckt ihn schräg
+            return (
+                piece.role === "rook" &&
+                near(move.to, king) &&
+                mine("queen").some(
+                    (q) =>
+                        hits(q, move.to) &&
+                        Math.abs(squareFile(q) - squareFile(move.to)) ===
+                            Math.abs(squareRank(q) - squareRank(move.to)),
+                )
+            );
+        case "vukovicMate":
+            return piece.role === "rook" && near(move.to, king) && guardsFlight("knight");
+        case "cornerMate":
+            return (
+                [0, 7, 56, 63].includes(king) &&
+                (piece.role === "knight" ||
+                    guardsFlight("knight") ||
+                    mine("knight").some((n) => near(n, king)))
+            );
+        case "morphysMate":
+            return piece.role === "bishop" && guardsFlight("rook");
+        case "pillsburysMate":
+            return piece.role === "rook" && guardsFlight("bishop");
+        case "balestraMate":
+            return piece.role === "bishop" && !near(move.to, king) && guardsFlight("queen");
+        case "blindSwineMate":
+            return (
+                piece.role === "rook" &&
+                mine("rook").filter((s) => squareRank(s) === seventh).length >= 2
+            );
+        case "triangleMate": {
+            const other = piece.role === "rook" ? "queen" : "rook";
+            return (
+                (piece.role === "rook" || piece.role === "queen") &&
+                near(move.to, king) &&
+                mine(other).some((s) => hits(s, move.to))
+            );
+        }
+    }
+    return false;
+}
+
 describe("Lektionen", () => {
-    it("sechzehn Pfade mit je drei Lektionen und drei Aufgaben", () => {
-        expect(LESSONS).toHaveLength(48);
-        expect(LESSON_PATHS).toHaveLength(16);
+    it("23 Pfade mit je drei Lektionen und drei Aufgaben", () => {
+        expect(LESSONS).toHaveLength(69);
+        expect(LESSON_PATHS).toHaveLength(23);
         for (const path of LESSON_PATHS)
             expect(LESSONS.filter((l) => l.path === path)).toHaveLength(3);
         // Die Pfade liegen in Reihenfolge hintereinander
         expect(LESSONS.map((l) => LESSON_PATHS.indexOf(l.path))).toEqual(
             [...LESSONS.map((l) => LESSON_PATHS.indexOf(l.path))].sort((a, b) => a - b),
         );
-        expect(new Set(LESSONS.map((l) => l.id)).size).toBe(48);
+        expect(new Set(LESSONS.map((l) => l.id)).size).toBe(69);
         for (const l of LESSONS) {
             expect(l.tasks).toHaveLength(3);
             taskPosition(l.example.fen);
@@ -389,12 +520,27 @@ describe("Lernpfad", () => {
         expect(visibleLessons(ids(0, 30))).toBe(33);
         expect(visibleLessons(ids(0, 36))).toBe(39);
         expect(visibleLessons(ids(0, 45))).toBe(48);
-        expect(visibleLessons(ids(0, 48))).toBe(48);
+        expect(visibleLessons(ids(0, 48))).toBe(51);
+        expect(visibleLessons(ids(0, 66))).toBe(69);
+        expect(visibleLessons(ids(0, 69))).toBe(69);
         // Die neuen Reihen (1.2.68) kommen nach den Gabeln
-        expect(LESSONS.slice(36).map((l) => l.path)).toEqual(
+        expect(LESSONS.slice(36, 48).map((l) => l.path)).toEqual(
             ["disruption", "lines", "endgameTactics", "matePatterns"].flatMap((p) => [p, p, p]),
         );
         expect(extraLessonLevel(36)).toBe(34);
+        // Die Reihen 17 bis 23 (1.2.73) kommen danach
+        expect(LESSONS.slice(48).map((l) => l.path)).toEqual(
+            [
+                "kingAttack",
+                "specialMoves",
+                "foresight",
+                "matePatterns2",
+                "matePatterns3",
+                "matePatterns4",
+                "endgameTechnique",
+            ].flatMap((p) => [p, p, p]),
+        );
+        expect(extraLessonLevel(48)).toBe(46);
         // Stellungsspiel kommt erst nach allen Taktik- und Endspiel-Reihen
         expect(LESSONS.slice(24, 30).map((l) => l.path)).toEqual([
             "position",
