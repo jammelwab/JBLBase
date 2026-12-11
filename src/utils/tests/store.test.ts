@@ -492,6 +492,20 @@ test("should handle setShapes", () => {
     });
 });
 
+test("setShapes replaces the drawn shapes with the full list", () => {
+    store.setState({ ...treeE4D5(), position: [0] });
+    const arrow = { brush: "green", orig: "g1", dest: "f3" } as const;
+    const circle = { brush: "green", orig: "e5" } as const;
+    store.getState().setShapes([arrow]);
+    store.getState().setShapes([arrow, circle]);
+    expect(store.getState().currentNode().shapes).toStrictEqual([arrow, circle]);
+    // Gleichen Pfeil nochmal gezeichnet: Chessground meldet die Liste ohne ihn
+    store.getState().setShapes([circle]);
+    expect(store.getState().currentNode().shapes).toStrictEqual([circle]);
+    store.getState().setShapes([]);
+    expect(store.getState().currentNode().shapes).toStrictEqual([]);
+});
+
 test("should handle addAnalysis", () => {
     store.setState({ ...treeE4D5(), position: [0] });
     store.getState().addAnalysis([
