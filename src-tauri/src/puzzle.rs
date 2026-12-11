@@ -39,6 +39,16 @@ const MULTI_MOVE_SHARE: usize = 15;
 /// (three spaces) mean at least two moves to find.
 const MULTI_MOVE_FILTER: &str = " AND length(p.moves) - length(replace(p.moves, ' ', '')) >= 3";
 
+/// How the rating range picks puzzles.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Range {
+    /// Only puzzles inside the range.
+    Within,
+    /// All puzzles, the ones closest to the range first: for a small database,
+    /// such as the tactics of the own games, that has nothing in the range.
+    Nearest,
+}
+
 fn query_puzzles(
     db: &Connection,
     min_rating: u16,
@@ -46,11 +56,20 @@ fn query_puzzles(
     theme: &Option<String>,
     filter: &str,
     limit: usize,
+    range: Range,
 ) -> Result<Vec<Puzzle>, Error> {
-    let mut query = String::from(
-        "SELECT p.id, p.fen, p.moves, p.rating, p.rating_deviation, p.popularity, p.nb_plays
-         FROM puzzles p WHERE p.rating BETWEEN ? AND ?",
-    );
+    // Both forms take the range as their first two parameters.
+    let mut query = String::from(match range {
+        Range::Within => {
+            "SELECT p.id, p.fen, p.moves, p.rating, p.rating_deviation, p.popularity, p.nb_plays
+             FROM puzzles p WHERE p.rating BETWEEN ? AND ?"
+        }
+        Range::Nearest => {
+            "SELECT p.id, p.fen, p.moves, p.rating, p.rating_deviation, p.popularity, p.nb_plays
+             FROM (SELECT *, greatest(CAST(? AS INTEGER) - rating, rating - CAST(? AS INTEGER), 0) AS distance
+                   FROM puzzles) p WHERE true"
+        }
+    });
     if theme.is_some() {
         query.push_str(
             " AND EXISTS (SELECT 1 FROM puzzle_themes pt
@@ -59,7 +78,11 @@ fn query_puzzles(
         );
     }
     query.push_str(filter);
-    query.push_str(&format!(" ORDER BY random() LIMIT {limit}"));
+    let order = match range {
+        Range::Within => "random()",
+        Range::Nearest => "p.distance, random()",
+    };
+    query.push_str(&format!(" ORDER BY {order} LIMIT {limit}"));
     let mut statement = db.prepare(&query)?;
     let read_puzzle = |row: &duckdb::Row<'_>| {
         Ok(Puzzle {
@@ -132,8 +155,31 @@ impl PuzzleCache {
                 theme,
                 MULTI_MOVE_FILTER,
                 MULTI_MOVE_SHARE,
+                Range::Within,
             )?;
-            let rest = query_puzzles(&db, min_rating, max_rating, theme, "", BATCH_SIZE)?;
+            let mut rest = query_puzzles(
+                &db,
+                min_rating,
+                max_rating,
+                theme,
+                "",
+                BATCH_SIZE,
+                Range::Within,
+            )?;
+            // Nothing in the range: a small database (the tactics of the own
+            // games or a repertoire) would otherwise not start at all. Then the
+            // puzzles closest to the range come instead.
+            if puzzles.is_empty() && rest.is_empty() {
+                rest = query_puzzles(
+                    &db,
+                    min_rating,
+                    max_rating,
+                    theme,
+                    "",
+                    BATCH_SIZE,
+                    Range::Nearest,
+                )?;
+            }
             for puzzle in rest {
                 if puzzles.len() >= BATCH_SIZE {
                     break;
@@ -653,6 +699,59 @@ mod tests {
             multi >= MULTI_MOVE_SHARE,
             "only {multi} of {total} with several moves"
         );
+    }
+
+    /// The tactics of the own games are few: a rating range they all lie
+    /// outside of must still bring a puzzle, the closest one.
+    #[test]
+    fn small_database_starts_outside_the_rating_range() {
+        use crate::tactics::store::{replace_source, StoredTactic};
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("Partien-Taktiken.duckdb");
+        let tactic = |fen: &str, moves: &[&str], rating| StoredTactic {
+            fen: fen.to_string(),
+            moves: moves.iter().map(|m| m.to_string()).collect(),
+            rating,
+            themes: vec!["fork".to_string()],
+            line: String::new(),
+            eval_cp: 500,
+        };
+        replace_source(
+            &dest,
+            "game-1",
+            &[
+                tactic(
+                    "8/4R3/1p2P3/p4r2/P6p/1P3Pk1/4K3/8 w - - 1 64",
+                    &["e7f7", "f5e5", "e2f1", "e5e6"],
+                    1900,
+                ),
+                tactic(
+                    "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+                    &["f1c4", "g8f6"],
+                    2400,
+                ),
+            ],
+        )
+        .unwrap();
+        let file = dest.to_string_lossy().into_owned();
+
+        let mut cache = PuzzleCache::new();
+        cache.get_puzzles(&file, 1000, 1500, &None).unwrap();
+        let mut ratings = Vec::new();
+        while let Some(puzzle) = cache.get_next_puzzle() {
+            ratings.push(puzzle.rating);
+        }
+        ratings.sort();
+        assert_eq!(ratings, vec![1900, 2400]);
+
+        // With a theme filter too, and through the command the trainer calls.
+        assert!(get_puzzle(file.clone(), 600, 900, Some("fork".to_string())).is_ok());
+        // A theme no puzzle has still finds nothing.
+        let mut cache = PuzzleCache::new();
+        cache
+            .get_puzzles(&file, 1000, 1500, &Some("mate".to_string()))
+            .unwrap();
+        assert!(cache.get_next_puzzle().is_none());
     }
 
     #[test]
