@@ -540,7 +540,15 @@ describe("Lernpfad", () => {
                 "endgameTechnique",
             ].flatMap((p) => [p, p, p]),
         );
+        // Ab Lektion 49 zwei pro Level, die letzte bei Level 56
+        expect(extraLessonLevel(47)).toBe(45);
         expect(extraLessonLevel(48)).toBe(46);
+        expect(extraLessonLevel(49)).toBe(46);
+        expect(extraLessonLevel(50)).toBe(47);
+        expect(extraLessonLevel(68)).toBe(56);
+        expect(unlockedLessons(46, "club", ids(0, 49))).toBe(50);
+        expect(unlockedLessons(46, "club", ids(0, 50))).toBe(50);
+        expect(unlockedLessons(56, "club", ids(0, 68))).toBe(69);
         // Stellungsspiel kommt erst nach allen Taktik- und Endspiel-Reihen
         expect(LESSONS.slice(24, 30).map((l) => l.path)).toEqual([
             "position",

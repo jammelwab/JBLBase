@@ -1758,9 +1758,14 @@ export function unlockedLessons(
     return count;
 }
 
+// Ab Lektion 49 (Index 48, Level 46) öffnen sich zwei Lektionen pro Level (1.2.73)
+export const DOUBLE_FROM_LESSON = 48;
+
 // Ab welchem Level die weitere Lektion (Index ab 12) aufgeht
 export function extraLessonLevel(index: number): number {
-    return EXTRA_FROM_LEVEL + index - BASE_LESSONS;
+    if (index < DOUBLE_FROM_LESSON) return EXTRA_FROM_LEVEL + index - BASE_LESSONS;
+    const start = EXTRA_FROM_LEVEL + DOUBLE_FROM_LESSON - BASE_LESSONS;
+    return start + Math.floor((index - DOUBLE_FROM_LESSON) / 2);
 }
 
 // Die zuletzt freigeschaltete Lektion, wenn sie neu und noch offen ist
