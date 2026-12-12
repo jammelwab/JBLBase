@@ -127,11 +127,14 @@ const KEEP_QUIET = new Set([
   "passedPawn",
   "umbrella",
   "zugzwang",
+  "defensiveMove",
 ]);
 
 // Bauernrennen: bis zur eigenen Umwandlung weiterspielen, damit man den Bauern laufen sieht
-const TO_PROMOTION = new Set(["breakthrough", "square", "passedPawn", "promotion"]);
+const TO_PROMOTION = new Set(["breakthrough", "square", "passedPawn", "promotion", "advancedPawn"]);
 const PROMOTION_PLIES = 16;
+// Windmühle: lang genug, dass man die Mühle mehrmals drehen sieht
+const LONG_PLIES = { windmill: 10 };
 
 // Taktik: hinten ruhige Züge abschneiden, die Folge endet mit dem Gewinn
 function trim(sans, id, plies) {
@@ -174,7 +177,11 @@ for (const lesson of readLessons()) {
       ? lesson.example.arrow
       : "";
   const exPv = await e.pv(lesson.example.fen, first);
-  const exLine = trim(toSans(lesson.example.fen, exPv, PROMOTION_PLIES), lesson.id, EXAMPLE_PLIES);
+  const exLine = trim(
+    toSans(lesson.example.fen, exPv, PROMOTION_PLIES),
+    lesson.id,
+    LONG_PLIES[lesson.id] ?? EXAMPLE_PLIES,
+  );
   if (exLine.length) examples[lesson.id] = exLine;
   tasks[lesson.id] = [];
   for (const task of lesson.tasks) {
@@ -182,9 +189,11 @@ for (const lesson of readLessons()) {
     const pv = uci ? await e.pv(task.fen, uci) : [];
     // Ohne den ersten Zug (das ist die Lösung)
     // Ohne den ersten Zug (das ist die Lösung); getrimmt wird mit ihm
-    const sans = trim(toSans(task.fen, pv, PROMOTION_PLIES + 1), lesson.id, TASK_PLIES + 1).slice(
-      1,
-    );
+    const sans = trim(
+      toSans(task.fen, pv, PROMOTION_PLIES + 1),
+      lesson.id,
+      (LONG_PLIES[lesson.id] ?? TASK_PLIES) + 1,
+    ).slice(1);
     tasks[lesson.id].push(sans);
   }
   console.error(
